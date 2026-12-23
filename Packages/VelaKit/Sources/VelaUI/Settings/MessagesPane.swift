@@ -533,40 +533,88 @@ struct SystemFollowingToggleRow<Links: View>: View {
 }
 
 /// Font size with a slider and a stepper, 9–28 pt.
+///
+/// All on one line where it fits, as the Mac and an iPhone at most text
+/// sizes have it. Where it doesn't (an iPhone 12 mini at the accessibility
+/// text sizes, where the value broke into "1 / 3 / pt"), the value goes
+/// beside the title, and the slider and the stepper's buttons on the line
+/// under them.
 struct FontSizeRow: View {
     @Environment(\.theme) private var theme
     @Binding var size: Double
 
     var body: some View {
-        SettingsRow("Size", labelsControl: true) {
-            HStack(spacing: 8) {
-                Text("A")
-                    .font(.ui(size: 10))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                    .accessibilityHidden(true)
-                Slider(value: Binding(
-                    get: { min(28, max(9, size)) },
-                    set: { size = $0.rounded() }
-                ), in: 9...28) { Text("Font size") }
-                    .labelsHidden()
-                    .controlSize(.small)
-                    .frame(width: 130)
-                    .accessibilityValue("\(Int(size)) points")
-                Text("A")
-                    .font(.ui(size: 16))
-                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                    .accessibilityHidden(true)
-                Stepper(value: $size, in: 9...28, step: 1) {
-                    Text("\(Int(size)) pt")
-                        .font(.ui(size: 12).monospacedDigit())
-                        .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
-                        .frame(minWidth: 38, alignment: .trailing)
+        ViewThatFits(in: .horizontal) {
+            SettingsRow("Size", labelsControl: true) { oneLine }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("Size")
+                        .font(.ui(size: 13))
+                        .foregroundStyle(theme[ThemeKey.settingsForeground])
+                    Spacer(minLength: 8)
+                    value.fixedSize()
                 }
-                .controlSize(.small)
-                .accessibilityLabel("Font size")
-                .accessibilityValue("\(Int(size)) points")
+                // The slider and the stepper say both.
+                .accessibilityHidden(true)
+                HStack(spacing: 8) {
+                    smallA
+                    slider.frame(maxWidth: .infinity)
+                    largeA
+                    stepper { Text("Font size") }
+                        .labelsHidden()
+                }
             }
+            // As a `SettingsRow` is.
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .frame(minHeight: 40)
         }
+    }
+
+    private var oneLine: some View {
+        HStack(spacing: 8) {
+            smallA
+            slider.frame(width: 130)
+            largeA
+            stepper { value.frame(minWidth: 38, alignment: .trailing) }
+        }
+    }
+
+    private var smallA: some View {
+        Text("A")
+            .font(.ui(size: 10))
+            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+            .accessibilityHidden(true)
+    }
+
+    private var largeA: some View {
+        Text("A")
+            .font(.ui(size: 16))
+            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+            .accessibilityHidden(true)
+    }
+
+    private var slider: some View {
+        Slider(value: Binding(
+            get: { min(28, max(9, size)) },
+            set: { size = $0.rounded() }
+        ), in: 9...28) { Text("Font size") }
+            .labelsHidden()
+            .controlSize(.small)
+            .accessibilityValue("\(Int(size)) points")
+    }
+
+    private var value: some View {
+        Text("\(Int(size)) pt")
+            .font(.ui(size: 12).monospacedDigit())
+            .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+    }
+
+    private func stepper<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
+        Stepper(value: $size, in: 9...28, step: 1) { label() }
+            .controlSize(.small)
+            .accessibilityLabel("Font size")
+            .accessibilityValue("\(Int(size)) points")
     }
 }
 
