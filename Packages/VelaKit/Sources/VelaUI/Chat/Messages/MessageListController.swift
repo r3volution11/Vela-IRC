@@ -131,6 +131,9 @@ final class MessageListController {
     /// (`MessageListView.scrollToBottom`).
     @ObservationIgnored var bottomCheck: Task<Void, Never>?
     #if os(macOS)
+    /// The reader's place, handed to a list made anew, waiting for the
+    /// list's first layout (`MessageListView.landOnceLaidOut`).
+    @ObservationIgnored var handoverLanding: Task<Void, Never>?
     /// The `NSScrollView` behind the list (`ListScrollViewProbe`), whose
     /// clip view is where the list really is (`ClipViewSync`).
     @ObservationIgnored weak var scrollView: NSScrollView? {
@@ -151,7 +154,10 @@ final class MessageListController {
     /// The user is dragging or flinging the list (trackpad or wheel gesture).
     @ObservationIgnored private(set) var isUserScrolling = false
     @ObservationIgnored private var programmaticScrollEnds = Date.distantPast
-    @ObservationIgnored private var programmaticScrollGeneration = 0
+    /// Counts the programmatic scrolls begun (`beginProgrammaticScroll`): a
+    /// handed-over place waiting to land sees from it whether another
+    /// began meanwhile.
+    @ObservationIgnored private(set) var programmaticScrollGeneration = 0
     @ObservationIgnored private var followQueued = false
     @ObservationIgnored private var followsAnew = false
     /// The list is on screen: between its `onAppear` and `onDisappear`. A
