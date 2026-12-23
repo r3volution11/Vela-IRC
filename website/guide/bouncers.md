@@ -72,7 +72,7 @@ The port is whatever you configured for the listener in ZNC; it's often not 6697
 - **What you missed counts as unread.** Messages ZNC replays that are newer than where you stopped reading count in the unread and mention badges, put the **New** line above them, and can be summarized with [Catch Me Up](/guide/apple-intelligence#catch-me-up). They never pop up notifications or play sounds, but mentions among them go in [Activity](/guide/activity). A channel Vela has never had open starts counting from when it first joins it, so its older history stays read. The same goes for history from soju or any server with chat history.
 - **Your own messages from other clients.** With `self-message`, messages you send from another client connected to the same ZNC appear in Vela too. Vela and your other clients can stay connected at the same time.
 - **Accurate timestamps** with `server-time`.
-- **Channels.** ZNC rejoins your channels itself, so Vela doesn't send its own joins. The **Channels** list in the network editor is only used for direct connections.
+- **Channels.** ZNC rejoins your channels itself, so Vela doesn't send its own joins. ZNC forgets a channel you joined from a client when it restarts, unless the channel is saved in ZNC's config: its `chansaver` module, loaded in new ZNC setups, saves the channels you join, and **Save to config** in its web admin saves one. Vela then joins it again itself. See [Rejoining Channels](#rejoining-channels). The **Channels** list in the network editor is only used for direct connections.
 - **Leaving a channel detaches it.** **Leave Channel** and a tab's **×**<Device mac> (or a middle-click)</Device> send `/msg *status detach #channel`: ZNC stays in the channel and keeps buffering it, and Vela shows it dimmed. **Join Channel** reattaches it, and Vela asks the `playback` module for what you missed. See [Leaving channels through a bouncer](#leaving-channels-through-a-bouncer).
 - **Talking to ZNC.** Send commands to ZNC's modules as usual, for example `/msg *status help`.
 
@@ -123,6 +123,17 @@ Vela tells soju when you switch to another channel, when you leave <Device mac>t
 ### Leaving a Channel Detaches It
 
 **Leave Channel** and a tab's **×**<Device mac> (or a middle-click)</Device> send `/msg BouncerServ channel update #channel -detached true`: soju stays in the channel and keeps its history, and Vela shows it dimmed. **Join Channel** reattaches it, and Vela fetches what you missed. When soju detaches a channel itself (with `-detach-after`), Vela shows it detached too. By default soju passes on mentions from detached channels; they appear in the network's console.
+
+## Rejoining Channels
+
+A bouncer joins Vela into its channels as Vela connects, so Vela doesn't send its own joins. What Vela does about a channel in your list that the bouncer comes back without depends on the bouncer.
+
+**ZNC** forgets a channel you joined from a client when it restarts, unless the channel is saved in its config. So when ZNC comes back without some of your channels, Vela joins those itself, once ZNC has sent its own joins. They rejoin [quietly](/guide/joining-channels#join-automatically), with their keys. Channels you left, detached or hid stay as they are.
+
+- A channel you leave from another client connected to the same ZNC, while Vela is connected, stays left: Vela sees you leave, and doesn't join it again.
+- One you leave or detach from another client while Vela isn't connected looks to Vela just like one ZNC forgot, so Vela joins it again when it connects, which reattaches a detached one. To leave it everywhere, leave it in Vela too.
+
+**soju** saves every channel it's in and keeps it through a restart, so a channel it comes back without was left or detached on purpose: from another client, or by soju itself with `-detach-after`. Vela leaves it that way and doesn't join it. Its tab stays, and the message field says **Not in channel — /join to rejoin**: **Join** joins it again, or reattaches it if soju detached it.
 
 ## Leaving Channels Through a Bouncer
 
