@@ -31,7 +31,7 @@ Wherever a guide says to right-click something on a Mac, touch and hold it on iP
 
 On iPhone, the conversation has the whole screen. Your networks and channels, and the people in the channel, are a swipe away:
 
-- **Swipe right** on the conversation for the sidebar, and **swipe left** for the member list (in a channel). The panel follows your finger, and a quick flick is enough. A drag that's mostly up or down scrolls the messages instead.
+- **Swipe right** on the conversation for the sidebar, and **swipe left** for the member list (in a channel). The panel follows your finger, and a quick flick is enough. A drag that's mostly up or down scrolls the messages instead, and a swipe along a row of tabs, or along the suggestions over the message box when there are more than fit, scrolls that and leaves the panels where they are.
 - **Or tap a button.** The sidebar button is at the left of the conversation's title bar, and the **people** button at its right.
 - **Pick a channel or conversation** in the sidebar and the panel goes, showing it. In the member list, double-tap someone to open a private conversation with them, or touch and hold them and choose **Mention**: the panel goes, and their nick is in the message box with the keyboard up.
 - **To put a panel away,** swipe it back, tap the dimmed conversation, or tap the button at its top (**Hide Networks and Channels** or **Hide Members**). With a keyboard, press <kbd>Esc</kbd>.
@@ -74,7 +74,7 @@ The title bar's buttons start with the [Search or Commands](/guide/command-palet
 Choose **Tabs** under **Navigation** in **Settings → Layout**, or a tabs layout in **Settings → Presets**, and your networks and channels are [tab stacks](/guide/tab-stacks) instead of a sidebar. Tap a tab to switch to it, and touch and hold it for its menu. With **Tabs in Title Bar**, where too few tabs fit beside your networks, as on an iPhone held upright, the tabs show on top instead, or wherever [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit) says.
 
 ::: device iphone
-A row shows only a few tabs, so the grid button at the end of the channel row, **All Conversations**, opens **Conversations**: every open channel and conversation as a card, by network, with what's unread and the last thing said. Tap a card to open it, touch and hold it for its menu, or tap **Done**.
+A row shows only a few tabs: swipe along it for the others. A swipe on the tabs never brings in the member list, so swipe left on the conversation for that. The grid button at the end of the channel row, **All Conversations**, opens **Conversations**: every open channel and conversation as a card, by network, with what's unread and the last thing said. Tap a card to open it, touch and hold it for its menu, or tap **Done**.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-tab-overview.webp" alt="Conversations on iPhone: cards for each channel and private conversation under their network's name, each with its unread badge and the last message, the selected one outlined in the accent color, and Done at the top right" caption="All Conversations, from the grid button at the end of the tabs." />
 :::
@@ -158,7 +158,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 - **Drag the messages down** to put the keyboard away.
 - **The keyboard comes up** when you tap the message box, or choose **Reply** or **Mention**. Switching conversations doesn't bring it up, so it doesn't cover the messages you came to read.
-- **A row of suggestions** over the message box completes nicks, `#channels`, `/commands` and `:emoji:` as you type, in place of the Mac's <kbd>Tab</kbd>. See [Tab Completion](/guide/sending-messages#tab-completion).
+- **A row of suggestions** over the message box completes nicks, `#channels`, `/commands` and `:emoji:` as you type, in place of the Mac's <kbd>Tab</kbd>. When there are more than fit, swipe along it for the rest. See [Tab Completion](/guide/sending-messages#tab-completion).
 - **To move a channel or a network,** touch and hold it and choose **Move Up** or **Move Down** (**Move Left** and **Move Right** with tabs), or **Move Network Up** and **Move Network Down**. A drag on the list scrolls it rather than moving what's under your finger. To arrange several networks at once, go to **Settings → Networks**, touch and hold a network and drag it up or down; the others make room as you go. The order is the same everywhere: see [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 
 ## Settings {#settings}
