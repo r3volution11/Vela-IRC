@@ -243,7 +243,7 @@ struct CloudSyncFirstSyncTests {
             try strip(CloudSync.sharedCopyKey, from: device.sync.paths.state.appending(path: "settings.base.json"))
         }
         try strip(CloudSync.sharedCopyKey, from: cloud.appending(path: "settings.json"))
-        try strip("sharedCopy", from: cloud.appending(path: "networks.json"))
+        try strip(CloudSync.networksCopyKey, from: cloud.appending(path: "networks.json"))
         try? fileManager.removeItem(at: cloud.appending(path: "Themes/\(CloudSync.themesCopyFile)"))
     }
 
@@ -315,5 +315,95 @@ struct CloudSyncFirstSyncTests {
         #expect(world.mac.theme("Mine.json") != nil)
         #expect(world.mac.theme("Theirs.json") != nil)
         #expect(Set(world.mac.networkNames) == ["Libera", "OFTC"])
+    }
+
+    // MARK: A Mac on 2.5 and an iPhone on 2.6
+
+    /// The Mac on 2.6 has synced two networks, two themes and its settings.
+    private func macWithTwoOfEach(_ world: World) throws {
+        try world.macHasSynced()
+        try world.mac.writeNetworks([
+            ["id": "A", "name": "Libera", "host": "irc.libera.chat", "port": 6697, "nick": "doug"],
+            ["id": "B", "name": "OFTC", "host": "irc.oftc.net", "port": 6697, "nick": "doug"],
+        ])
+        try world.mac.writeTheme("Other.json", "{\"name\": \"Other\"}")
+        _ = try world.mac.sync.sync()
+        // Each shared copy has an id, for the older device to keep or drop.
+        let settings = try JSONC.value(from: Data(contentsOf: world.cloud.appending(path: "settings.json")))
+        let networks = try JSONC.value(from: Data(contentsOf: world.cloud.appending(path: "networks.json")))
+        #expect(settings.objectValue?[CloudSync.sharedCopyKey]?.stringValue != nil)
+        #expect(networks.objectValue?[CloudSync.networksCopyKey]?.stringValue != nil)
+        #expect(FileManager.default.fileExists(atPath: world.cloud.appending(path: "Themes/\(CloudSync.themesCopyFile)").path(percentEncoded: false)))
+    }
+
+    /// What a device on 2.5 writes when it resets the text size, removes
+    /// OFTC and removes the Other theme: it edits only what changed, so
+    /// whatever else the shared copies have stays, the id among it, unless
+    /// `dropsTheID` (a shared copy it made anew, or someone's edit in iCloud
+    /// Drive).
+    private func olderDeviceRemovesOneOfEach(_ cloud: URL, dropsTheID: Bool) throws {
+        let settings = cloud.appending(path: "settings.json")
+        guard case .object(var shared) = try JSONC.value(from: Data(contentsOf: settings)) else { throw CocoaError(.fileReadCorruptFile) }
+        shared.removeValue(forKey: "chat.fontSize")
+        if dropsTheID { shared.removeValue(forKey: CloudSync.sharedCopyKey) }
+        try JSONValue.object(shared).prettyPrinted().write(to: settings)
+
+        let networks = cloud.appending(path: "networks.json")
+        guard case .object(var file) = try JSONC.value(from: Data(contentsOf: networks)),
+              case .array(let list)? = file["networks"] else { throw CocoaError(.fileReadCorruptFile) }
+        file["networks"] = .array(list.filter { $0.objectValue?["id"] != "B" })
+        file["removedNetworks"] = .array([.object(["id": "B", "name": "OFTC", "removedAt": .string(ISODate.string(from: Date()))])])
+        if dropsTheID { file.removeValue(forKey: CloudSync.networksCopyKey) }
+        try JSONValue.object(file).prettyPrinted().write(to: networks)
+
+        try FileManager.default.removeItem(at: cloud.appending(path: "Themes/Other.json"))
+        if dropsTheID { try FileManager.default.removeItem(at: cloud.appending(path: "Themes/\(CloudSync.themesCopyFile)")) }
+    }
+
+    /// 2.5 keeps what it doesn't know in the shared copies (it edits only
+    /// the settings that changed, keeps networks.json's other keys, and
+    /// never touches a hidden file in Themes), so the ids stay, and its
+    /// removals reach a device on 2.6 as before.
+    @Test func anOlderDevicesRemovalsReachANewerOne() throws {
+        let world = World()
+        defer { try? FileManager.default.removeItem(at: world.folder) }
+        try macWithTwoOfEach(world)
+
+        try olderDeviceRemovesOneOfEach(world.cloud, dropsTheID: false)
+        _ = try world.mac.sync.sync()
+
+        #expect(world.mac.settings["chat.fontSize"] == nil, "the reset reached the Mac")
+        #expect(world.mac.networkNames == ["Libera"])
+        #expect(world.mac.theme("Other.json") == nil)
+        #expect(world.mac.settings["appearance.theme"] == "Nord", "nothing else changed")
+        #expect(world.mac.theme("Mine.json") != nil)
+    }
+
+    /// A shared copy without its id isn't the one the Mac synced, so the
+    /// Mac joins it like a first sync. Nothing is deleted, and a network
+    /// removed in it is still removed. But a setting reset, or a theme
+    /// removed, in that same write isn't taken as removed: it comes back
+    /// from the Mac, once. After that the copy without an id is the one the
+    /// Mac knows, and removals reach it as before.
+    @Test func aCopyThatLostItsIDLosesNothing() throws {
+        let world = World()
+        defer { try? FileManager.default.removeItem(at: world.folder) }
+        try macWithTwoOfEach(world)
+
+        try olderDeviceRemovesOneOfEach(world.cloud, dropsTheID: true)
+        _ = try world.mac.sync.sync()
+
+        #expect(world.mac.settings["appearance.theme"] == "Nord")
+        #expect(world.mac.theme("Mine.json") != nil)
+        #expect(world.mac.networkNames == ["Libera"], "the removed network is still removed")
+        #expect(world.mac.settings["chat.fontSize"] == 15, "the reset comes back, once")
+        #expect(world.mac.theme("Other.json") != nil, "the removed theme comes back, once")
+
+        // Settled: the next removals reach the Mac.
+        try olderDeviceRemovesOneOfEach(world.cloud, dropsTheID: false)
+        _ = try world.mac.sync.sync()
+        #expect(world.mac.settings["chat.fontSize"] == nil)
+        #expect(world.mac.theme("Other.json") == nil)
+        #expect(world.mac.theme("Mine.json") != nil)
     }
 }

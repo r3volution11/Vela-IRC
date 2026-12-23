@@ -116,6 +116,8 @@ Vela never removes a network just because it's missing from iCloud. That can hap
 
 When two devices each make the same file in Vela's folder before either has seen the other's, iCloud keeps one under the name and renames the other, as "settings 2.json", "networks 2.json" or "Themes 2". Each shared copy names itself (see [The Files in iCloud Drive](#files)), so a device can tell when the copy in a file's place isn't the one it last synced. It then joins that copy to its own, as on a first sync: nothing missing from the copy is removed, and a network in both is joined rather than listed twice.
 
+A copy that Vela 2.5 or earlier made anew has no name, say after the files were deleted in iCloud Drive, and it's joined the same way. So a setting reset, or a theme removed, on that device in the same sync comes back once: reset or remove it again. A network removed there is still removed everywhere.
+
 Vela doesn't use the renamed copies. Once your devices have synced, you can remove them.
 
 ## The Files in iCloud Drive {#files}

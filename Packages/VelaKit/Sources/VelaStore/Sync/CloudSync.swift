@@ -78,7 +78,8 @@ nonisolated public struct CloudSyncReport: Sendable, Equatable {
 ///   A file iCloud lists (`listed`), or keeps a placeholder for, waits for
 ///   its download rather than counting as missing; a device makes no shared
 ///   copy it would have nothing in (an empty networks.json); and each shared
-///   copy a device makes gets an id (`sharedCopyKey`). If iCloud then keeps
+///   copy a device makes gets an id (`sharedCopyKey`, `networksCopyKey`,
+///   `themesCopyFile`). If iCloud then keeps
 ///   a new device's copy under the name and renames the person's, the
 ///   devices that synced the old copy see another id and join the new copy
 ///   like a first sync: what it lacks isn't taken as removed. Copies made
@@ -294,7 +295,7 @@ nonisolated public final class CloudSync: Sendable {
             let known = try knownCopy("networks") ?? lastUpload.map { _ in "" }
             // Another copy than the one synced here: joined like a first
             // sync. (A missing network is never taken as removed anyway.)
-            let anotherCopy = remoteFile.map { known != nil && known != ($0.rest[Self.sharedCopyKey]?.stringValue ?? "") } ?? false
+            let anotherCopy = remoteFile.map { known != nil && known != ($0.rest[Self.networksCopyKey]?.stringValue ?? "") } ?? false
             if !anotherCopy, let shared = remoteFile, lastUpload != .array(shared.networks),
                lostWrite(of: remoteNetworks, lastUpload: lastUpload, parse: { Self.networksFile($0).map { .array($0.networks) } })
             {
@@ -323,16 +324,16 @@ nonisolated public final class CloudSync: Sendable {
                 report.networksChanged = true
             }
             if remoteFile?.networks != merged.remote || removed != merged.removed {
-                var object = remoteFile?.rest ?? [Self.sharedCopyKey: .string(UUID().uuidString)]
+                var object = remoteFile?.rest ?? [Self.networksCopyKey: .string(UUID().uuidString)]
                 object["version"] = .number(Double(NetworkConfigStore.fileFormatVersion))
                 object["networks"] = .array(merged.remote)
                 object[Self.removedKey] = merged.removed.isEmpty ? nil : .array(merged.removed)
                 try coordinatedWrite(Self.pretty(.object(object)), to: remoteNetworks)
                 try writeState(remoteFile.map { .array($0.networks) }, to: parentNetworks)
                 report.uploaded = true
-                try noteCopy(object[Self.sharedCopyKey]?.stringValue, "networks")
+                try noteCopy(object[Self.networksCopyKey]?.stringValue, "networks")
             } else {
-                try noteCopy(remoteFile?.rest[Self.sharedCopyKey]?.stringValue, "networks")
+                try noteCopy(remoteFile?.rest[Self.networksCopyKey]?.stringValue, "networks")
             }
             try writeState(.array(merged.remote), to: baseNetworks)
             resolveConflicts(of: remoteNetworks, matching: [lastUpload, .array(merged.remote)]) {
@@ -670,10 +671,12 @@ nonisolated public final class CloudSync: Sendable {
 
     // MARK: Which shared copy
 
-    /// The key in the shared settings.json and networks.json naming the
-    /// copy: a random id a device gives a shared copy it makes. Copies made
-    /// before Vela 2.6 have none.
+    /// The key in the shared settings.json naming the copy: a random id a
+    /// device gives a shared copy it makes (a `sync.` key, so no device
+    /// takes it for a setting). Copies made before Vela 2.6 have none.
     static let sharedCopyKey = "sync.sharedCopy"
+    /// The same in the shared networks.json.
+    static let networksCopyKey = "sharedCopy"
     /// The Themes folder's id, in a hidden file in it.
     static let themesCopyFile = ".sharedCopy"
 
