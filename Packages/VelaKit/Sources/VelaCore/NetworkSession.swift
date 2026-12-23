@@ -1882,6 +1882,12 @@ public final class NetworkSession: Identifiable {
     }
 
     func perform(_ command: InputCommand, in buffer: BufferModel, replyTo: ChatLine?) {
+        // A bare `/join` joins the channel whose tab it's typed in again, as
+        // a bare `/part` leaves it. Anywhere else it says what it takes.
+        var command = command
+        if case .join(let channels, _) = command, channels.isEmpty {
+            command = buffer.kind == .channel ? .join(channels: [buffer.name], keys: []) : .usage(InputCommand.joinUsage)
+        }
         let needsConnection: Bool = {
             switch command {
             case .connect, .reconnect, .disconnect, .close, .clear, .ignore, .unignore, .usage, .quit: return false
