@@ -502,8 +502,10 @@ struct MessageFormatSamples: View {
         // The message as the list renders one: Vela's renderer, never the
         // template's parser.
         let message = MessageTextRenderer.render(sample.text, palette: palette, options: options).attributed
-        let composed = parts(mode: sample.mode).composed(with: message)
-        // Read as it's drawn, but a status in words: "@" would be "at".
+        let filled = parts(mode: sample.mode)
+        let composed = filled.composed(with: message)
+        // Read as it's drawn, but a status in words: "@" would be "at", and
+        // a nick cut short in its column whole.
         let spoken = templates[sample.kind].contains(.mode) && !sample.mode.isEmpty
             ? parts(mode: " \(sample.rank ?? sample.mode) ").composed(with: message)
             : composed
@@ -512,24 +514,40 @@ struct MessageFormatSamples: View {
         case .action: ThemeKey.chatAction
         case .notice: ThemeKey.chatNotice
         }
-        return Text(composed)
-            .font(style.bodyFont)
-            .italic(sample.kind == .action)
-            .foregroundStyle(theme[baseColor])
-            .lineSpacing(style.lineSpacing)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 2)
-            .background { if sample.mentionsYou { theme[ThemeKey.chatHighlightBackground] } }
-            .overlay(alignment: .leading) {
-                if sample.mentionsYou {
-                    Rectangle().fill(theme[ThemeKey.chatHighlightBorder]).frame(width: 3)
+        func sampleText(_ text: AttributedString) -> some View {
+            Text(text)
+                .font(style.bodyFont)
+                .italic(sample.kind == .action)
+                .foregroundStyle(theme[baseColor])
+                .lineSpacing(style.lineSpacing)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        return Group {
+            if let column = filled.column {
+                // A nick width: the header, the column's line, the footer.
+                VStack(alignment: .leading, spacing: 1) {
+                    if let header = filled.header { sampleText(header) }
+                    NickColumnLine(column: column, italic: sample.kind == .action) {
+                        sampleText(message + (filled.suffix ?? AttributedString()))
+                    }
+                    if let footer = filled.footer { sampleText(footer) }
                 }
+            } else {
+                sampleText(composed)
             }
-            // As it reads, punctuation and all: what the format looks like.
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(String(spoken.characters).replacingOccurrences(of: "\n", with: ", "))
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 2)
+        .background { if sample.mentionsYou { theme[ThemeKey.chatHighlightBackground] } }
+        .overlay(alignment: .leading) {
+            if sample.mentionsYou {
+                Rectangle().fill(theme[ThemeKey.chatHighlightBorder]).frame(width: 3)
+            }
+        }
+        // As it reads, punctuation and all: what the format looks like.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(spoken.characters).replacingOccurrences(of: "\n", with: ", "))
     }
 }
 

@@ -194,6 +194,25 @@ extension LinkSelectionTests {
             #expect(spoken(in: hosted).contains { $0.hasPrefix("wren, " + said) }, "\(spoken(in: hosted).sorted())")
         }
 
+        /// A nick width in the window: the message's text is drawn on its
+        /// own, beside the nick's column, and VoiceOver reads the whole
+        /// nick, cut short as it's drawn.
+        @Test func aNickWidthKeepsTheWholeNickForVoiceOver() async throws {
+            let hosted = try await show { settings in
+                settings[.chatLayout] = .custom
+                settings[.chatCustomFormat] = .custom
+                settings[.chatMessageTemplate] = "<{nick:2}> {text}"
+            }
+            defer { hosted.close() }
+            let mention = try #require(await drawn(Self.mention, in: hosted))
+            #expect(mention.text == Self.mention, "the nick is in its column, not the text")
+            let said = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(100)) {
+                spoken(in: hosted).contains { $0.hasPrefix("wren, " + Self.mention) }
+            }
+            #expect(said, "\(spoken(in: hosted).sorted())")
+            #expect(!spoken(in: hosted).contains { $0.contains("wr…") })
+        }
+
         // MARK: The editor
 
         /// Every label, title and value in the window, as VoiceOver finds
@@ -279,6 +298,16 @@ extension LinkSelectionTests {
                 spoken(in: hosted).contains { $0.hasPrefix("< operator alice> (alice) has anyone") }
             }, "\(spoken(in: hosted).sorted())")
             #expect(!spoken(in: hosted).contains { $0.contains("<@alice>") })
+            // With a nick width, the samples read the long nick whole.
+            hosted.app.settings[.chatMessageTemplate] = "<{nick:6}> {text}"
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                spoken(in: hosted).contains { $0.hasPrefix("<a_rather_long_nickname> a longer message") }
+            }, "\(spoken(in: hosted).sorted())")
+            // A bad width says what's wrong, in words.
+            hosted.app.settings[.chatMessageTemplate] = "<{nick:}> {text}"
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                spoken(in: hosted).contains { $0.contains("Give {nick:} a width from 1 to 40, such as {nick:10}.") }
+            }, "\(spoken(in: hosted).sorted())")
         }
     }
 }
