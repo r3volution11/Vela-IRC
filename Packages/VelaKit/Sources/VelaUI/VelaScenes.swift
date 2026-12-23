@@ -233,9 +233,14 @@ final class AppInstances {
         // before its content is made, which counts back from it.
         if demo, let time = DemoArguments.clock(from: arguments) { DemoClock.start(at: time) }
         // --no-networks: the welcome screen of a first launch; --no-selection:
-        // the demo's networks with nothing open ("Pick a conversation").
+        // the demo's networks with nothing open ("Pick a conversation");
+        // --demo-busy: more networks and channels than fit.
         let app = demo
-            ? AppModel.demo(networks: !arguments.contains("--no-networks"), selectsChannel: !arguments.contains("--no-selection"))
+            ? AppModel.demo(
+                networks: !arguments.contains("--no-networks"),
+                selectsChannel: !arguments.contains("--no-selection"),
+                busy: DemoArguments.isBusy(arguments)
+            )
             : AppModel.live()
         if demo {
             DemoArguments.apply(arguments, to: app.settings)
