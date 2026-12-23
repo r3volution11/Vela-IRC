@@ -78,6 +78,7 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 | Field | What it shows |
 | --- | --- |
 | `{nick}` | Who sent it, in their [nick color](#colors-and-formatting) |
+| `{nick:10}` | Who sent it, in a column 10 characters wide, from 1 to 40, so the messages after it line up: see [Nick Width](#nick-width) |
 | `{mode}` | Their status in the channel when they wrote, the highest they had, as the network writes it: `@` for an operator, `+` for voiced and the like, in their nick color. It's empty for someone who had none, and in private conversations. Each message keeps the status it came with, as in irssi, WeeChat and HexChat, so it stays when their status changes or they leave. A few show their status now, from the member list, or nothing for someone who has left: messages a bouncer fetched or replayed, messages saved before Vela 2.6, and any that came as you joined, before the member list. |
 | `{account}` | The account they're logged in to, from the message itself (with the IRCv3 `account-tag`) or what Vela knows of them: the server's `account-notify` and `extended-join`, your own account, and in a private conversation a channel you share. It's empty when no one knows. |
 | `{time}` | When, as your **Clock**, **Show seconds** and **Custom format** settings write it |
@@ -90,6 +91,17 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 - **Fields are lowercase,** and styling around `{text}` is left out: a message keeps its own formatting.
 - **An empty field takes its brackets with it.** With no account, `<{mode}{nick}> ({account}) {text}` reads `<alice> hello`, and with **Show timestamps** off, `[{time}]` goes too.
 - **VoiceOver says a status in words,** after the name ("alice, operator, hello"), rather than reading `@` as "at", as the member list does. An account comes last, before the time: "logged in as alice".
+
+#### Nick Width {#nick-width}
+
+Write a width after the nick, such as `<{nick:10}> {text}`, and the nick gets a column that many characters wide, so every message's text starts in the same place, as in irssi and WeeChat. It's how to line messages up on a small iPhone, such as an iPhone 12 mini or SE.
+
+- **The nick sits at the column's right edge,** next to the text, with what's touching it: `<{mode}{nick:10}>` keeps its brackets and status around the nick, as `<@alice>`. A nick too long for the column ends in "…", as in `<a_rather…>`.
+- **What comes before it on its line lines up too.** `[{time}] <{nick:10}> {text}` gives the time the room of its widest, so `[9:41]` and `[10:41]` put their nicks in the same place.
+- **A long message wraps under where its text starts,** not under the nick.
+- **A character is the width of a "0" in the chat font,** so the column grows with **Size**<Device touch> and your text size in the Settings app</Device>. Where it would leave too little room for the text, as at the largest text sizes on an iPhone, the nick goes on a line of its own, with the text under it.
+- **One `{nick}` in a template can have a width,** on the line with `{text}`, before it. The **Action** and **Notice** templates can each have one of their own. The line under the field says when a width can't work, such as "Give {nick:} a width from 1 to 40, such as {nick:10}."
+- **The nick is cut only on the screen.** VoiceOver reads the whole nick, and it opens the [person's menu](/guide/user-menu), and **Copy Nick** in the message's menu copies all of it. As in Columns, selecting a message's text selects the message, not the nick.
 
 ## Text and Spacing
 
