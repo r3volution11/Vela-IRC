@@ -5,6 +5,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 ## 2.6.1 - Unreleased
 
 - **Text fields show their hints in the theme's colors on macOS 26.** On macOS 26, the hint in an empty text field, such as the suggested nickname in **Choose Another Nickname**, was drawn in the system's gray rather than the theme's placeholder color, often much lighter than the theme meant. Now it's the theme's color, as on macOS 27: in **Choose Another Nickname**, **Quick Connect**, **Set Up Vela**'s nickname page, the topic editor, **Discover**'s search, the member list's **Filter** and the settings editor.
+- **Search or Commands has a Close button.** The list that drops down from the field in the title bar closed with **Esc** or a click elsewhere, but nothing on it said so. Now an **×** at the end of the line at its top closes it; where the list has a field of its own (on iPhone, and where a magnifying glass takes the field's place), the **×** is beside that field. On iPhone and iPad it takes a finger's 44 points. VoiceOver finds it as **Close**, its tooltip is "Close (Esc)", and **Esc** and a click or tap elsewhere close the list as before. On Mac, iPhone and iPad. See [Search or Commands](https://velairc.app/guide/command-palette#search-or-commands).
 
 ## 2.6 - Unreleased
 
