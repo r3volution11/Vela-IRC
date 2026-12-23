@@ -210,6 +210,7 @@ public enum SettingsMetadata {
         "chat.nickColorSource": "Nick Colors",
         "accessibility.colorBlindNickColors": "Color-Blind-Friendly Nick Colors",
         "accessibility.announceMentions": "Speak New Mentions",
+        "navigation.rotation": "Rotate on iPhone",
         "sidebar.compactStyle": "Sidebar on iPhone",
         "sidebar.wideStyle": "Sidebar on iPad",
         "sidebar.touchRowHeight": "Row Height on iPhone and iPad",
@@ -360,6 +361,10 @@ public enum SettingsMetadata {
         // navigation.whenNoRoom, as Settings → Layout names them
         "makeRoom": "Make Room for the Conversation",
         "keepBoth": "Keep Both Open",
+        // navigation.rotation, as Settings → Layout names them
+        "withDevice": "With the iPhone",
+        "upright": "Upright Only",
+        "sideways": "Sideways Only",
         // gifs.rating
         "g": "G",
         "pg": "PG",
