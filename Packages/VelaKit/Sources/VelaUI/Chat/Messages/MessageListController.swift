@@ -69,15 +69,18 @@ final class MessageListController {
     @ObservationIgnored var readingRow: DisplayItemID?
     /// The list's width at the last scroll geometry change.
     @ObservationIgnored var listWidth: CGFloat = 0
-    #if os(iOS)
     /// The row a landing is going to, which measures itself meanwhile
     /// (`MessageListView.correctLanding`). Observed by the list's body, so
-    /// that row alone gets its probe.
+    /// that row alone gets its probe. On the Mac, only for a restyle by the
+    /// window's size (`MessageListView.sizeRestyled`).
     var landingRow: DisplayItemID? {
         didSet { if landingRow != oldValue { landingRowFrame = nil } }
     }
     /// `landingRow`'s frame in the list's content, once it's laid out.
     @ObservationIgnored private(set) var landingRowFrame: CGRect?
+    /// How far the row was from where it was going when the last landing
+    /// that measured it last looked, in points: for tests.
+    @ObservationIgnored var landingMiss: CGFloat?
 
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
         guard row == landingRow else { return }
@@ -88,7 +91,6 @@ final class MessageListController {
     func landingRowLanded(_ row: DisplayItemID) {
         if landingRow == row { landingRow = nil }
     }
-    #endif
     /// Where the space after the last row is (`ListEnd`).
     @ObservationIgnored var end = ListEnd()
     /// Every row laid out, or only those near what's shown

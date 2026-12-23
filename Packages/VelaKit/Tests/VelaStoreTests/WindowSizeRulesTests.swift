@@ -229,6 +229,9 @@ struct WindowSizeRulesTests {
     @Test func theLaunchArgumentsTurnItOnOrOff() {
         #expect(WindowSizeFeature.isActive(arguments: ["Vela", "--demo", "--window-sizes", "on"]))
         #expect(!WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes", "off"]))
+        // The last one wins: a shot turns on what its script pins off.
+        #expect(WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes", "off", "--set", "x=1", "--window-sizes", "on"]))
+        #expect(!WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes", "on", "--window-sizes", "off"]))
         #expect(WindowSizeFeature.isActive(arguments: ["Vela"]) == WindowSizeFeature.isEnabled)
         #expect(WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes"]) == WindowSizeFeature.isEnabled)
         #expect(WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes", "maybe"]) == WindowSizeFeature.isEnabled)

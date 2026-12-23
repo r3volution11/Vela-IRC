@@ -27,9 +27,10 @@ nonisolated public enum WindowSizeFeature {
     /// unless the launch arguments say otherwise.
     public static let isActive: Bool = isActive(arguments: ProcessInfo.processInfo.arguments)
 
-    /// `--window-sizes on|off` in `arguments`, or ``isEnabled``.
+    /// `--window-sizes on|off` in `arguments`, or ``isEnabled``. The last
+    /// one wins, so a screenshot can turn on what its script pins off.
     public static func isActive(arguments: [String]) -> Bool {
-        guard let index = arguments.firstIndex(of: "--window-sizes"), arguments.indices.contains(index + 1) else { return isEnabled }
+        guard let index = arguments.lastIndex(of: "--window-sizes"), arguments.indices.contains(index + 1) else { return isEnabled }
         switch arguments[index + 1] {
         case "on": return true
         case "off": return false

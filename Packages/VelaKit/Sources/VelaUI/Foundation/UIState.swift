@@ -279,7 +279,7 @@ public final class UIState {
     /// The window's size and each tile's, Narrow, Medium or Wide, and
     /// Short, as last committed (`WindowSizes`): what the window's layouts
     /// fit, in Vela 2.7. Empty while that's off (`WindowSizeFeature`).
-    let windowSizes = WindowSizes(forced: DemoArguments.forcedWindowSize(from: ProcessInfo.processInfo.arguments))
+    let windowSizes: WindowSizes
     /// The sidebar or the members panel over the conversation, in a
     /// compact layout (`MobileRootView`).
     var compactPanel: CompactPanel?
@@ -320,7 +320,14 @@ public final class UIState {
     /// not observed.
     @ObservationIgnored private(set) var stripTabPlacement: TabStackPlacement?
 
-    public init() {}
+    public init() {
+        windowSizes = WindowSizes(forced: DemoArguments.forcedWindowSize(from: ProcessInfo.processInfo.arguments))
+    }
+
+    /// With window sizes of its own: for tests that turn them on.
+    init(windowSizes: WindowSizes) {
+        self.windowSizes = windowSizes
+    }
 
     /// The tabs are showing at `placement` (`TabStackView`, on appear).
     func noteStripTabPlacement(_ placement: TabStackPlacement) {

@@ -77,7 +77,7 @@ restore() {
 # launch [demo args…]: Vela Dev's demo, fresh, its window placed and sized.
 launch() {
   quit_vela
-  open -a "$app" --args --demo --demo-clock 9:41 --theme "$theme" "$@"
+  open -a "$app" --args --demo --demo-clock 9:41 --window-sizes off --theme "$theme" "$@"
   local i
   for i in {1..80}; do
     osascript -e 'tell application "System Events" to tell process "Vela" to get name of window 1' >/dev/null 2>&1 && break

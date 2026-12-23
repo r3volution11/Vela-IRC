@@ -67,6 +67,9 @@ public struct ChatStyle: Equatable {
     /// How much bigger than the settings say the spacing is drawn: 1 on the
     /// Mac; on iPhone and iPad, the text's scale (`touchTextScale(for:)`).
     public var spacingScale: Double = 1
+    /// The person's own message style and spacing, when the tile's size
+    /// changed them (`applyingWindowSize(_:)`); nil when it shows their own.
+    public var ownShape: MessageShape?
 
     // Navigation
     public var navigationStyle: NavigationStyle = .sidebar
@@ -211,6 +214,46 @@ public struct ChatStyle: Equatable {
         tabHeight = max(Self.touchTabHeight, tabHeight * textScale)
     }
     #endif
+
+    // MARK: Window sizes
+
+    /// What a restyle changes of the messages: their style and spacing.
+    public struct MessageShape: Equatable, Sendable {
+        public var layout: ChatLayout
+        public var lineSpacing: Double
+        public var messageSpacing: Double
+    }
+
+    /// The messages' style and spacing as drawn.
+    public var shape: MessageShape {
+        MessageShape(layout: layout, lineSpacing: lineSpacing, messageSpacing: messageSpacing)
+    }
+
+    /// The style in a tile `tile` big (`WindowSizes`): the message style and
+    /// the density Vela picks for its size, or the person's own choice for
+    /// that size (`WindowSizeRules`, `bySize`). Unchanged for nil, as while
+    /// the window sizes are off or before the tile is measured. Arithmetic,
+    /// once a tile at each commit, never per row.
+    ///
+    /// Classic chosen for a size changes the layout only: the text keeps
+    /// its font, since `chat.monospace` belongs to the Classic preset, not
+    /// to the layout.
+    public func applyingWindowSize(_ tile: TileSize?) -> ChatStyle {
+        guard let tile else { return self }
+        var style = self
+        style.layout = WindowSizeRules.messageStyle(own: layout, at: tile, chosen: bySize.messageStyle)
+        let own = densityChoice.flatMap { id in PresetAxis.density.choices.first { $0.id == id } }
+        if let density = WindowSizeRules.density(own: own, at: tile.size, chosen: bySize.shortDensity), density != own {
+            if let spacing = density.values[SettingKey<Double>.chatLineSpacing.key]?.doubleValue {
+                style.lineSpacing = spacing * spacingScale
+            }
+            if let spacing = density.values[SettingKey<Double>.chatMessageSpacing.key]?.doubleValue {
+                style.messageSpacing = spacing * spacingScale
+            }
+        }
+        if style.shape != shape { style.ownShape = shape }
+        return style
+    }
 
     // MARK: Fonts
 

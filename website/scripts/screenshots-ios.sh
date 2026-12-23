@@ -83,7 +83,7 @@ shots=(
   'sidebar-rail               iphone night  --set sidebar.compactStyle=rail'
   # Message layouts, timestamps on the right, and Focus.
   'layout-classic             both   night  --set chat.layout=classic'
-  'layout-columns             both   night  --set chat.layout=columns'
+  'layout-columns             both   night  --set chat.layout=columns --window-sizes on --set chat.layoutBySize.narrow=columns'
   # Custom in Name Above, and its format editor over Settings → Messages,
   # with the keyboard up (on iPhone, the insert buttons are above it).
   'layout-custom              both   night  --set chat.layout=custom'
@@ -469,7 +469,7 @@ shot() {
   shift 4
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --demo-clock "$clock" --holiday-date "$holiday" --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --holiday-date "$holiday" --window-sizes off --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
     ! sleep "$settle" ||
     ! { [[ $udid != "$ipad" ]] || { status_time "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
@@ -490,7 +490,7 @@ shot() {
 warm_up() {
   appearance "$1" night
   xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" \
-    --theme "Vela Night" --preset modern >/dev/null
+    --window-sizes off --theme "Vela Night" --preset modern >/dev/null
   sleep $(( settle + 8 ))
 }
 

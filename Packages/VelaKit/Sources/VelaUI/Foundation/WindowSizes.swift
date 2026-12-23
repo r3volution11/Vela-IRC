@@ -232,3 +232,26 @@ final class WindowSizes {
         }
     }
 }
+
+extension WindowSizes {
+    /// The message style the tile `id` shows at its size, or nil while the
+    /// window sizes are off or the tile isn't measured yet: for what goes by
+    /// the style on screen rather than the person's own (the palette's
+    /// timestamp commands, the scroll benchmarks' reports).
+    func shownLayout(in id: TileID, settings: SettingsStore) -> ChatLayout? {
+        guard isActive, let size = tiles[id] else { return nil }
+        return WindowSizeRules.messageStyle(own: settings[.chatLayout], at: size, chosen: BySizeChoices(settings: settings).messageStyle)
+    }
+
+    /// For the scroll benchmarks' reports, while the window sizes are on:
+    /// the window's size, and the key tile's with the style it shows.
+    func benchmarkConfig(app: AppModel) -> [String: Any] {
+        guard isActive else { return [:] }
+        var config: [String: Any] = ["windowSize": window?.description ?? "unmeasured"]
+        if let tile = tiles[app.activeTileID] {
+            config["tileSize"] = tile.size.description
+            config["shownLayout"] = shownLayout(in: app.activeTileID, settings: app.settings)?.rawValue
+        }
+        return config
+    }
+}

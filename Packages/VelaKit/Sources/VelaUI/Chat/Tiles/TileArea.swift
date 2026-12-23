@@ -295,6 +295,8 @@ struct TileArea: View {
                     for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits, isFoldedToHeader: isFoldedToHeader
                 )
                 TileView(tile: tile)
+                    // The message style and density for the tile's size.
+                    .modifier(TileWindowSizeStyle(sizes: uiState.windowSizes, tile: tile.id))
                     .environment(\.tileID, tile.id)
                     .environment(\.tileContext, context)
                     .environment(\.tileRole, TileRole(
@@ -478,6 +480,24 @@ private struct TileSizeMeasuring: ViewModifier {
                 sizes.tileArea(area, layout: layout)
                 sizes.measure(tiles: measure.sizes, em: measure.em, columnsInset: measure.columnsInset)
             }
+        } else {
+            content
+        }
+    }
+}
+
+/// A tile's chat style at its size (`ChatStyle.applyingWindowSize`): read
+/// here, once a tile, so a commit runs no more than this, and a style that
+/// comes out the same leaves the rows alone. Nothing while the window sizes
+/// are off, when it leaves the view as it was.
+private struct TileWindowSizeStyle: ViewModifier {
+    let sizes: WindowSizes
+    let tile: TileID
+    @Environment(\.chatStyle) private var style
+
+    func body(content: Content) -> some View {
+        if sizes.isActive {
+            content.environment(\.chatStyle, style.applyingWindowSize(sizes.tiles[tile]))
         } else {
             content
         }
