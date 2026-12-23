@@ -767,6 +767,9 @@ struct SettingsSegmentedRow<Value: Hashable>: View {
         }
         .labelsHidden()
         .pickerStyle(.segmented)
+        // The row's title, which is hidden from VoiceOver as it labels the
+        // control: hidden labels left iOS's segments without it.
+        .accessibilityLabel(title)
         .accessibilityHint(detail ?? "")
     }
 }
