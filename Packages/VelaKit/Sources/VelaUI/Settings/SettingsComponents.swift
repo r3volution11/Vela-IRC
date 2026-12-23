@@ -1242,9 +1242,8 @@ struct StringListEditor: View {
 
     private func add() {
         guard let value = normalize(newItem) else { return }
-        if !items.contains(where: { $0.caseInsensitiveCompare(value) == .orderedSame }) {
-            items.append(value)
-        }
+        let added = Self.adding(value, to: items)
+        if added != items { items = added }
         newItem = ""
     }
 
@@ -1257,6 +1256,19 @@ struct StringListEditor: View {
     private func removeSelected() {
         guard let index = selectedIndex else { return }
         remove(at: index)
+    }
+
+    /// `items` with `value` added at the end, or, where it's there already
+    /// in other capitals, written as typed this time: adding "r3v" turns an
+    /// "R3v" the keyboard capitalized (#106) into "r3v".
+    nonisolated static func adding(_ value: String, to items: [String]) -> [String] {
+        var items = items
+        if let index = items.firstIndex(where: { $0.caseInsensitiveCompare(value) == .orderedSame }) {
+            items[index] = value
+        } else {
+            items.append(value)
+        }
+        return items
     }
 
     nonisolated static func trimmed(_ text: String) -> String? {

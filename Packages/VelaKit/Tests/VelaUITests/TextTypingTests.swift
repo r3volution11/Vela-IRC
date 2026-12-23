@@ -23,6 +23,18 @@ struct TextTypingTests {
         let commit = CommitTextField(placeholder: "", value: "", accessibilityName: "Nickname", validate: { .accept($0) }, write: { _ in })
         #expect(commit.typing == .verbatim)
     }
+
+    @Test func addingAWordAppendsIt() {
+        #expect(StringListEditor.adding("r3v", to: ["vela"]) == ["vela", "r3v"])
+        #expect(StringListEditor.adding("vela", to: ["vela", "r3v"]) == ["vela", "r3v"])
+    }
+
+    /// An "R3v" saved before the fix becomes "r3v" by adding "r3v", in its
+    /// place, rather than staying as it was.
+    @Test func addingAWordInOtherCapitalsWritesItAsTyped() {
+        #expect(StringListEditor.adding("r3v", to: ["vela", "R3v", "ergo"]) == ["vela", "r3v", "ergo"])
+        #expect(StringListEditor.adding("Vela", to: ["vela"]) == ["Vela"])
+    }
 }
 
 extension LinkSelectionTests {
