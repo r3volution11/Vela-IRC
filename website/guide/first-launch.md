@@ -124,7 +124,7 @@ Vela asks first how to connect: **Through a Bouncer**, recommended because Vela 
 
 ## 5. Already Use Vela Elsewhere? {#icloud}
 
-Where iCloud is available, the welcome screen also offers **Sync with iCloud**: turn it on, and the networks, passwords, themes and settings from your other Macs, iPhones and iPads come over, and the welcome screen gives way to them. It says so when another device has already shared networks. See [iCloud Sync](/guide/icloud-sync).
+Where iCloud is available, the welcome screen also offers **Sync with iCloud**: turn it on, and the networks, passwords, themes and settings from your other Macs, iPhones and iPads come over, and the welcome screen gives way to them. It says so when another device has already shared networks. Vela first waits for iCloud to say what's there, and the welcome screen says "Bringing your networks from iCloud…" meanwhile: see [The First Sync Waits for iCloud](/guide/icloud-sync#first-sync).
 
 ## 6. Join More Channels {#join-more}
 
