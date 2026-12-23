@@ -259,7 +259,9 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTAssertTrue(app.buttons["Set Up This Mac"].waitForExistence(timeout: 20), "Already Use Vela?")
         audit("already use vela")
         app.buttons["Sync with iCloud"].click()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bringing your networks from iCloud")).firstMatch.waitForExistence(timeout: 10), "bringing")
+        // By its words, as the empty sidebar's card is found above: a
+        // Mac's static text has them as its value, not its label.
+        XCTAssertTrue(app.staticTexts["Bringing your networks from iCloud…"].waitForExistence(timeout: 10), "bringing")
         audit("already use vela, bringing")
     }
 
@@ -614,6 +616,13 @@ struct AuditExemption {
             type: .parentChild,
             reason: "SwiftUI's AppKit text behind selectable text (.textSelection, a message's text, a link preview's): SwiftUI lists its own element for the text, which VoiceOver reads (a message's row reads it whole); the AppKit text names the scroll view as its parent without being one of its children"
         ) { $0.unlisted.map { $0.role == "AXStaticText" && $0.subrole.isEmpty && !$0.value.isEmpty && $0.parentRole == "AXScrollArea" } ?? false },
+        AuditExemption(
+            type: .parentChild,
+            reason: "SwiftUI's AppKit spinner (a ProgressView) beside Already Use Vela?'s \"Bringing your networks from iCloud…\": hidden from VoiceOver, since the line beside it, which VoiceOver reads, says it, so SwiftUI lists no element for it; the AppKit spinner behind it still names the page's scroll view as its parent without being one of its children. (Combined with the line into one element, it named it all the same.)"
+        ) { finding in
+            finding.screen.hasPrefix("already use vela")
+                && (finding.unlisted.map { $0.role == "AXBusyIndicator" && $0.parentRole == "AXScrollArea" } ?? false)
+        },
         AuditExemption(
             type: .parentChild,
             reason: "AppKit's field editor behind Choose a Nickname's nickname field, which has the focus when the page opens: SwiftUI lists its own element for the field, named Nickname, which VoiceOver reads and types into; the field editor behind it names the page's scroll view as its parent without being one of its children"

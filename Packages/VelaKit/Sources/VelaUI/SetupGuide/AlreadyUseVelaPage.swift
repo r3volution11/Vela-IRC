@@ -43,10 +43,10 @@ struct AlreadyUseVelaPage: View {
                     if phase == .bringing {
                         // The welcome screen's sync status, at the page's size.
                         // The spinner is hidden from VoiceOver, as Recap's
-                        // is: the line says it. (Combined with the line, the
-                        // Mac's AppKit spinner named the scroll view as its
-                        // parent without being listed: the audit's
-                        // parent/child check.)
+                        // is: the line says it. (On a Mac, its AppKit view
+                        // still names the scroll view as its parent, hidden
+                        // or combined with the line: the Mac audit's
+                        // parent/child check excuses it.)
                         HStack(spacing: 8) {
                             ProgressView()
                                 .controlSize(.small)
