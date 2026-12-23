@@ -43,6 +43,14 @@ nonisolated public enum CloudLocation: Sendable, Equatable {
 /// time, off the main thread; afterwards the networks and settings follow
 /// what it changed (themes follow by themselves: the theme store watches
 /// its folder).
+///
+/// A device's first sync waits for iCloud's listing of the folder (its
+/// metadata query's first results, then `listingSettle` for what comes
+/// right after), so a new iPhone doesn't take a folder iCloud hasn't
+/// filled in yet for an empty one. If iCloud doesn't answer within
+/// `listingTimeout`, nothing is synced or written: the status stays
+/// "Downloading from iCloud…", and it asks again after `listingRetry`, on
+/// becoming active, or with Sync Now.
 @MainActor
 @Observable
 public final class CloudSyncController {
@@ -83,6 +91,21 @@ public final class CloudSyncController {
     @ObservationIgnored public var localDelay: Duration = .seconds(2)
     /// How long after iCloud's change notice a sync starts.
     @ObservationIgnored public var remoteDelay: Duration = .milliseconds(500)
+    /// How long a first sync waits after iCloud's first listing, for what
+    /// iCloud brings right after it.
+    @ObservationIgnored public var listingSettle: Duration = .seconds(3)
+    /// How long a first sync waits for iCloud's first listing before giving
+    /// up for now, without syncing.
+    @ObservationIgnored public var listingTimeout: Duration = .seconds(30)
+    /// How long after giving up it asks iCloud again.
+    @ObservationIgnored public var listingRetry: Duration = .seconds(60)
+    /// Starts watching what iCloud lists in the shared folder (a metadata
+    /// query), calling back on each change; nil where there's no iCloud to
+    /// ask (no one signed in; demo mode's stand-in folder). Tests stand in
+    /// for it.
+    @ObservationIgnored var startListing: @MainActor (URL, @escaping @MainActor () -> Void) -> (any CloudListing)? = { folder, changed in
+        FileManager.default.ubiquityIdentityToken == nil ? nil : MetadataQueryListing(folder: folder, changed: changed)
+    }
 
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private let settings: SettingsStore
@@ -93,8 +116,12 @@ public final class CloudSyncController {
     @ObservationIgnored private var runAgain = false
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var themesWatcher: FileWatcher?
-    @ObservationIgnored private var query: NSMetadataQuery?
-    @ObservationIgnored private var queryObservers: [NSObjectProtocol] = []
+    @ObservationIgnored private var listing: (any CloudListing)?
+    /// When the listing was started, and when it first answered.
+    @ObservationIgnored private var listingStarted: ContinuousClock.Instant?
+    @ObservationIgnored private var listingAnswered: ContinuousClock.Instant?
+    /// Whether there's an iCloud listing to wait for (nil: not asked yet).
+    @ObservationIgnored private var hasListing: Bool?
     @ObservationIgnored private var identityObserver: NSObjectProtocol?
     @ObservationIgnored private var lifecycle: AppLifecycle.Observation?
     @ObservationIgnored private var passwordsSynced: Bool?
@@ -168,8 +195,9 @@ public final class CloudSyncController {
         Task {
             let found = await Task.detached(priority: .utility) { () -> (available: Bool, networks: Bool) in
                 guard case .folder(let folder, _) = locate() else { return (false, false) }
-                let file = folder.appending(path: "networks.json").path(percentEncoded: false)
-                return (true, FileManager.default.fileExists(atPath: file))
+                let file = folder.appending(path: "networks.json")
+                // Downloaded or not (a placeholder, where the system keeps one).
+                return (true, [file, CloudSync.placeholder(for: file)].contains { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
             }.value
             isAvailable = found.available
             sharedNetworksFound = found.networks
@@ -269,8 +297,18 @@ public final class CloudSyncController {
 
     private enum Outcome: Sendable {
         case location(CloudLocation)
+        /// A first sync, waiting for iCloud's listing of `folder`.
+        case awaitingListing(folder: URL)
         case synced(CloudSyncReport, folder: URL)
         case failed(String, folder: URL)
+    }
+
+    /// Whether a first sync can go ahead: iCloud has listed the folder and
+    /// a moment has passed, or there's no listing to wait for.
+    private var listingIsReady: Bool {
+        if hasListing == false { return true }
+        guard let listingAnswered, listing?.paths != nil else { return false }
+        return ContinuousClock.now - listingAnswered >= listingSettle
     }
 
     private func run() {
@@ -287,12 +325,16 @@ public final class CloudSyncController {
         let parts = CloudSync.Parts(networks: settings[.syncNetworks], themes: settings[.syncThemes])
         let paths = self.paths
         let locate = self.locate
+        let listed = listing?.paths
+        let listingIsReady = self.listingIsReady
         Task {
             let outcome = await Task.detached(priority: .utility) { () -> Outcome in
                 let location = locate()
                 guard case .folder(let folder, let account) = location else { return .location(location) }
+                let sync = CloudSync(paths: paths, cloud: folder, account: account, listed: listed)
+                if !listingIsReady, sync.isFirstSync { return .awaitingListing(folder: folder) }
                 do {
-                    let report = try CloudSync(paths: paths, cloud: folder, account: account).sync(parts)
+                    let report = try sync.sync(parts)
                     return .synced(report, folder: folder)
                 } catch {
                     return .failed(error.localizedDescription, folder: folder)
@@ -310,6 +352,10 @@ public final class CloudSyncController {
             folder = nil
             isAvailable = false
             state = location == .unavailable ? .iCloudUnavailable : .notInThisBuild
+        case .awaitingListing(let folder):
+            isAvailable = true
+            watchCloud(folder)
+            awaitListing()
         case .failed(let message, let folder):
             isAvailable = true
             watchCloud(folder)
@@ -332,34 +378,106 @@ public final class CloudSyncController {
         }
     }
 
+    /// A first sync waits for iCloud's listing: it runs once the listing
+    /// has answered and settled. Unanswered after `listingTimeout`, it gives
+    /// up for now, having written nothing, and asks again later.
+    private func awaitListing() {
+        guard isEnabled else { return }
+        if listingIsReady { return schedule(after: .zero) }
+        let now = ContinuousClock.now
+        if let listingAnswered {
+            return schedule(after: max(.zero, listingSettle - (now - listingAnswered)))
+        }
+        let started = listingStarted ?? now
+        if now - started < listingTimeout {
+            if state != .upToDate { state = .syncing }
+            return schedule(after: listingTimeout - (now - started))
+        }
+        stopQuery()
+        state = .downloading
+        schedule(after: listingRetry)
+    }
+
     // MARK: iCloud's change notices
 
     /// Listens for files in the shared folder changing (another device's
-    /// sync, an edit in iCloud Drive, a download finishing).
+    /// sync, an edit in iCloud Drive, a download finishing), and learns what
+    /// iCloud lists there.
     private func watchCloud(_ folder: URL) {
         self.folder = folder
-        guard query == nil, FileManager.default.ubiquityIdentityToken != nil else { return }
-        let query = NSMetadataQuery()
+        guard listing == nil else { return }
+        listing = startListing(folder) { [weak self] in
+            guard let self, self.isEnabled else { return }
+            if self.listingAnswered == nil, self.listing?.paths != nil { self.listingAnswered = .now }
+            self.schedule(after: self.remoteDelay)
+        }
+        hasListing = listing != nil
+        listingStarted = .now
+        listingAnswered = nil
+    }
+
+    private func stopQuery() {
+        listing?.stop()
+        listing = nil
+        listingStarted = nil
+        listingAnswered = nil
+    }
+}
+
+/// What iCloud lists in the shared folder.
+@MainActor
+protocol CloudListing: AnyObject {
+    /// The paths iCloud lists, relative to the folder ("settings.json",
+    /// "Themes/Nord.json"), downloaded or not; nil until it first answers.
+    var paths: Set<String>? { get }
+    func stop()
+}
+
+/// iCloud's listing, from a metadata query of Vela's iCloud Drive folder.
+@MainActor
+final class MetadataQueryListing: CloudListing {
+    private(set) var paths: Set<String>?
+    private let query = NSMetadataQuery()
+    private var observers: [NSObjectProtocol] = []
+    private let folder: String
+
+    init?(folder: URL, changed: @escaping @MainActor () -> Void) {
+        self.folder = folder.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
         query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
         query.predicate = NSPredicate(format: "%K LIKE '*'", NSMetadataItemFSNameKey)
         for name in [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
             let token = NotificationCenter.default.addObserver(forName: name, object: query, queue: .main) { _ in
                 MainActor.assumeIsolated { [weak self] in
-                    guard let self, self.isEnabled else { return }
-                    self.schedule(after: self.remoteDelay)
+                    self?.read()
+                    changed()
                 }
             }
-            queryObservers.append(token)
+            observers.append(token)
         }
-        query.start()
-        self.query = query
+        guard query.start() else {
+            stop()
+            return nil
+        }
     }
 
-    private func stopQuery() {
-        query?.stop()
-        query = nil
-        for token in queryObservers { NotificationCenter.default.removeObserver(token) }
-        queryObservers = []
+    private func read() {
+        query.disableUpdates()
+        defer { query.enableUpdates() }
+        let root = folder.hasSuffix("/") ? folder : folder + "/"
+        var paths: Set<String> = []
+        for case let item as NSMetadataItem in query.results {
+            guard let url = item.value(forAttribute: NSMetadataItemURLKey) as? URL else { continue }
+            let path = url.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+            guard path.hasPrefix(root) else { continue }
+            paths.insert(String(path.dropFirst(root.count)).trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+        }
+        self.paths = paths
+    }
+
+    func stop() {
+        query.stop()
+        for token in observers { NotificationCenter.default.removeObserver(token) }
+        observers = []
     }
 }
 
@@ -381,6 +499,8 @@ extension AppModel {
         )
         let sync = CloudSyncController(app: self, paths: paths) { .folder(cloud, account: "demo") }
         sync.passwordsStandIn = true
+        // The stand-in folder isn't in iCloud: nothing to ask iCloud about.
+        sync.startListing = { _, _ in nil }
         cloudSync = sync
         sync.start()
     }

@@ -52,6 +52,8 @@ struct DemoCloudSyncTests {
         app.enableDemoCloudSync()
         let sync = try #require(app.cloudSync)
         sync.localDelay = .milliseconds(20)
+        // A setting that syncs: with only sync's own, there's nothing to share.
+        app.settings.setValue(15, forKey: "chat.fontSize")
         app.settings[.syncEnabled] = true
         app.settings[.syncPasswords] = true
         try await waitUntil { sync.state == .upToDate }

@@ -18,11 +18,21 @@ struct CloudSyncControllerTests {
         let sync: CloudSyncController
     }
 
-    private func device(_ name: String, in folder: URL, cloud: URL, syncing: Bool = true) async throws -> Device {
+    /// - Parameter listing: Stands in for iCloud's listing of the folder; by
+    ///   default there's none (a plain folder isn't in iCloud).
+    private func device(
+        _ name: String,
+        in folder: URL,
+        cloud: URL,
+        syncing: Bool = true,
+        settings text: String = "{\n  \"sync.enabled\": true\n}\n",
+        listing: @escaping @MainActor (URL, @escaping @MainActor () -> Void) -> (any CloudListing)? = { _, _ in nil },
+        configure: (CloudSyncController) -> Void = { _ in }
+    ) async throws -> Device {
         let root = folder.appending(path: name, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         if syncing {
-            try "{\n  \"sync.enabled\": true\n}\n".write(to: root.appending(path: "settings.json"), atomically: true, encoding: .utf8)
+            try text.write(to: root.appending(path: "settings.json"), atomically: true, encoding: .utf8)
         }
         let settings = SettingsStore(fileURL: root.appending(path: "settings.json"))
         settings.saveDelay = .milliseconds(20)
@@ -41,6 +51,8 @@ struct CloudSyncControllerTests {
         )
         let sync = CloudSyncController(app: app, paths: paths) { .folder(cloud, account: "test") }
         sync.localDelay = .milliseconds(50)
+        sync.startListing = listing
+        configure(sync)
         app.cloudSync = sync
         app.start()
         await app.ready()
@@ -146,5 +158,102 @@ struct CloudSyncControllerTests {
 
         mac.app.settings[.syncEnabled] = false
         #expect(await eventually { mac.sync.state == .off })
+    }
+
+    // MARK: A first sync waits for iCloud's listing
+
+    /// iCloud's listing, answered by hand.
+    @MainActor
+    final class FakeListing: CloudListing {
+        var paths: Set<String>?
+        let changed: @MainActor () -> Void
+        private(set) var stopped = false
+
+        init(changed: @escaping @MainActor () -> Void) {
+            self.changed = changed
+        }
+
+        func answer(_ paths: Set<String>) {
+            self.paths = paths
+            changed()
+        }
+
+        func stop() { stopped = true }
+    }
+
+    /// Each listing the controller starts, newest last.
+    @MainActor
+    final class FakeICloud {
+        var listings: [FakeListing] = []
+
+        func start(_ folder: URL, _ changed: @escaping @MainActor () -> Void) -> (any CloudListing)? {
+            let listing = FakeListing(changed: changed)
+            listings.append(listing)
+            return listing
+        }
+    }
+
+    private static let nickAndSync = "{\n  \"identity.nick\": \"doug\",\n  \"sync.enabled\": true\n}\n"
+
+    /// A new iPhone's first sync waits for iCloud to list the folder, and
+    /// writes nothing until then; once it has, and a moment has passed for
+    /// what comes right after, it syncs.
+    @Test func aFirstSyncWaitsForICloudsListing() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let icloud = FakeICloud()
+        let iphone = try await device("iphone", in: folder, cloud: cloud, settings: Self.nickAndSync, listing: { icloud.start($0, $1) }) {
+            $0.listingSettle = .milliseconds(100)
+            $0.listingTimeout = .seconds(60)
+        }
+
+        try await waitUntil(timeout: .seconds(30)) { icloud.listings.count == 1 }
+        #expect(iphone.sync.state == .syncing, "the welcome screen says it's bringing the networks")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!FileManager.default.fileExists(atPath: cloud.appending(path: "settings.json").path(percentEncoded: false)), "nothing written before iCloud answers")
+
+        icloud.listings[0].answer([])
+        try await waitUntil(timeout: .seconds(30)) { iphone.sync.state == .upToDate }
+        #expect(FileManager.default.fileExists(atPath: cloud.appending(path: "settings.json").path(percentEncoded: false)))
+    }
+
+    /// iCloud never answers: the first sync gives up for now, without
+    /// writing anything, and asks again a little later.
+    @Test func aFirstSyncGivesUpWhenICloudDoesntAnswer() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let icloud = FakeICloud()
+        let iphone = try await device("iphone", in: folder, cloud: cloud, settings: Self.nickAndSync, listing: { icloud.start($0, $1) }) {
+            $0.listingSettle = .milliseconds(50)
+            $0.listingTimeout = .milliseconds(200)
+            $0.listingRetry = .milliseconds(400)
+        }
+
+        try await waitUntil(timeout: .seconds(30)) { iphone.sync.state == .downloading }
+        #expect(icloud.listings.first?.stopped == true)
+        #expect(!FileManager.default.fileExists(atPath: cloud.path(percentEncoded: false)), "nothing written")
+
+        try await waitUntil(timeout: .seconds(30)) { icloud.listings.count >= 2 }
+        icloud.listings.last?.answer([])
+        try await waitUntil(timeout: .seconds(30)) { iphone.sync.state == .upToDate }
+        #expect(FileManager.default.fileExists(atPath: cloud.appending(path: "settings.json").path(percentEncoded: false)))
+    }
+
+    /// What iCloud lists, but hasn't brought here yet, is waited for: the
+    /// new iPhone doesn't make its own networks.json in the meantime.
+    @Test func whatICloudListsIsWaitedFor() async throws {
+        let (folder, cloud) = folders()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let icloud = FakeICloud()
+        let iphone = try await device("iphone", in: folder, cloud: cloud, settings: Self.nickAndSync, listing: { icloud.start($0, $1) }) {
+            $0.listingSettle = .milliseconds(50)
+        }
+        iphone.app.addNetwork(network("Libera"), secrets: NetworkSecrets())
+
+        try await waitUntil(timeout: .seconds(30)) { icloud.listings.count == 1 }
+        icloud.listings[0].answer(["settings.json", "networks.json"])
+        try await waitUntil(timeout: .seconds(30)) { iphone.sync.state == .downloading }
+        #expect(!FileManager.default.fileExists(atPath: cloud.appending(path: "networks.json").path(percentEncoded: false)))
+        #expect(!FileManager.default.fileExists(atPath: cloud.appending(path: "settings.json").path(percentEncoded: false)))
     }
 }
