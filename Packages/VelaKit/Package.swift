@@ -109,11 +109,9 @@ let package = Package(
             ],
             resources: [
                 .copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/CHANGELOG.md"),
-                // What's New in 2.5's headlines (only the current release's).
-                .copy("Resources/WhatsNew/mac-tiles.mp4"), .copy("Resources/WhatsNew/mac-tiles.webp"),
-                .copy("Resources/WhatsNew/ipad-tiles.mp4"), .copy("Resources/WhatsNew/ipad-tiles.webp"),
-                .copy("Resources/WhatsNew/mac-find-in-conversation.mp4"), .copy("Resources/WhatsNew/mac-find-in-conversation.webp"),
-                .copy("Resources/WhatsNew/mac-search-or-commands.mp4"), .copy("Resources/WhatsNew/mac-search-or-commands.webp"),
+                // What's New in 2.6's headlines (only the current release's).
+                .copy("Resources/WhatsNew/mac-custom-formats.mp4"), .copy("Resources/WhatsNew/mac-custom-formats.webp"),
+                .copy("Resources/WhatsNew/mac-narrow-window.mp4"), .copy("Resources/WhatsNew/mac-narrow-window.webp"),
             ],
             swiftSettings: mainActorByDefault
         ),

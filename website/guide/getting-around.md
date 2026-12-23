@@ -131,6 +131,18 @@ Tap the sidebar button at the top of the sidebar and it collapses to [the rail](
 
 <Screenshot device="ipad" src="/screenshots/ios/ipad-floating.webp" alt="Vela on iPad with Floating panes: the sidebar and the member list as rounded panels a little in from the screen's edges, over the window's color" caption="Floating panes." />
 
+## When the Screen Changes Shape {#narrow-windows}
+
+Vela arranges itself for the room it has, and rearranges as you turn your iPhone or iPad, or resize a window beside another app:
+
+- **iPhone** uses the iPhone layout upright: the conversation fills the screen, and the sidebar and members are panels. Most iPhones keep it when held sideways. The biggest ones, such as the Pro Max models, switch to the [wide layout](#ipad) sideways, with the sidebar, the conversation and the member list side by side, and switch back when upright.
+- **iPad** uses the wide layout. In a narrow window, beside another app or in a small Stage Manager window, it uses the iPhone layout, with the same settings ([The Sidebar and Members on iPhone](#iphone-panels)).
+- **The member list** starts hidden where there's no room for both lists beside a conversation you can read, and showing it steps the sidebar back. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **Tabs in the title bar** move under it, or wherever you choose, while fewer than three fit there, as on an iPhone held upright. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
+- **Tiles** stack upright and sit side by side sideways on iPhone. When there isn't room for each, they fold to the one you're in, with "2 of 2" in its header. That happens at the accessibility text sizes, in a narrow iPad window, and can happen beside both lists on a big iPhone held sideways. See [When the Tiles Don't Fit](/guide/tiles#folding).
+
+Turn back, or make the window wider, and the layout is back as it was. Message style, density and text size stay as you set them at any size.
+
 ## Touch and Hold {#touch-and-hold}
 
 Touching and holding opens the menu a right-click opens on a Mac.

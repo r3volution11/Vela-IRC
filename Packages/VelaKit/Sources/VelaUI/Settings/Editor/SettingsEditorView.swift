@@ -109,9 +109,7 @@ struct SettingsEditorView: View {
                         .background {
                             Button("Search Settings") { searchFocus &+= 1 }
                                 .keyboardShortcut("f", modifiers: .command)
-                                .opacity(0)
-                                .frame(width: 0, height: 0)
-                                .accessibilityHidden(true)
+                                .shortcutOnly()
                         }
                     ModifiedFilterButton(
                         isOn: SettingsQuery(editor.query).modified,

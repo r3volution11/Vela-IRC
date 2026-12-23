@@ -164,8 +164,9 @@ nonisolated final class WaitRecorder: Sendable {
 nonisolated enum ProviderFixtures {
     static let identity = AIProviderIdentity(id: "test", name: "Test Provider")
 
+    /// The limits only catch a hang, as `AIProviderFactory.stubbed`'s.
     static func client(_ waits: WaitRecorder = WaitRecorder()) -> AIHTTPClient {
-        var client = AIHTTPClient(session: AIHTTPClient.makeSession(requestTimeout: 10, resourceTimeout: 30, configuration: StubServer.configuration))
+        var client = AIHTTPClient(session: AIHTTPClient.makeSession(requestTimeout: 60, resourceTimeout: 120, configuration: StubServer.configuration))
         client.sleep = waits.sleep
         return client
     }

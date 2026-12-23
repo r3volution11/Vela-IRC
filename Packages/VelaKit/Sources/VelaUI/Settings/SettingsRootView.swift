@@ -267,12 +267,11 @@ private struct SettingsSidebar: View {
         ZStack {
             Button("Previous Section") { _ = move(by: -1) }
                 .keyboardShortcut("[", modifiers: .command)
+                .shortcutOnly()
             Button("Next Section") { _ = move(by: 1) }
                 .keyboardShortcut("]", modifiers: .command)
+                .shortcutOnly()
         }
-        .frame(width: 0, height: 0)
-        .opacity(0)
-        .accessibilityHidden(true)
     }
 
     private func move(by offset: Int) -> KeyPress.Result {

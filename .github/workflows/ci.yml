@@ -10,8 +10,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which jobs a pull request needs, from the files it changes
+  # (scripts/ci-changes.mjs, which says what each one covers). A pull
+  # request that changes only docs no test reads skips the Mac jobs, and
+  # one that leaves screen code alone skips the hour-long iOS audit.
+  # Pushes to main, next and vela-2 always run everything.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.decide.outputs.app }}
+      ui: ${{ steps.decide.outputs.ui }}
+      site: ${{ steps.decide.outputs.site }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check the rules
+        run: node --test scripts/ci-changes.test.mjs
+
+      - name: Decide
+        id: decide
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
+        run: node scripts/ci-changes.mjs >> "$GITHUB_OUTPUT"
+
   build-and-test:
     name: Build & test
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
     # About 20 minutes by 2.0; room for a slow runner.
     timeout-minutes: 40
@@ -113,6 +144,8 @@ jobs:
   # tests' timeouts.
   ios-core:
     name: iOS core
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
     # Builds everything from scratch on a 3-core VM: about 30 minutes by
     # 2.0, up from 15 in 1.6.
@@ -160,9 +193,13 @@ jobs:
   # the panels, Discover, Find Channels, a Recap and the emoji picker
   # (Vela-iOSUITests/AccessibilityAuditTests.swift). A job of its own, next
   # to iOS core rather than after it: it builds the app again, but doesn't
-  # add its 10 or so minutes of audits to that job's.
+  # add its 10 or so minutes of audits to that job's. On a pull request it
+  # runs only when screen code, themes, the iOS app or the build changes
+  # (the `ui` rule in scripts/ci-changes.mjs); every push runs it.
   ios-accessibility-audit:
     name: iOS accessibility audit
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
     runs-on: xcode-27
     timeout-minutes: 75
     steps:
@@ -241,6 +278,8 @@ jobs:
   # excused in the test, narrowly and with its reason.
   mac-accessibility-audit:
     name: Mac accessibility audit
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
     # Builds the app from scratch, then about 10 minutes of audits.
     timeout-minutes: 55
@@ -269,3 +308,31 @@ jobs:
           name: mac-accessibility-audit
           path: build/MacAccessibilityAudit.xcresult
           retention-days: 7
+
+  # velairc.app: its tests, the build and the link check, as the deploy
+  # runs them (deploy-site.yml), so a pull request finds a broken page
+  # before main does.
+  website:
+    name: Website
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # each page's "Updated" date comes from git
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run docs:build
+      - run: npm run docs:check

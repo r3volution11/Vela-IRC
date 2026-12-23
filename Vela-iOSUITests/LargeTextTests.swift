@@ -11,7 +11,8 @@ import XCTest
 /// rail's channels, the emoji picker, What's New, the member list, tiles
 /// and the sidebar's card with no networks, each with a screenshot to look
 /// over for text that's cut off or overlapping; and Customize Appearance's
-/// pages, read off the screen whole. Written for iPhone, and they
+/// pages, read off the screen whole, with their step ("2 of 4") at the
+/// standard sizes too. Written for iPhone, and they
 /// pass on an iPad too, where the sidebar is beside the conversation, wider
 /// by the member list's room: at this size the list starts hidden, and
 /// shown, the sidebar steps back to its rail (`PadSidebarTests`).
@@ -357,6 +358,39 @@ final class LargeTextTests: XCTestCase {
         shot("whats new")
     }
 
+    // MARK: Customize Appearance's step
+
+    /// "2 of 4" whole between Back and Next, or above them where it doesn't
+    /// fit, at each of the standard text sizes below the accessibility ones
+    /// (those always put it above): read off the screen, never "2…". On a
+    /// 375-point iPhone it was cut at the default size, offered only a third
+    /// of the bar.
+    func testTheGuidesStepAtTheStandardSizes() throws {
+        continueAfterFailure = false
+        var problems: [String] = []
+        for size in ["UICTContentSizeCategoryL", "UICTContentSizeCategoryXL", "UICTContentSizeCategoryXXL", "UICTContentSizeCategoryXXXL"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--demo", "--no-networks", "--setup-guide", "layout", "-UIPreferredContentSizeCategoryName", size]
+            app.launch()
+            self.app = app
+            let step = app.staticTexts["Step 2 of 4"].firstMatch
+            XCTAssertTrue(step.waitForExistence(timeout: 20), "the step, at \(size)")
+            // Until the page has slid in.
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            let window = app.windows.firstMatch.frame
+            let frame = step.frame
+            let screen = XCUIScreen.main.screenshot()
+            let lines = try Self.recognizedText(in: frame.insetBy(dx: -8, dy: -4), of: screen.image).map(\.text)
+            let read = lines.joined(separator: " ")
+            if !window.contains(frame) || !Self.letters(read).contains("2of4") || read.contains("…") || read.contains("...") {
+                problems.append("\(size): \"\(read)\" in \(frame)")
+                shot("guide step, \(size)")
+            }
+            app.terminate()
+        }
+        XCTAssertTrue(problems.isEmpty, "Set Up Vela's step: \(problems.joined(separator: "; "))")
+    }
+
     // MARK: Customize Appearance, read whole
 
     /// Customize Appearance's pages (Set Up Vela, as the welcome screen
@@ -443,12 +477,17 @@ final class LargeTextTests: XCTestCase {
             // Anything on the screen cut short with "…", whatever it's in
             // (a card's or a button's name, which VoiceOver reads as one
             // label), but the pictures of Vela, whose lines are cut short
-            // as a window's would be.
+            // as a window's would be, and the step's dots: on the last page
+            // the first three are the small ones, and read as "..." before
+            // "4 of 4".
             let named = all.map(\.node.label).filter { $0.contains("…") }.map(Self.letters)
             let page = guide.node.frame.intersection(window)
+            let steps = all.filter { $0.node.label.hasPrefix("Step ") }
+                .map { CGRect(x: window.minX, y: $0.node.frame.minY, width: window.width, height: $0.node.frame.height) }
             for line in try Self.recognizedText(in: page, of: screen) where line.text.contains("…") || line.text.contains("...") {
                 let center = CGPoint(x: line.frame.midX, y: line.frame.midY)
-                guard !pictures.contains(where: { $0.contains(center) }), !scroller.frame.contains(center) || inView.contains(center) else { continue }
+                guard !pictures.contains(where: { $0.contains(center) }), !steps.contains(where: { $0.contains(center) }),
+                      !scroller.frame.contains(center) || inView.contains(center) else { continue }
                 let before = Self.letters(String(line.text.prefix { $0 != "…" && $0 != "." }))
                 if !named.contains(where: { !before.isEmpty && $0.contains(before) }) {
                     problems.append("a line cut short: \"\(line.text)\"")

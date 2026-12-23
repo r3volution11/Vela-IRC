@@ -94,6 +94,19 @@ To see several conversations at once, split the conversation into **tiles**: **V
 
 The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it. In a window too narrow for both lists, **Make Room for the Conversation** in **Settings → Layout** has the sidebar step back to its rail while the member list shows: see [When There's No Room for Both Lists](/guide/member-list#no-room).
 
+## When the Window Gets Narrower {#narrow-windows}
+
+Make the window narrower, beside another app or on a small screen, and Vela rearranges it so the conversation keeps room to be read:
+
+- **Search or Commands** becomes a magnifying glass in the header.
+- **Tabs shrink to fit**, the longest names first, then scroll, with every tab in the **»** menu. Tabs in the title bar move under it while fewer than three fit there, or wherever you choose. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
+- **The sidebar can step back** to a strip of icons when you show the member list, if you choose **Make Room for the Conversation** in **Settings → Layout**. The Mac keeps both lists open unless you do. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **Tiles fold** to the one you're in, with "2 of 4" in its header, once there isn't room for each. See [When the Tiles Don't Fit](/guide/tiles#folding).
+
+Make the window wider again, and everything is back as it was. Message style, density and text size stay as you set them at any size.
+
+<DeviceVideo name="narrow-window" devices="mac" alt="A window getting narrower on the Mac, with tabs in the title bar and the member list showing: its right edge is dragged slowly in. The tabs shrink, then move under the title bar, where Search or Commands shows as a field and then becomes a magnifying glass, and the tabs shrink again. Dragged back out, everything comes back as it was" />
+
 ## Moving Around
 
 <DeviceVideo name="navigation" alt="Moving around Vela's window on a Mac: picking channels in the sidebar, collapsing it to the rail and floating it open by resting the pointer on it, then going to a conversation with Go to Conversation (⌘P)" />

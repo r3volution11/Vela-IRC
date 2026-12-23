@@ -45,38 +45,24 @@ nonisolated struct WhatsNewHeadline: Identifiable, Hashable, Sendable {
 /// few clips, about 2 MB in all: they're in every copy of Vela. What's New
 /// shows only the running version's, so the release before's go: their
 /// entry here, their links and their `.copy`s (the site keeps its videos).
-/// 2.0's went with 2.5.
+/// 2.0's went with 2.5, and 2.5's with 2.6.
 nonisolated enum WhatsNewHeadlines {
     static let byVersion: [String: [WhatsNewHeadline]] = [
         // Recorded with the input shown (`--show-touches`): the marks at
         // the pointer and under the finger, and the keys at the bottom left.
-        "2.5": [
+        "2.6": [
             WhatsNewHeadline(
-                id: "tiles",
-                title: "Tiles",
-                line: "Up to six conversations at once on the Mac, each with its own message box: Split Right with ⌘D, or drag a conversation onto a tile.",
-                clip: "mac-tiles",
+                id: "custom-formats",
+                title: "Custom Message Formats",
+                line: "Choose Custom in Settings → Messages and pick a ready-made format, or write your own, such as the time in brackets before each nick.",
+                clip: "mac-custom-formats",
                 pixelSize: CGSize(width: 1280, height: 800)
             ),
             WhatsNewHeadline(
-                id: "tiles-iphone-ipad",
-                title: "Tiles on iPhone and iPad",
-                line: "Up to four tiles on iPad and two on iPhone: touch and hold a conversation and choose Open in New Tile.",
-                clip: "ipad-tiles",
-                pixelSize: CGSize(width: 1280, height: 890)
-            ),
-            WhatsNewHeadline(
-                id: "find-in-conversation",
-                title: "Find in Conversation",
-                line: "Press ⌘F to find words in the conversation you're reading and step through every match.",
-                clip: "mac-find-in-conversation",
-                pixelSize: CGSize(width: 1280, height: 800)
-            ),
-            WhatsNewHeadline(
-                id: "search-or-commands",
-                title: "Search or Commands",
-                line: "The field in the title bar searches your messages, and with > in front, runs any command.",
-                clip: "mac-search-or-commands",
+                id: "narrow-window",
+                title: "Narrow Windows",
+                line: "Make the window narrower and Vela makes room for the conversation: tabs shrink and move under the title bar, and Search or Commands becomes a magnifying glass.",
+                clip: "mac-narrow-window",
                 pixelSize: CGSize(width: 1280, height: 800)
             ),
         ],
