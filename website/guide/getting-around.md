@@ -140,6 +140,8 @@ Vela arranges itself for the room it has, and rearranges as you turn your iPhone
 - **Tabs in the title bar** move under it, or wherever you choose, while fewer than three fit there, as on an iPhone held upright. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
 - **Tiles** stack upright and sit side by side sideways on iPhone. When there isn't room for each, they fold to the one you're in, with "2 of 2" in its header. That happens at the accessibility text sizes, in a narrow iPad window, and can happen beside both lists on a big iPhone held sideways. See [When the Tiles Don't Fit](/guide/tiles#folding).
 
+Through all of it, each conversation keeps your place. One following the newest messages goes on following them. One you've scrolled up in keeps the message at the top where it is, with **Jump to Present** there to take you back down, and so does a tile folded away when it comes back.
+
 Turn back, or make the window wider, and the layout is back as it was. Message style, density and text size stay as you set them at any size.
 
 ## Touch and Hold {#touch-and-hold}

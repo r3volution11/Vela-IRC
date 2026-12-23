@@ -148,7 +148,7 @@ In the Sidebar and [Focus](/guide/presets#focus) layouts there's no **Tiles** ta
 
 Each tile needs room for its header, a few lines and its message box: about 300 points wide and 220 tall at the standard text size, and more with bigger text. When the window is too small for every tile to have that, it **folds** them: it shows the active tile alone, and its header says which one it is, with the tiles symbol and "2 of 4".
 
-<Device mac>Click</Device><Device touch>Tap</Device> that button for a menu of every tile, with its shortcut, and **Untile**. <Device touch>With a keyboard, </Device><kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘6</kbd> still go from tile to tile. Make the window bigger, and the tiles are back as they were.
+<Device mac>Click</Device><Device touch>Tap</Device> that button for a menu of every tile, with its shortcut, and **Untile**. <Device touch>With a keyboard, </Device><kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘6</kbd> still go from tile to tile. Make the window bigger, and the tiles are back as they were, with a tile you were reading further up still at the same messages.
 
 ::: device ipad
 An iPad window too narrow for the sidebar and the conversation side by side, beside another app or in a small Stage Manager window, always shows one tile at a time.

@@ -44,8 +44,6 @@ struct TileArea: View {
     @Environment(\.compactShell) private var compactShell
     @Environment(\.reducesMotion) private var reducesMotion
 
-    /// The tiles' area, for folding.
-    @State private var size: CGSize = .zero
     /// On iPhone: how far the on-screen keyboard reaches into the tiles'
     /// area (`PhoneKeyboard`), 0 while it's down.
     @State private var keyboardOverlap: CGFloat = 0
@@ -55,10 +53,10 @@ struct TileArea: View {
 
     private var followsShape: Bool { TilingFeature.tilesFollowShape }
 
-    /// The room the tiles are shaped and fitted in: on iPhone with a
-    /// keyboard up, as it was without it, so the keyboard never folds them
-    /// to one, nor turns them side by side.
-    private var fitSize: CGSize {
+    /// The room the tiles are shaped and fitted in, in an area `size`
+    /// big: on iPhone with a keyboard up, as it was without it, so the
+    /// keyboard never folds them to one, nor turns them side by side.
+    private func fitSize(_ size: CGSize) -> CGSize {
         guard followsShape else { return size }
         return CGSize(width: size.width, height: foldBox.restingHeight(width: size.width) ?? size.height)
     }
@@ -73,11 +71,53 @@ struct TileArea: View {
         // one tile is the first tile when it's split, and the active tile
         // the one left when it untiles, so its list keeps its place.
         let layout = app.tileGroup.flatMap { $0.isShown && $0.layout.count > 1 ? $0.layout : nil }
+        let placement = placement
+        let gap = layout == nil ? 0 : self.gap
+        VStack(spacing: 0) {
+            if layout != nil, placement.tabsAbove {
+                TabStackView(placement: style.tabPlacement)
+            }
+            // Offered once, after slow drags: show a line instead.
+            if layout != nil, uiState.tileFractions.offerShown {
+                TileDragOfferView()
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            // The tiles are shaped and fitted to the room they have as it's
+            // laid out, not a pass later: read from the size the last
+            // layout had, an iPhone turning laid them out once in the new
+            // room as they were in the old, stacked across a landscape
+            // screen with lists 68 points tall, and the turn's animation
+            // showed that, the lists blank.
+            GeometryReader { proxy in
+                area(layout, size: CGSize(width: max(0, proxy.size.width - gap * 2), height: max(0, proxy.size.height - gap * 2)), gap: gap)
+            }
+            if layout != nil, placement.tabsBelow {
+                TabStackView(placement: .bottom)
+            }
+        }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            keyboardMoved(PhoneKeyboard.overlap(for: note))
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardMoved(0)
+        }
+        #endif
+        // A list's place is kept while its conversation is in the window
+        // (`ListHandover`).
+        .onChange(of: app.shownBufferIDs.union(app.tiledBufferIDs), initial: true) { _, ids in
+            uiState.listHandover.keepOnly(ids)
+        }
+        .onDisappear { app.setTilesFolded(false) }
+    }
+
+    /// The tiles in an area `size` big (inside the gap around them).
+    private func area(_ layout: TileLayout?, size: CGSize, gap: CGFloat) -> some View {
         let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13), isPhone: followsShape)
         let foldsAlways = compactShell != nil && !followsShape
         // The tree saved, as this window arranges it: on iPhone, by the
         // shape of its room.
-        let fitSize = self.fitSize
+        let fitSize = fitSize(size)
         let saved = layout.map { followsShape ? TileFit.followingShape($0.root, in: fitSize) : $0.root }
         // The tree as laid out: its shares moved to give every tile room,
         // or nil when they can't all have it (folded).
@@ -91,58 +131,33 @@ struct TileArea: View {
         // keyboard is up, and whether it is now.
         let fold = keyboardFold(fitted, layout: layout)
         let keyboardFolds = fold != nil && keyboardIsUp
-        let placement = placement
-        let gap = layout == nil ? 0 : self.gap
-        VStack(spacing: 0) {
-            if layout != nil, placement.tabsAbove {
-                TabStackView(placement: style.tabPlacement)
+        return tiles(layout, size: size, saved: saved, fitted: fitted, minimum: minimum, gap: gap, fold: fold, keyboardFolds: keyboardFolds)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(gap)
+            .background { if gap > 0 { theme[ThemeKey.tileGap] } }
+            #if os(iOS)
+            // VoiceOver finds the folded tile's button, and the other tile
+            // where it is now: as a tile folds or unfolds, and as the two swap.
+            .onChange(of: keyboardFolds ? fold?.tile : nil) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
+            #endif
+            // Folded to one, or (iPhone) to a header while the keyboard is up:
+            // only the active tile's conversation is on screen.
+            .onChange(of: layout != nil && (!fits || keyboardFolds), initial: true) { _, folded in app.setTilesFolded(folded) }
+            #if DEBUG
+            // `--demo-arrivals`: lines arriving in a tile out of sight.
+            .task(id: outOfSight(layout, fits: fits, fold: keyboardFolds ? fold : nil)) {
+                await TileDemoArrivals.deliver(to: outOfSight(layout, fits: fits, fold: keyboardFolds ? fold : nil), in: app)
             }
-            // Offered once, after slow drags: show a line instead.
-            if layout != nil, uiState.tileFractions.offerShown {
-                TileDragOfferView()
-                    .transition(.move(edge: .top).combined(with: .opacity))
+            #endif
+            // Switching tiles is said, with where the tile is. On iPhone with
+            // the keyboard folding a tile, the keys go with the active one,
+            // however it was switched to: the tile you type in is the one
+            // that's open.
+            .onChange(of: layout?.activeTileID) { _, id in
+                guard let id else { return }
+                announceActiveTile(id)
+                if keyboardFolds { uiState.focusInput(tile: id) }
             }
-            tiles(layout, saved: saved, fitted: fitted, minimum: minimum, gap: gap, fold: fold, keyboardFolds: keyboardFolds)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(gap)
-                .background { if gap > 0 { theme[ThemeKey.tileGap] } }
-                .onGeometryChange(for: CGSize.self) { $0.size } action: { new in
-                    size = CGSize(width: max(0, new.width - gap * 2), height: max(0, new.height - gap * 2))
-                }
-            if layout != nil, placement.tabsBelow {
-                TabStackView(placement: .bottom)
-            }
-        }
-        #if os(iOS)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-            keyboardMoved(PhoneKeyboard.overlap(for: note))
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardMoved(0)
-        }
-        // VoiceOver finds the folded tile's button, and the other tile
-        // where it is now: as a tile folds or unfolds, and as the two swap.
-        .onChange(of: keyboardFolds ? fold?.tile : nil) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
-        #endif
-        // Folded to one, or (iPhone) to a header while the keyboard is up:
-        // only the active tile's conversation is on screen.
-        .onChange(of: layout != nil && (!fits || keyboardFolds), initial: true) { _, folded in app.setTilesFolded(folded) }
-        .onDisappear { app.setTilesFolded(false) }
-        #if DEBUG
-        // `--demo-arrivals`: lines arriving in a tile out of sight.
-        .task(id: outOfSight(layout, fits: fits, fold: keyboardFolds ? fold : nil)) {
-            await TileDemoArrivals.deliver(to: outOfSight(layout, fits: fits, fold: keyboardFolds ? fold : nil), in: app)
-        }
-        #endif
-        // Switching tiles is said, with where the tile is. On iPhone with
-        // the keyboard folding a tile, the keys go with the active one,
-        // however it was switched to: the tile you type in is the one
-        // that's open.
-        .onChange(of: layout?.activeTileID) { _, id in
-            guard let id else { return }
-            announceActiveTile(id)
-            if keyboardFolds { uiState.focusInput(tile: id) }
-        }
     }
 
     // MARK: Tiles
@@ -190,7 +205,7 @@ struct TileArea: View {
     /// The tiles on screen: the window's one (no `layout`); every tile; or,
     /// when they don't fit, the active one alone.
     private func tiles(
-        _ layout: TileLayout?, saved: TileNode?, fitted: TileNode?, minimum: CGSize, gap: CGFloat, fold: TileFold?, keyboardFolds: Bool
+        _ layout: TileLayout?, size: CGSize, saved: TileNode?, fitted: TileNode?, minimum: CGSize, gap: CGFloat, fold: TileFold?, keyboardFolds: Bool
     ) -> some View {
         let solo = Tile(id: app.activeTileID, bufferID: app.selectedBufferID)
         let isTree = layout != nil && fitted != nil
