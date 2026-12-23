@@ -70,7 +70,7 @@ struct MessagesPane: View {
                     detail: "Render all chat text in the monospace font, like irssi or WeeChat.",
                     isOn: $settings[.chatMonospace]
                 )
-                SettingsRow("Monospace font", detail: "Also used for code and the fixed-width parts of the columns layout.", labelsControl: true) {
+                SettingsRow("Monospace font", detail: "Also used for code and the fixed-width parts of the Columns layout.", labelsControl: true) {
                     monospacePicker(selection: $settings[.chatMonospaceFontFamily])
                 }
             }

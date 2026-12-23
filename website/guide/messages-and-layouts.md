@@ -96,7 +96,7 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 In **Settings → Messages**:
 
 - **Font** is the system font by default; choose any font installed on your <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>.
-- **Use a monospace font** renders all chat text in the monospace font, like irssi or WeeChat. **Monospace font** (SF Mono by default) is also used for code and for the columns layout's fixed-width parts.
+- **Use a monospace font** renders all chat text in the monospace font, like irssi or WeeChat. **Monospace font** (SF Mono by default) is also used for code and for the Columns layout's fixed-width parts.
 - **Size** sets the font size, from 9 to 28 points (13 by default). <Device mac>**View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>) change it from anywhere.</Device><Device touch>With a keyboard, <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> change it from anywhere. iPhone and iPad draw text a little bigger than the number (16 points for 13), and it grows and shrinks with your text size in the Settings app.</Device>
 
 The **Spacing** section sets the three spaces in a conversation, the same in every layout:
