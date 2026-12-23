@@ -327,7 +327,7 @@ public struct SettingsPreset: Identifiable, Hashable, Sendable {
     public static let focus = SettingsPreset(
         id: "focus",
         name: "Focus",
-        summary: "Pill tabs in the title bar, compact columns, no avatars or join/part noise, member list hidden, one-line link previews and small images. Maximum text, minimum chrome.",
+        summary: "Pill tabs in the title bar, the Columns layout, no avatars or join/part noise, member list hidden, one-line link previews and small images. Maximum text, minimum chrome.",
         systemImage: "text.alignleft",
         values: [
             "navigation.style": "tabs",
