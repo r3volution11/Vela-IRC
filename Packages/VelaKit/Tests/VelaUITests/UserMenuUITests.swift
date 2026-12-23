@@ -140,6 +140,8 @@ extension LinkSelectionTests {
             host.layoutSubtreeIfNeeded()
             window.orderFrontRegardless()
             try await Task.sleep(for: .milliseconds(200))
+            // None on macOS 26 when it draws the text as a SelectionTextField:
+            // the tests that click these are `.needsTextInteraction`.
             let texts = Self.findAll(in: host) { NSStringFromClass(type(of: $0)).contains("TextInteraction") }
                 .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
             return Hosted(window: window, host: host, uiState: uiState, texts: texts)
@@ -215,7 +217,7 @@ extension LinkSelectionTests {
 
         // MARK: Nicks in messages
 
-        @Test func theNameInAModernHeaderOpensTheUserMenu() async throws {
+        @Test(.needsTextInteraction) func theNameInAModernHeaderOpensTheUserMenu() async throws {
             let hosted = try await host([line("marisol", "the build is green again")], in: buffer("#vela"), layout: .grouped)
             defer { hosted.close() }
             let text = try #require(hosted.texts.first)
@@ -232,7 +234,7 @@ extension LinkSelectionTests {
             #expect(onText.items.contains("Reply"), "\(onText.items)")
         }
 
-        @Test func theNickColumnOpensTheUserMenu() async throws {
+        @Test(.needsTextInteraction) func theNickColumnOpensTheUserMenu() async throws {
             let hosted = try await host([line("ada", "columns line up nicely")], in: buffer("#vela"), layout: .columns)
             defer { hosted.close() }
             let text = try #require(hosted.texts.first)
@@ -265,7 +267,7 @@ extension LinkSelectionTests {
         /// classic's `<nick>` is). The message keeps its own words, markup
         /// characters and all, and its text never holds the format's line
         /// break, so words are found where they're drawn.
-        @Test func theNickInACustomFormatOpensTheUserMenu() async throws {
+        @Test(.needsTextInteraction) func theNickInACustomFormatOpensTheUserMenu() async throws {
             let hosted = try await host([line("marisol", "**not bold** <br> {nick}")], in: buffer("#vela"), layout: .custom)
             defer { hosted.close() }
             let regionView = try #require(hosted.regionViews.first)
@@ -397,7 +399,7 @@ extension LinkSelectionTests {
             #expect(Self.app.selectedBuffer?.kind == .query)
         }
 
-        @Test func theMessageMenuHasTheAuthorsSubmenu() async throws {
+        @Test(.needsTextInteraction) func theMessageMenuHasTheAuthorsSubmenu() async throws {
             let hosted = try await host([line("kenji", "pushed a fix for the tab scroller")], in: buffer("#vela"), layout: .grouped)
             defer { hosted.close() }
             let text = try #require(hosted.texts.first)
@@ -415,7 +417,7 @@ extension LinkSelectionTests {
             #expect(submenu.contains("Kick + Ban"), "\(submenu)")
         }
 
-        @Test func asARegularMemberThereIsNoModeration() async throws {
+        @Test(.needsTextInteraction) func asARegularMemberThereIsNoModeration() async throws {
             // doug has no rank in #vela-offtopic.
             let hosted = try await host([line("marisol", "lunch?")], in: buffer("#vela-offtopic"), layout: .grouped)
             defer { hosted.close() }

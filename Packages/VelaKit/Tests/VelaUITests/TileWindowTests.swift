@@ -357,18 +357,25 @@ extension LinkSelectionTests.TileHostedTests {
     }
 
     /// The folded tiles' control, by what VoiceOver calls it ("Tiles, 2 of
-    /// 4"): on the Mac, a menu button's title. Nil unless there's one
-    /// such button, the whole capsule (its glyph and words were a menu
-    /// button each).
+    /// 4"): on the Mac, a menu button's title, or its label where the title
+    /// is empty. Nil unless there's one such button, the whole capsule (its
+    /// glyph and words were a menu button each).
     private func foldedControlName(_ hosted: KeyboardHostedWindow) -> String? {
         EnhancedAccessibility.begin()
         defer { EnhancedAccessibility.end() }
         let selector = NSSelectorFromString("accessibilityTitle")
         var names: [String] = []
         func visit(_ object: AnyObject) {
-            if (object.accessibilityRole?() ?? nil) == .menuButton, object.responds(to: selector) {
-                let title = object.perform(selector)?.takeUnretainedValue()
-                if let name = (title as? NSAttributedString)?.string ?? title as? String, name.hasPrefix("Tiles, ") { names.append(name) }
+            if (object.accessibilityRole?() ?? nil) == .menuButton {
+                var name: String?
+                if object.responds(to: selector) {
+                    let title = object.perform(selector)?.takeUnretainedValue()
+                    name = (title as? NSAttributedString)?.string ?? title as? String
+                }
+                // macOS 26's SwiftUI leaves the menu button's title empty and
+                // names it by its label alone, which is what VoiceOver reads.
+                if name?.isEmpty ?? true { name = object.accessibilityLabel?() ?? nil }
+                if let name, name.hasPrefix("Tiles, ") { names.append(name) }
             }
             for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject) }
         }
