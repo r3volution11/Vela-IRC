@@ -19,6 +19,7 @@ extension SetupGuideStep {
     /// The page's title.
     var title: String {
         switch self {
+        case .sync: "Already Use Vela?"
         case .nick: "Choose a Nickname"
         case .theme: "Choose a Theme"
         case .layout: "Choose a Layout"
@@ -30,6 +31,7 @@ extension SetupGuideStep {
     /// The line under the title.
     var subtitle: String {
         switch self {
+        case .sync: AlreadyUseVelaPage.askingLine
         case .nick: "What people see you as on IRC. Every network uses it unless you give one its own."
         case .theme: "Pick a look, and whether it changes between day and night."
         case .layout: "Choose where your channels live and how messages look."
@@ -39,11 +41,12 @@ extension SetupGuideStep {
     }
 
     /// The title VoiceOver reads, with where the page is: "Choose a Theme,
-    /// step 2 of 5".
+    /// step 2 of 5". The first launch's pages have no steps to count: Sync
+    /// with iCloud skips Choose a Nickname.
     @MainActor
     func spokenTitle(guide: SetupGuide) -> String {
         let position = guide.position
-        guard guide.step == self, position.count > 1 else { return title }
+        guard guide.step == self, position.count > 1, guide.flow != .firstLaunch else { return title }
         return "\(title), step \(position.index) of \(position.count)"
     }
 }
@@ -58,7 +61,7 @@ struct GuideStepContent: View {
 
     var body: some View {
         switch step {
-        case .nick: EmptyView()
+        case .sync, .nick: EmptyView()
         case .theme: GuideThemeContent()
         case .layout: GuideLayoutContent()
         case .text: GuideTextContent()

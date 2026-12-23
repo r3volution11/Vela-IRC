@@ -9,8 +9,10 @@ import VelaStore
 /// Set Up Vela: the setup guide's place, and where it goes next.
 ///
 /// - **Four ways through** (``SetupGuideFlow``). The first launch asks
-///   for a nickname (Choose a Nickname, with ways straight past it) and
-///   then shows the welcome screen. Set Up Vela… is Choose a Nickname and
+///   whether you already use Vela (Already Use Vela?, where iCloud is
+///   available: ``FirstLaunchSync``), then for a nickname (Choose a
+///   Nickname, with ways straight past it), and then shows the welcome
+///   screen. Set Up Vela… is Choose a Nickname and
 ///   then the four look pages (Customize Appearance); the welcome screen
 ///   and the palette open either on its own, and the offer to Vela 1
 ///   upgraders opens Customize Appearance.
@@ -32,6 +34,9 @@ public final class SetupGuide {
     public private(set) var flow: SetupGuideFlow = .firstLaunch
     /// The page it's on.
     public private(set) var step: SetupGuideStep = .nick
+    /// This first launch starts with Already Use Vela? (iCloud is
+    /// available here).
+    public private(set) var asksAboutSync = false
     /// What this device remembers (``LaunchRecord/setupGuide``).
     public private(set) var progress: SetupGuideProgress
 
@@ -52,15 +57,16 @@ public final class SetupGuide {
         !hasNetworks && progress.outcome == nil
     }
 
-    /// At launch, once: Choose a Nickname, if the guide ``startsAtLaunch(hasNetworks:progress:)``.
+    /// At launch, once: Already Use Vela? where `asksAboutSync` (iCloud is
+    /// available), or Choose a Nickname, if the guide ``startsAtLaunch(hasNetworks:progress:)``.
     /// Returns whether it opened. Later calls do nothing, so a window that
     /// opens again doesn't start it.
     @discardableResult
-    public func startAtLaunch(hasNetworks: Bool) -> Bool {
+    public func startAtLaunch(hasNetworks: Bool, asksAboutSync: Bool = false) -> Bool {
         guard !consideredLaunch else { return false }
         consideredLaunch = true
         guard Self.startsAtLaunch(hasNetworks: hasNetworks, progress: progress) else { return false }
-        open(.firstLaunch)
+        open(.firstLaunch, asksAboutSync: asksAboutSync)
         return true
     }
 
@@ -68,9 +74,14 @@ public final class SetupGuide {
     /// where it was left, if it was left part way. Answers the upgrade
     /// offer.
     public func open(_ flow: SetupGuideFlow) {
+        open(flow, asksAboutSync: false)
+    }
+
+    private func open(_ flow: SetupGuideFlow, asksAboutSync: Bool) {
         guard !isShowing else { return }
         self.flow = flow
-        var first = flow.steps.first ?? .nick
+        self.asksAboutSync = flow == .firstLaunch && asksAboutSync
+        var first = steps.first ?? .nick
         if flow == .look, let left = progress.step, left.path == .look, !progress.completedPaths.contains(.look) {
             first = left
         }
@@ -81,10 +92,12 @@ public final class SetupGuide {
         save()
     }
 
-    /// Opens on `step`, for demo mode's `--setup-guide`: the nickname as a
-    /// first launch has it, a look page as Customize Appearance does.
+    /// Opens on `step`, for demo mode's `--setup-guide`: Already Use Vela?
+    /// and the nickname as a first launch has them (the nickname with no
+    /// question before it), a look page as Customize Appearance does.
     public func open(at step: SetupGuideStep) {
-        flow = step == .nick ? .firstLaunch : .look
+        flow = step.path == .look ? .look : .firstLaunch
+        asksAboutSync = step == .sync
         self.step = step
         progress.step = step
         isShowing = true
@@ -93,9 +106,11 @@ public final class SetupGuide {
 
     // MARK: Moving
 
-    /// The page after this one, or the end of the guide.
+    /// The page after this one, or the end of the guide. On Already Use
+    /// Vela?, Set Up This Mac (or iPhone, or iPad): on to Choose a
+    /// Nickname.
     public func next() {
-        let steps = flow.steps
+        let steps = self.steps
         guard let index = steps.firstIndex(of: step) else { return }
         // Leaving a part of the guide finishes it.
         if index + 1 == steps.count || steps[index + 1].path != step.path {
@@ -112,12 +127,12 @@ public final class SetupGuide {
 
     /// Whether Back has somewhere to go.
     public var canGoBack: Bool {
-        (flow.steps.firstIndex(of: step) ?? 0) > 0
+        (steps.firstIndex(of: step) ?? 0) > 0
     }
 
     /// The page before this one.
     public func back() {
-        let steps = flow.steps
+        let steps = self.steps
         guard let index = steps.firstIndex(of: step), index > 0 else { return }
         step = steps[index - 1]
         progress.step = step
@@ -171,16 +186,16 @@ public final class SetupGuide {
     // MARK: Where it is
 
     /// The pages of this way through.
-    public var steps: [SetupGuideStep] { flow.steps }
+    public var steps: [SetupGuideStep] { flow.steps(asksAboutSync: asksAboutSync) }
 
     /// Where the page is: 2 of 5.
     public var position: (index: Int, count: Int) {
-        let steps = flow.steps
+        let steps = self.steps
         return ((steps.firstIndex(of: step) ?? 0) + 1, steps.count)
     }
 
     /// Whether this is the last page of the way through.
-    public var isLastStep: Bool { flow.steps.last == step }
+    public var isLastStep: Bool { steps.last == step }
 
     private func save() {
         record.setupGuide = progress

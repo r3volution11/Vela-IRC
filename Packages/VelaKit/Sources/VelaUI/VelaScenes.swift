@@ -262,6 +262,9 @@ final class AppInstances {
         let uiState = UIState()
         // A request for "the message box" is for the active tile's.
         uiState.followActiveTile(of: app)
+        // Already Use Vela?'s Sync with iCloud: once the networks are here,
+        // a capsule says where they came from.
+        app.firstLaunchSync.onArrival = { [uiState] in AlreadyUseVelaPage.announceArrival(uiState: uiState) }
         if demo {
             // --discover: Discover in place of the conversation;
             // --find-channels: the Find Channels sheet (an iPhone or iPad

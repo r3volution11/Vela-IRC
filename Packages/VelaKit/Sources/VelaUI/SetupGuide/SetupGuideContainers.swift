@@ -448,8 +448,9 @@ struct NickPageExitButtons: View {
 
 // MARK: - Pages
 
-/// The guide a page at a time, as the welcome screen: Choose a Nickname, then
-/// the look pages under a band of the welcome scene with the page's title,
+/// The guide a page at a time, as the welcome screen: Already Use Vela?
+/// (a first launch's, with a bar of its own), Choose a Nickname, then the
+/// look pages under a band of the welcome scene with the page's title,
 /// with Back, where it is and Next at the bottom.
 ///
 /// A page longer than the screen scrolls between the band and the bar,
@@ -471,7 +472,10 @@ struct GuidePagesContainer: View {
         let margin: CGFloat = isCompactWidth ? 16 : 32
         let nickPage = uiState.nickPageModel(app: app)
         VStack(spacing: 0) {
-            if step == .nick {
+            if step == .sync {
+                AlreadyUseVelaPage(titleFocus: $titleFocused)
+                    .guidePage(step)
+            } else if step == .nick {
                 YourNickPage(model: nickPage, titleFocus: $titleFocused) {
                     // Once: Return in a field and the default button can
                     // both come here.
@@ -522,7 +526,11 @@ struct GuidePagesContainer: View {
                 }
                 .mask { GuideBottomFade(isOn: hasMoreBelow) }
             }
-            GuideBottomBar(onNext: step == .nick ? { nickPage.commit(to: app.settings) } : nil)
+            if step == .sync {
+                AlreadyUseVelaBar()
+            } else {
+                GuideBottomBar(onNext: step == .nick ? { nickPage.commit(to: app.settings) } : nil)
+            }
         }
         .background(theme[ThemeKey.chatBackground].ignoresSafeArea())
         .guidePageChanges(step, focus: $titleFocused)

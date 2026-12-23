@@ -11,18 +11,24 @@ import VelaTheme
 /// Where the setup guide shows and when it starts.
 @MainActor
 enum SetupGuideLaunch {
-    /// As Vela starts: Choose a Nickname opens by itself on a first launch (no
-    /// networks, never finished or put off on this device). Demo mode opens
-    /// the guide only on `--setup-guide <page>`, and shows the upgrade offer
-    /// on `--setup-guide-offer`; screenshot, benchmark and test runs never.
+    /// As Vela starts: on a first launch (no networks, never finished or
+    /// put off on this device), the guide opens by itself, on Already Use
+    /// Vela? where iCloud is available and on Choose a Nickname elsewhere.
+    /// Demo mode opens the guide only on `--setup-guide <page>`, and shows
+    /// the upgrade offer on `--setup-guide-offer`; screenshot, benchmark and
+    /// test runs never.
     static func prepare(app: AppModel, arguments: [String], isAutomated: Bool) {
         if app.isDemo {
-            if let step = SetupGuideDemo.step(from: arguments) { app.setupGuide.open(at: step) }
+            if let step = SetupGuideDemo.step(from: arguments) {
+                if step == .sync { SetupGuideDemo.prepareSync(app: app, arguments: arguments) }
+                app.setupGuide.open(at: step)
+                if step == .sync { SetupGuideDemo.chooseSyncIfAsked(app: app, arguments: arguments) }
+            }
             if arguments.contains("--setup-guide-offer") { app.setupGuide.showUpgradeOfferForDemo() }
             return
         }
         guard !isAutomated else { return }
-        app.setupGuide.startAtLaunch(hasNetworks: !app.networkStore.networks.isEmpty)
+        app.setupGuide.startAtLaunch(hasNetworks: !app.networkStore.networks.isEmpty, asksAboutSync: app.firstLaunchSync.isOffered)
     }
 
     /// Set Up Vela… (Settings, the palette, the empty sidebar), Customize
