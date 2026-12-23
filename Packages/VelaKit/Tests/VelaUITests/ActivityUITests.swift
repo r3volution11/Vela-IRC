@@ -55,6 +55,24 @@ struct ActivityFormatTests {
         #expect(ActivityButton.help == "Activity (⇧⌘A)")
     }
 
+    /// The count hangs past the bell's top-trailing corner where the row
+    /// has room after the bell (the Mac's and a regular iPad's header, 12
+    /// points), and is pulled in where the bell ends the iPhone's header,
+    /// 4 points from the edge of the screen, which cut it off (#104).
+    @Test func theBadgeStaysOnScreenWhereTheBellEndsTheHeader() {
+        let hanging = CGSize(width: ActivityBadge.overhang.width, height: -ActivityBadge.overhang.height)
+        #expect(ActivityBadge.offset(trailingRoom: nil) == hanging)
+        #expect(ActivityBadge.offset(trailingRoom: ChatHeaderView.trailingPadding) == hanging)
+
+        let room = ChatHeaderView.compactTrailingPadding
+        let pulledIn = ActivityBadge.offset(trailingRoom: room)
+        // The count's trailing edge keeps the margin from the screen's…
+        #expect(room - pulledIn.width >= ActivityBadge.edgeMargin)
+        // …moved in no further than that needs, and no lower.
+        #expect(room - pulledIn.width == ActivityBadge.edgeMargin || pulledIn == hanging)
+        #expect(pulledIn.height == hanging.height)
+    }
+
     @Test func aMentionEmphasizesYourNickAsAWord() {
         let mention = entry("doug: can you review dougie's sidebar, Doug?")
         let message = ActivityFormat.message(for: mention, selfNick: "doug", style: style)
