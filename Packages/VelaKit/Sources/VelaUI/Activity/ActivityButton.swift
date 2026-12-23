@@ -24,6 +24,13 @@ struct ActivityButton: View {
     @Environment(\.theme) private var theme
     #endif
 
+    /// The room between the bell and the edge of the screen or window,
+    /// where the bell ends a row that leaves too little of it for the
+    /// count's overhang (the header on iPhone, and in a narrow iPad
+    /// window): the count is pulled in to stay whole on screen
+    /// (`ActivityBadge.offset(trailingRoom:)`). Nil where there's room.
+    var trailingRoom: CGFloat? = nil
+
     /// The list's views outlive the popover only through its closing
     /// animation: SwiftUI keeps a closed popover's content otherwise, and
     /// with it the list's observation of every new entry.
@@ -58,7 +65,7 @@ struct ActivityButton: View {
             .overlay(alignment: .topTrailing) {
                 if let text = ActivityFormat.badgeText(for: unread) {
                     ActivityBadge(text: text)
-                        .offset(x: 5, y: -3)
+                        .offset(ActivityBadge.offset(trailingRoom: trailingRoom))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
@@ -103,6 +110,23 @@ struct ActivityButton: View {
 struct ActivityBadge: View {
     @Environment(\.theme) private var theme
     let text: String
+
+    /// How far the count hangs past the bell's top-trailing corner. A
+    /// longer count grows toward the bell, so its trailing edge stays put.
+    static let overhang = CGSize(width: 5, height: 3)
+
+    /// The least room the count leaves between itself and the edge of the
+    /// screen or window, where the bell ends a row with little room after
+    /// it.
+    static let edgeMargin: CGFloat = 4
+
+    /// Where the count sits, from the bell's top-trailing corner: past it
+    /// by `overhang`, or with only `trailingRoom` points between the bell
+    /// and the edge, pulled in to keep `edgeMargin` from it (#104).
+    static func offset(trailingRoom: CGFloat?) -> CGSize {
+        let x = trailingRoom.map { min(overhang.width, $0 - edgeMargin) } ?? overhang.width
+        return CGSize(width: x, height: -overhang.height)
+    }
 
     var body: some View {
         Text(text)
