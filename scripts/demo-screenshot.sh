@@ -40,8 +40,13 @@
 #              with 32 channels, some with long names, and four private
 #              conversations, and six networks in all, with unread lines
 #              and mentions spread across them; #vela stays open),
-#            --setup-guide nick|theme|layout|text|sidebar (Set Up Vela open on
-#              that page; nick is Your Nickname, as on first launch),
+#            --setup-guide sync|nick|theme|layout|text|sidebar (Set Up Vela
+#              open on that page; sync is Already Use Vela? and nick is
+#              Your Nickname, as on first launch),
+#            --icloud-networks (with sync: another device's networks are
+#              in iCloud, and Sync with iCloud brings the demo's after two
+#              seconds), --icloud-slow (with sync: iCloud never answers),
+#              --icloud-sync (with sync: Sync with iCloud chosen at once),
 #            --nick-filled (Choose a Nickname filled in, with two backups),
 #              --nick-advanced (its Advanced open), --nick-focus (its
 #              nickname field focused),
