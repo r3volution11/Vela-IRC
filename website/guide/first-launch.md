@@ -1,27 +1,46 @@
 ---
 title: First Launch
-description: Choose a nickname (or skip it), then Find Your People. Search channels by what you're into, join with Quick Connect, add your own network or bouncer, and customize Vela's look.
+description: Bring your networks from iCloud, or choose a nickname, then Find Your People. Search channels by what you're into, join with Quick Connect, add a network or bouncer, and customize Vela's look.
 ---
 
 # First Launch
 
-The first time you open Vela, it asks what people should call you, then says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
+The first time you open Vela, it asks whether you already use it on another device, and if you do, brings your networks from iCloud. Otherwise it asks what people should call you, then says **Welcome to Vela** and helps you **find your people**: channels about what you're into, on networks across IRC. Or bring your own network or bouncer. Vela doesn't connect anywhere, or look anything up, until you ask it to.
 
 :::: info From the App Store, the Community Terms come first
 ::: device mac
-In Vela from the Mac App Store, the first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Click **Agree**, or press <kbd>Return</kbd>, to go on to the welcome. If you open Settings first, it shows them there instead. Vela downloaded from this site doesn't show them.
+In Vela from the Mac App Store, the first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Click **Agree**, or press <kbd>Return</kbd>, to go on. If you open Settings first, it shows them there instead. Vela downloaded from this site doesn't show them.
 :::
 
 ::: device touch
-The first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Tap **Agree** to go on to the welcome.
+The first thing Vela shows is its [Community Terms](/terms): what you agree not to post on IRC (harassment, threats, hate, anything illegal and spam) and what you can do about people who do. Tap **Agree** to go on.
 :::
 
 **Read the Community Terms** opens them on this site. Vela doesn't connect to any network until you agree, and it asks once on each device. Later, **About Vela** links to them.
 ::::
 
-## 1. Choose a Nickname {#choose-a-nickname}
+## 1. Already Use Vela? {#already-use-vela}
 
-First, Vela asks what people should call you: your nickname on IRC. Every network you add uses it, unless you give a network its own.
+Where this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> is signed in to iCloud with iCloud Drive on, Vela first asks whether you already use it on another Mac, iPhone or iPad.
+
+<Screenshot src="/screenshots/already-use-vela.webp" alt="Already Use Vela? in Vela Night: the valley scene across the top behind the title, “Sync with iCloud brings your networks, nickname, themes and settings from your other Macs, iPhones and iPads.”, and at the bottom, Set Up This Mac beside Sync with iCloud" alt-iphone="Already Use Vela? on iPhone: the title over the valley scene, the line about what Sync with iCloud brings, and at the bottom, Set Up This iPhone above a wide Sync with iCloud button" alt-ipad="Already Use Vela? on iPad: the title over the valley scene, the line about what Sync with iCloud brings, and at the bottom, Set Up This iPad beside Sync with iCloud" caption="Already Use Vela?, on first launch." caption-iphone="Already Use Vela? on iPhone." caption-ipad="Already Use Vela? on iPad." />
+
+- **Sync with iCloud** turns on [iCloud sync](/guide/icloud-sync) and brings your networks, passwords, nickname, themes and settings from your other devices. Vela skips Choose a Nickname: the page says "Bringing your networks from iCloud…" until they're here, then gives way to your first network, which opens its first channel once it's joined, and a capsule says "Your networks are here from iCloud."
+- <Device mac>**Set Up This Mac**</Device><Device iphone>**Set Up This iPhone**</Device><Device ipad>**Set Up This iPad**</Device> goes on to [Choose a Nickname](#choose-a-nickname), as for someone new to Vela.
+
+When another device has already shared its networks, the page says "Your networks are in iCloud from another device." <Device mac><kbd>Return</kbd> is **Sync with iCloud**, and <kbd>Esc</kbd> is **Set Up This Mac**.</Device><Device iphone>With a keyboard, <kbd>Return</kbd> is **Sync with iCloud**, and <kbd>Esc</kbd> is **Set Up This iPhone**.</Device><Device ipad>With a keyboard, <kbd>Return</kbd> is **Sync with iCloud**, and <kbd>Esc</kbd> is **Set Up This iPad**.</Device>
+
+**However long iCloud takes.** On a new device, iCloud can take a few minutes to say what your other devices have shared. Vela waits for it, and never puts this device's defaults over what's in iCloud: see [The First Sync Waits for iCloud](/guide/icloud-sync#first-sync). After half a minute, the page says it can take a few minutes. You needn't wait: <Device mac>**Set Up This Mac**</Device><Device iphone>**Set Up This iPhone**</Device><Device ipad>**Set Up This iPad**</Device> goes on to Choose a Nickname with sync still on, and your networks come over as soon as they're here. iCloud's nickname and settings win then, as they do on any device's first sync.
+
+**Nothing in iCloud yet.** When iCloud has nothing from Vela, the page says so, and <Device mac>**Set Up This Mac**</Device><Device iphone>**Set Up This iPhone**</Device><Device ipad>**Set Up This iPad**</Device> goes on. The networks you add then go to your other devices too.
+
+**Without iCloud.** If the device isn't signed in to iCloud, or iCloud Drive is off, Vela doesn't ask, and Choose a Nickname comes first. If iCloud turns out not to be there once you choose **Sync with iCloud**, the page says to sign in to iCloud and turn on iCloud Drive, and your networks come over when you do; meanwhile, <Device mac>**Set Up This Mac**</Device><Device iphone>**Set Up This iPhone**</Device><Device ipad>**Set Up This iPad**</Device> goes on.
+
+Vela asks once on each device. Quit before you answer, and it asks again the next time it opens. To sync later, use the welcome screen or **Settings → iCloud Sync**: see [Sync Later](#icloud).
+
+## 2. Choose a Nickname {#choose-a-nickname}
+
+Then Vela asks what people should call you: your nickname on IRC. Every network you add uses it, unless you give a network its own.
 
 <Screenshot src="/screenshots/choose-a-nickname.webp" alt="Choose a Nickname in Vela Night: the valley scene across the top behind the title, “What people see you as on IRC. Every network uses it unless you give one its own.”, a Nickname field, two lines of chat showing the nickname in its color, Backups with a field for a second choice and Add Another, and Advanced; at the bottom, Skip, Set Up a Bouncer… and Add a Network… beside Continue" alt-iphone="Choose a Nickname on iPhone: the title over the valley scene, the Nickname field, two lines of chat showing it, Backups and Advanced; at the bottom, Skip, Set Up a Bouncer… and Add a Network… above a wide Continue button" caption="Choose a Nickname, on first launch." caption-iphone="Choose a Nickname on iPhone." caption-ipad="Choose a Nickname on iPad." />
 
@@ -45,7 +64,7 @@ After **Skip**, the sidebar (swipe right, or tap its button) has the card: **No 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-empty-sidebar.webp" alt="The sidebar on iPhone with no networks: a card saying No networks yet, “Set up Vela, find a channel, or add your own network.”, a Set Up Vela button, and the links Find Channels and Add a Network or Bouncer…" caption="The empty sidebar's card on iPhone." />
 :::
 
-## 2. Find Your People {#find-your-people}
+## 3. Find Your People {#find-your-people}
 
 <Screenshot src="/screenshots/welcome-night.webp" light="/screenshots/welcome-day.webp" alt="Vela's window on first launch: a river winding through a mountain valley, at night with a full moon, stars and a stargazer at a telescope in a dark theme, or by day with the sun and a kayaker in a light theme, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”; then the buttons Choose a Nickname and Customize Appearance side by side, a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…; in the sidebar, a No networks yet card with Set Up Vela" alt-iphone="The welcome screen on iPhone: the picture of the river valley above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, the buttons Choose a Nickname and Customize Appearance one above the other, “Have a network or bouncer? Add it…”, then the search field and the topic buttons" alt-ipad="The welcome screen on iPad: the picture of the river valley across the top, above “Welcome to Vela” and “Find a channel to start, or bring your own network.”, the buttons Choose a Nickname and Customize Appearance, then a big search field, topic buttons such as Programming, Linux and Unix and Music, Show Popular Channels, and Add a Network or Bouncer…; in the sidebar, a No networks yet card" caption="The welcome screen in Vela Night, or in Vela Day while this site is light." caption-iphone="The welcome screen on iPhone." caption-ipad="The welcome screen on iPad." />
 
@@ -68,7 +87,7 @@ Channels show as cards, with their network, how many people are in them and thei
 
 <Screenshot src="/screenshots/welcome-topic.webp" alt="The welcome screen with the Programming topic chosen: the picture gone, the search at the top with a Programming token and Cancel, then cards for ##programming, ##rust and #swift-lang on Libera.Chat, each with its people and topic, above Add a Network or Bouncer…" caption="A topic's channels on the welcome screen." />
 
-## 3. Join With Quick Connect {#quick-connect}
+## 4. Join With Quick Connect {#quick-connect}
 
 <Device mac>Click</Device><Device touch>Tap</Device> a channel and **Quick Connect** asks how to join, before Vela connects to anything:
 
@@ -104,7 +123,7 @@ Either way, the network stays in your networks, to try again or to change in **S
 
 Quick Connect connects only to the network you chose, and only when you <Device mac>click</Device><Device touch>tap</Device> **Connect and Join**. It also opens for a channel on a network you haven't added from [Discover](/guide/finding-channels#discover), [Find Channels](/guide/finding-channels#find-channels), a channel's menu, and [channel and IRC links](/guide/joining-channels#irc-links).
 
-## 4. Or Add a Network or Bouncer {#add-a-network}
+## 5. Or Add a Network or Bouncer {#add-a-network}
 
 Already have a network, or a bouncer? <Device mac>Click</Device><Device touch>Tap</Device> **Add a Network or Bouncer…**, under the topics.
 
@@ -122,11 +141,11 @@ Vela asks first how to connect: **Through a Bouncer**, recommended because Vela 
 
 [Adding a network](/guide/adding-a-network) explains every field, and [Connecting through a bouncer](/guide/bouncers) covers [ZNC](https://znc.in) and [soju](https://soju.im).
 
-## 5. Already Use Vela Elsewhere? {#icloud}
+## 6. Or Sync Later {#icloud}
 
-Where iCloud is available, the welcome screen also offers **Sync with iCloud**: turn it on, and the networks, passwords, themes and settings from your other Macs, iPhones and iPads come over, and the welcome screen gives way to them. It says so when another device has already shared networks. Vela first waits for iCloud to say what's there, and the welcome screen says "Bringing your networks from iCloud…" meanwhile: see [The First Sync Waits for iCloud](/guide/icloud-sync#first-sync).
+If you set up this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device> yourself, the welcome screen still offers **Sync with iCloud** where iCloud is available: turn it on, and the networks, passwords, themes and settings from your other Macs, iPhones and iPads come over, and the welcome screen gives way to them. It says so when another device has already shared networks. Vela first waits for iCloud to say what's there, and the welcome screen says "Bringing your networks from iCloud…" meanwhile: see [The First Sync Waits for iCloud](/guide/icloud-sync#first-sync).
 
-## 6. Join More Channels {#join-more}
+## 7. Join More Channels {#join-more}
 
 ::: device mac
 Press <kbd>⌘J</kbd> (**File → Find Channels…**) for **Find Channels**.
@@ -142,7 +161,7 @@ Tap **+** at the bottom of the sidebar and choose **Find Channels…**, or with 
 
 Type what you're into, or use **Join by Name…** with a channel such as `#libera` (Libera.Chat's help channel). **Discover**, the compass at the top of the sidebar, browses channels by topic. See [Finding channels](/guide/finding-channels). You can also type `/join #channel` in the message field. See [Joining channels](/guide/joining-channels).
 
-## 7. Customize Appearance (Optional) {#make-it-yours}
+## 8. Customize Appearance (Optional) {#make-it-yours}
 
 Out of the box, Vela uses **Vela Night**, its own dark theme, uses a sidebar for navigation and groups messages under each sender's name. If that's not you, <Device mac>click</Device><Device touch>tap</Device> **Customize Appearance** on the welcome screen. It goes through Vela's look in four pages, with a preview at the top of each, and every choice changes Vela at once:
 

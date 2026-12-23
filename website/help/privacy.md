@@ -67,7 +67,7 @@ See [AI privacy](/guide/ai-privacy) for what **Settings → AI Privacy** shows.
 
 [iCloud sync](/guide/icloud-sync) shares your networks, passwords, themes and settings between your Macs, iPhones and iPads, through your own iCloud.
 
-- **It's off until you turn it on,** on each device, in **Settings → iCloud Sync** ([`sync.enabled`](/reference/settings#sync.enabled)). Each device also chooses what it shares.
+- **It's off until you turn it on,** on each device, in **Settings → iCloud Sync** ([`sync.enabled`](/reference/settings#sync.enabled)), or with **Sync with iCloud** when a new device asks [Already Use Vela?](/guide/first-launch#already-use-vela). Each device also chooses what it shares. Before you turn it on, that question and the welcome screen only look in your iCloud Drive for networks another device shared, and send nothing.
 - **There's no Vela server.** Everything goes only to your iCloud, under your Apple Account. Vela's developers never see it, and Vela collects nothing.
 - **Settings, networks and themes** are files in Vela's folder in your iCloud Drive, encrypted by Apple. With Advanced Data Protection on, they're end-to-end encrypted.
 - **Passwords,** channel keys and API keys go in iCloud Keychain, which is always end-to-end encrypted. They're never in the files.

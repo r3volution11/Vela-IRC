@@ -20,8 +20,9 @@ It's off until you turn it on, on each device. Nothing goes anywhere but your ow
 
 On each device you want to share with, do one of these:
 
+- On a new device, choose **Sync with iCloud** when Vela asks [Already Use Vela?](/guide/first-launch#already-use-vela) at first launch. Vela brings your networks over and opens them, and skips Choose a Nickname: your nickname comes from iCloud too.
 - Open **Settings → iCloud Sync** and turn on **Sync with iCloud**. <Device mac>Settings is **Vela → Settings…** (<kbd>⌘,</kbd>).</Device><Device touch>Settings is the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus.</Device>
-- On the welcome screen of a new install, choose **Sync with iCloud**, under **Add a Network or Bouncer…**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
+- On the welcome screen of a new install that you set up yourself, choose **Sync with iCloud**, under **Add a Network or Bouncer…**. When another device has already shared its networks, the welcome screen says "Your networks are in iCloud from another device.", and they come over as soon as you turn it on.
 - In [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>, choose **iCloud: Sync with iCloud**.
 
 The device needs to be signed in to iCloud, with iCloud Drive on: see <Device mac>**System Settings → *your name* → iCloud**</Device><Device touch>**Settings → *your name* → iCloud**</Device>.
@@ -30,7 +31,7 @@ The first time a device syncs, iCloud's settings win where they differ from the 
 
 ### The First Sync Waits for iCloud {#first-sync}
 
-Right after you install Vela, iCloud Drive can take a moment to tell it what your other devices have shared. So before a device's first sync, Vela waits until iCloud has listed what's in Vela's folder, and a few seconds more for what comes right after. Meanwhile **Settings → iCloud Sync** says **Syncing…**, and the welcome screen says "Bringing your networks from iCloud…". Nothing goes from the device to iCloud until then, and a file iCloud has but hasn't downloaded yet is waited for, never taken as missing.
+Right after you install Vela, iCloud Drive can take a moment to tell it what your other devices have shared. So before a device's first sync, Vela waits until iCloud has listed what's in Vela's folder, and a few seconds more for what comes right after. Meanwhile **Settings → iCloud Sync** says **Syncing…**, and Already Use Vela? and the welcome screen say "Bringing your networks from iCloud…". Nothing goes from the device to iCloud until then, and a file iCloud has but hasn't downloaded yet is waited for, never taken as missing.
 
 If iCloud hasn't answered within half a minute, offline say, Vela gives up for now without syncing anything and says **Downloading from iCloud…**. It asks again a minute later, when you come back to Vela, and when you <Device mac>click</Device><Device touch>tap</Device> **Sync Now**.
 
@@ -50,7 +51,7 @@ Some things never sync:
 - **The iCloud Sync and Updates settings.** Each device chooses for itself what it syncs, and how it updates.
 - **Chat logs.** Each device writes its own, if you turn them on.
 - **Tiles.** Each device reopens the [tiles](/guide/tiles#restore) it had. Their settings are in the **Layout** group below.
-- **Where the setup guide got to.** Each device remembers for itself whether it asked [Choose a Nickname](/guide/first-launch#choose-a-nickname) at first launch, and where [Customize Appearance](/guide/first-launch#make-it-yours) was left. The nickname and the choices you made in it are settings, and sync with their groups.
+- **Where the setup guide got to.** Each device remembers for itself whether it asked [Already Use Vela?](/guide/first-launch#already-use-vela) and [Choose a Nickname](/guide/first-launch#choose-a-nickname) at first launch, and where [Customize Appearance](/guide/first-launch#make-it-yours) was left. The nickname and the choices you made in it are settings, and sync with their groups.
 
 ## Choosing What Syncs {#choosing}
 

@@ -233,6 +233,13 @@ In [Activity](/guide/activity) (<kbd>⇧⌘A</kbd>, or the bell in the conversat
 
 ## The Setup Guide and the Welcome Screen {#setup-guide}
 
+On the first launch's [Already Use Vela?](/guide/first-launch#already-use-vela):
+
+| Action | Shortcut |
+| --- | --- |
+| **Sync with iCloud** | <kbd>Return</kbd> |
+| **Set Up This <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>** | <kbd>Esc</kbd>, or once you've chosen sync, <kbd>Return</kbd> |
+
 In [Choose a Nickname](/guide/first-launch#choose-a-nickname) and [Customize Appearance](/guide/first-launch#make-it-yours) (and **Set Up Vela…**, which is both):
 
 | Action | Shortcut |
