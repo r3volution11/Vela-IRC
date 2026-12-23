@@ -339,6 +339,38 @@ final class CompactPanelTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: XCUIGestureVelocity(rawValue: 700), thenHoldForDuration: 0.1)
     }
 
+    /// Scrolls the messages until `element` is all in view, between the
+    /// title bar and the message box: up to older messages while it isn't
+    /// there, then a little either way. Slow drags with a hold at the end,
+    /// so the list doesn't coast past it.
+    private func scrollIntoView(_ element: XCUIElement, _ name: String) {
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        func drag(by distance: CGFloat) {
+            let x = window.frame.midX
+            let y = window.frame.midY - distance / 2
+            origin.withOffset(CGVector(dx: x, dy: y)).press(
+                forDuration: 0.05,
+                thenDragTo: origin.withOffset(CGVector(dx: x, dy: y + distance)),
+                withVelocity: XCUIGestureVelocity(rawValue: 400),
+                thenHoldForDuration: 0.3
+            )
+        }
+        for _ in 0..<16 {
+            let top = app.buttons["Show Networks and Channels"].frame.maxY + 8
+            let bottom = composer.frame.minY - 8
+            guard element.waitForExistence(timeout: 2), element.isHittable else {
+                drag(by: (bottom - top) * 0.6)
+                continue
+            }
+            let frame = element.frame
+            if frame.minY >= top, frame.maxY <= bottom { return }
+            // Down to show its top, or up to show its bottom.
+            drag(by: frame.minY < top ? min(top - frame.minY + 20, (bottom - top) * 0.6) : -min(frame.maxY - bottom + 20, (bottom - top) * 0.6))
+        }
+        XCTFail("\(name), all in view: \(element.frame)")
+    }
+
     /// Waits for `condition`, up to `timeout`.
     private func waitUntil(_ condition: () -> Bool, timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
@@ -531,6 +563,62 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members")
     }
 
+    /// The members' Filter field, while it isn't being typed in, is part of
+    /// the panel: a swipe to the right that starts on it puts the members
+    /// away, as one anywhere else in the panel does. Once you're typing in
+    /// it, a drag there is the text's, and the panel stays.
+    func testASwipeFromTheMembersFilterPutsThePanelAway() throws {
+        try launchForSwipes([])
+        let window = app.windows.firstMatch
+        let filter = app.textFields["Filter"]
+        func swipeRightFromTheFilter() {
+            XCTAssertTrue(filter.waitForExistence(timeout: 5), "the Filter field")
+            XCTAssertTrue(waitUntil { filter.isHittable && filter.frame.maxX <= window.frame.maxX + 1 }, "the panel all the way in")
+            // On its text: the field's frame takes in the magnifying glass
+            // before it, which at the larger sizes is a tenth of the way in.
+            swipe(
+                from: filter.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)),
+                to: window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.frame.maxX - 8, dy: filter.frame.midY))
+            )
+        }
+        func showTheMembers() {
+            swipe(
+                from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)),
+                to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            )
+            XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members")
+        }
+
+        // The panel gone: its Filter field with it, or off the screen.
+        func filterIsGone() -> Bool {
+            !filter.exists || !filter.isHittable || filter.frame.minX >= window.frame.maxX - 1
+        }
+
+        showTheMembers()
+        shot("members, Filter")
+        swipeRightFromTheFilter()
+        XCTAssertTrue(membersPanel.waitForNonExistence(timeout: 5), "a swipe from the Filter field put the members away")
+        XCTAssertTrue(waitUntil(filterIsGone), "the Filter field went with the panel: \(filter.frame)")
+        XCTAssertFalse(closeButton.exists, "nothing over the conversation")
+
+        // Typing in it: the drag is the field's, and the panel stays where
+        // it is. (While the Filter has the keyboard, the panel isn't read as
+        // "Members of", so the field is what's checked.)
+        showTheMembers()
+        filter.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the on-screen keyboard")
+        filter.typeText("a")
+        let typingFrame = filter.frame
+        swipeRightFromTheFilter()
+        XCTAssertFalse(
+            waitUntil(filterIsGone, timeout: 1.5),
+            "the members stay while the Filter is being typed in: \(filter.exists) \(filter.isHittable) \(filter.frame), was \(typingFrame)"
+        )
+        XCTAssertEqual(filter.frame.minX, typingFrame.minX, accuracy: 2, "the panel didn't move")
+        XCTAssertTrue(closeButton.exists, "still over the conversation")
+        shot("members, typing in the Filter")
+    }
+
     /// A YouTube or Vimeo video playing in a message is a web page Vela
     /// can't see into, so a drag that starts on the player is the player's:
     /// along its timeline, about 22 points above its bottom edge, to the
@@ -543,7 +631,9 @@ final class CompactPanelTests: XCTestCase {
             let play = app.buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Play video' AND label CONTAINS %@", provider)
             ).firstMatch
-            XCTAssertTrue(play.waitForExistence(timeout: 20), "the \(provider) embed in \(channel)")
+            XCTAssertTrue(app.buttons["Show Networks and Channels"].waitForExistence(timeout: 10), "the title bar")
+            // Above the screen at the larger text sizes.
+            scrollIntoView(play, "the \(provider) embed in \(channel)")
             play.tap()
             let player = app.webViews.matching(NSPredicate(format: "label BEGINSWITH %@", "\(provider) player")).firstMatch
             XCTAssertTrue(player.waitForExistence(timeout: 15), "the \(provider) player")
@@ -598,6 +688,8 @@ final class CompactPanelTests: XCTestCase {
         if jump.waitForExistence(timeout: 2) { jump.tap() }
         let play = app.buttons["Play video: flower.mp4"]
         XCTAssertTrue(play.waitForExistence(timeout: 20), "the file's embed")
+        XCTAssertTrue(app.buttons["Show Networks and Channels"].exists, "the title bar")
+        scrollIntoView(play, "the file's embed")
         let frame = play.frame
         play.tap()
         sleep(1)
@@ -608,12 +700,14 @@ final class CompactPanelTests: XCTestCase {
         XCTAssertTrue(app.buttons["Go Forward 10 Seconds"].waitForExistence(timeout: 5), "AVKit's controls")
         let pause = app.buttons["Pause"]
         if pause.exists { pause.tap() }
-        // The timeline: the player's widest slider, along its bottom.
+        // The timeline: the widest of the player's "Current position"
+        // sliders (a 124-point one in a 310-point player at Accessibility
+        // Large; there's a tiny one too).
         var timeline: XCUIElement?
         XCTAssertTrue(waitUntil {
-            timeline = app.sliders.allElementsBoundByIndex.first {
-                frame.insetBy(dx: -2, dy: -2).contains($0.frame) && $0.frame.width > frame.width / 2
-            }
+            timeline = app.sliders.matching(NSPredicate(format: "label == 'Current position'")).allElementsBoundByIndex
+                .filter { frame.insetBy(dx: -2, dy: -2).contains($0.frame) && $0.frame.width > 60 }
+                .max { $0.frame.width < $1.frame.width }
             return timeline != nil
         }, "the player's timeline: \(app.sliders.allElementsBoundByIndex.map { "\($0.label) \($0.frame)" }) in \(frame)")
         guard let timeline else { return }

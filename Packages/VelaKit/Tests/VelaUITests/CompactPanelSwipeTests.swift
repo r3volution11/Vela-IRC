@@ -94,8 +94,8 @@ struct CompactPanelSwipeTests {
         #expect(keeps(.scrollView(contentWidth: 900, width: 393, isScrollEnabled: true, isTabRow: false)), "suggestions that don't fit")
         #expect(!keeps(.scrollView(contentWidth: 393, width: 393, isScrollEnabled: true, isTabRow: false)), "the messages")
         // Text, issue #90: the message box's cursor moves with a drag.
-        #expect(keeps(.text(isLive: true)), "the message box, a field")
-        #expect(!keeps(.text(isLive: false)), "text that can't be typed in or selected")
+        #expect(keeps(.text(isLive: true)), "the message box, a field being typed in")
+        #expect(!keeps(.text(isLive: false)), "a field that isn't being typed in, such as the members' Filter")
         // A web video's player, issue #91: its timeline moves with a drag.
         #expect(keeps(.webView), "YouTube's and Vimeo's players")
         #expect(keeps(.slider), "a timeline")
