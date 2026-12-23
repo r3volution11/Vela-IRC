@@ -17,11 +17,12 @@ import XCTest
 final class CompactPanelTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(_ settings: [String]) throws {
+    /// The demo with `settings` (each `--set`), and any more `arguments`.
+    private func launch(_ settings: [String], arguments: [String] = []) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launchArguments = ["--demo"] + arguments + settings.flatMap { ["--set", $0] }
         app.launch()
         self.app = app
         XCTAssertTrue(composer.waitForExistence(timeout: 20), "the message box")
@@ -70,12 +71,25 @@ final class CompactPanelTests: XCTestCase {
         app.typeKey(".", modifierFlags: .command)
     }
 
+    /// An accessibility text size, Accessibility Large, for a launch.
+    private static let largeText = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+
     /// ⌥⌘1 (Go → Focus Sidebar): networks and channels, the keyboard on the
     /// conversation you're in, ↓ selecting as it goes; Esc puts the panel
     /// away and goes back to the message box. (⌃⌘S does the same from a
     /// keyboard; the Simulator's synthesized ⌃⌘S never reaches the app.)
     func testTheSidebarsPanelFromTheKeyboard() throws {
-        try launch(["navigation.panelButtons=false"])
+        try sidebarsPanelFromTheKeyboard()
+    }
+
+    /// The same at an accessibility text size, where Esc, sending the
+    /// keyboard back to the message box, froze Vela (issue #97).
+    func testTheSidebarsPanelFromTheKeyboardAtALargeTextSize() throws {
+        try sidebarsPanelFromTheKeyboard(arguments: Self.largeText)
+    }
+
+    private func sidebarsPanelFromTheKeyboard(arguments: [String] = []) throws {
+        try launch(["navigation.panelButtons=false"], arguments: arguments)
         XCTAssertFalse(app.buttons["Show Networks and Channels"].exists, "no buttons for the panels")
 
         app.typeKey("1", modifierFlags: [.option, .command])
@@ -102,7 +116,18 @@ final class CompactPanelTests: XCTestCase {
     /// ⇧⌘M (View → Toggle Member List) and ⌥⌘4: the members, the keyboard
     /// in them; ⇧⌘M again or Esc put them away.
     func testTheMembersPanelFromTheKeyboard() throws {
-        try launch(["navigation.panelButtons=false"])
+        try membersPanelFromTheKeyboard()
+    }
+
+    /// The same at an accessibility text size, where ⇧⌘M, putting the
+    /// members away and the keyboard back in the message box, froze Vela
+    /// (issue #97).
+    func testTheMembersPanelFromTheKeyboardAtALargeTextSize() throws {
+        try membersPanelFromTheKeyboard(arguments: Self.largeText)
+    }
+
+    private func membersPanelFromTheKeyboard(arguments: [String] = []) throws {
+        try launch(["navigation.panelButtons=false"], arguments: arguments)
         app.typeKey("m", modifierFlags: [.shift, .command])
         let members = area("Members")
         XCTAssertTrue(members.waitForExistence(timeout: 5), "the members' panel, with the keyboard in it")

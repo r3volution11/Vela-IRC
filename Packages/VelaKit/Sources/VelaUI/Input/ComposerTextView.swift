@@ -1072,13 +1072,23 @@ struct ComposerTextView: UIViewRepresentable {
             // On the next turn, as an insertion is.
             DispatchQueue.main.async { [weak coordinator] in coordinator?.applySuggestion(suggestionPick.candidate) }
         }
+        // The keyboard moves on the next turn too, never during this
+        // update: taking it here had the window's hosting view read its
+        // responder while SwiftUI was still updating it, and with a panel
+        // putting its keyboard area away at the same time, at the
+        // accessibility text sizes, that loop never ended and Vela froze.
+        // Whether to answer is decided now, from the request as it is.
         if typingRequest != coordinator.lastTypingRequest {
             coordinator.lastTypingRequest = typingRequest
             coordinator.lastFocusRequest = focusRequest
-            if typingGate?.answersFocusRequest() ?? true { coordinator.focus() }
+            if typingGate?.answersFocusRequest() ?? true {
+                DispatchQueue.main.async { [weak coordinator] in coordinator?.focus() }
+            }
         } else if focusRequest != coordinator.lastFocusRequest {
             coordinator.lastFocusRequest = focusRequest
-            coordinator.focusIfKeyboardAttached()
+            if coordinator.answersFocusRequest() {
+                DispatchQueue.main.async { [weak coordinator] in coordinator?.focus() }
+            }
         }
     }
 
@@ -1402,14 +1412,13 @@ struct ComposerTextView: UIViewRepresentable {
         /// A key on its way to another tile's view.
         private static var isPassingOn = false
 
-        /// A focus request: honored with a hardware keyboard attached (iPad
-        /// with a keyboard works like the Mac), or when the keys are in
-        /// another tile's message box, which they leave for this one (⌘],
-        /// ⌘1–⌘6); otherwise it would bring up the on-screen keyboard
-        /// unasked.
-        func focusIfKeyboardAttached() {
-            guard GCKeyboard.coalesced != nil || textView?.anotherInWindowHasKeys == true, !parent.yieldsFocus() else { return }
-            focus()
+        /// Whether a focus request is honored: with a hardware keyboard
+        /// attached (iPad with a keyboard works like the Mac), or when the
+        /// keys are in another tile's message box, which they leave for this
+        /// one (⌘], ⌘1–⌘6); otherwise it would bring up the on-screen
+        /// keyboard unasked.
+        func answersFocusRequest() -> Bool {
+            (GCKeyboard.coalesced != nil || textView?.anotherInWindowHasKeys == true) && !parent.yieldsFocus()
         }
 
         func focus() {
