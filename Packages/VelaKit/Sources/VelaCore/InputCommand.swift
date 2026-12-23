@@ -11,6 +11,9 @@ nonisolated public enum InputCommand: Equatable, Sendable {
     case message(target: String, text: String)
     case notice(target: String, text: String)
     case query(nick: String, text: String?)
+    /// With no channels (a bare `/join`), the channel whose tab it's typed
+    /// in: `NetworkSession` joins it again, or shows ``joinUsage`` in a tab
+    /// that isn't a channel.
     case join(channels: [String], keys: [String])
     case part(channel: String?, reason: String?)
     case nick(String)
@@ -45,6 +48,9 @@ nonisolated public enum InputCommand: Equatable, Sendable {
     case unignore(String)
     case usage(String)
     case unknown(command: String, args: String)
+
+    /// What `/join` takes, shown when it can't tell which channel to join.
+    public static let joinUsage = "/join <#channel>[,#other] [keys]"
 
     /// Commands known to the parser, for tab completion and help.
     public static let knownCommands: [String] = [
@@ -92,7 +98,7 @@ nonisolated public enum InputCommand: Equatable, Sendable {
             guard let nick = words.first else { return .usage("/query <nick> [message]") }
             return .query(nick: nick, text: remainder(after: 1))
         case "join", "j":
-            guard let channels = words.first else { return .usage("/join <#channel>[,#other] [keys]") }
+            guard let channels = words.first else { return .join(channels: [], keys: []) }
             let keys = words.count > 1 ? words[1].split(separator: ",").map(String.init) : []
             return .join(channels: channels.split(separator: ",").map(String.init), keys: keys)
         case "part", "leave":
