@@ -369,7 +369,7 @@ export const FEATURES = {
     home: ['customize/themes', 'reference/built-in-themes'],
     code: [
       kit('VelaTheme/**'),
-      ui('Foundation/{ThemeEnvironment,ThemeSurfaces,ThemeTransition}.swift'),
+      ui('Foundation/{ThemeEnvironment,ThemeSurfaces,ThemeTransition,PromptColor}.swift'),
       ui('Settings/{AppearancePane,DayNightSettings}.swift'),
       ui('Commands/{ThemeCommands,AccentCommands}.swift'),
       core('DaylightController.swift'),
@@ -430,7 +430,7 @@ export const FEATURES = {
     home: ['guide/accessibility'],
     code: [
       ui('Settings/AccessibilityPane.swift'),
-      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea}.swift'),
+      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea,ShortcutOnly}.swift'),
       ui('Chat/Messages/{MessageAccessibility,MessageRotors,MessageKeyboard,MessageKeyboardTouch}.swift'),
       ui('Components/AccessibilityDefaultAction.swift'),
       kit('VelaTheme/{ColorBlindNickPalette,ColorVision}.swift'),

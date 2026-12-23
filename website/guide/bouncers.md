@@ -1,7 +1,7 @@
 ---
 title: Connecting Through a Bouncer
 description: Connect Vela to a ZNC or soju IRC bouncer, including the ZNC password format, TLS and self-signed certificates, soju network discovery, chat history, and leaving channels on the bouncer, detached.
-covers: [joining-channels, ircv3]
+covers: [joining-channels, ircv3, background]
 ---
 
 # Connecting Through a Bouncer
