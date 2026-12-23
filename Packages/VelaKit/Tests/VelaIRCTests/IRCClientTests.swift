@@ -444,13 +444,18 @@ private func config(
     /// Waiting for a nick pauses the connect timeout; nobody answering for
     /// a long time ends the connection, saying why.
     @Test func nobodyAnsweringTimesOut() async {
-        let harness = Harness(config(connectTimeout: .milliseconds(150), nickAnswerTimeout: .milliseconds(600)))
+        // The answer's wait is 20 times the connect timeout, so a slow
+        // runner that oversleeps the check below by seconds still checks
+        // before it ends.
+        let harness = Harness(config(connectTimeout: .milliseconds(150), nickAnswerTimeout: .seconds(3)))
         let (client, mock, events) = (harness.client, harness.mock, harness.events)
         await client.connect()
         await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
         mock.receive(":irc.test 433 * vela :Nickname is already in use")
         _ = await events.next { if case .nickNeeded = $0 { true } else { nil } }
-        // Past the connect timeout: still waiting.
+        // Past the connect timeout: still waiting. (Something that must
+        // still hold can't be polled for; the wide margin above keeps this
+        // one check safe.)
         try? await Task.sleep(for: .milliseconds(300))
         #expect(await client.state == .registering)
         let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
