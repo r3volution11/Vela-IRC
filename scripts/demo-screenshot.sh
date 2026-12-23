@@ -36,6 +36,10 @@
 #              step, and --quick-connect-login opens its "I have an
 #              account" login),
 #            --no-selection (the demo's networks with no conversation open),
+#            --demo-busy (more than fits, for rows that scroll: Libera.Chat
+#              with 32 channels, some with long names, and four private
+#              conversations, and six networks in all, with unread lines
+#              and mentions spread across them; #vela stays open),
 #            --setup-guide nick|theme|layout|text|sidebar (Set Up Vela open on
 #              that page; nick is Your Nickname, as on first launch),
 #            --nick-filled (Choose a Nickname filled in, with two backups),
