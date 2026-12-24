@@ -31,7 +31,8 @@ public struct MediaSite: Sendable, Hashable, Identifiable {
     public enum Presentation: String, Sendable, Hashable, CaseIterable {
         /// The title and thumbnail, with the site's own player loading in place on ▶.
         case videoPlayer
-        /// The title, with Vela's own player (AVKit) playing the site's HLS stream on ▶.
+        /// Vela's own player (AVKit), playing the site's HLS stream on ▶, with
+        /// the title when the site gives one.
         case nativePlayer
         /// The GIF, played from the site's silent, looping video copy (or the GIF itself).
         case gif
@@ -536,11 +537,11 @@ public enum MediaSites {
                       note: "a video without sound loops like a GIF"),
                 .init("video-page", "reddit.com/video/<id>", shows: .nativePlayer, steps: [.redirect, .oEmbed, .hlsPlaylist]),
             ],
-            privacy: "Vela follows the link to its post, reads the post's oEmbed for the title and author, and the video's playlist for its shape and sound. None of that says whether a post is NSFW, so no picture shows until you press ▶, and Reddit videos never play by themselves.",
+            privacy: "Vela follows the link toward its post and, where Reddit names the post, reads its oEmbed for the title and author; it reads the video's playlist for its shape and sound. Since December 2026 Reddit doesn't name the post to apps, so the card has the player but no title, subreddit or author. None of that says whether a post is NSFW, so no picture shows until you press ▶, and Reddit videos never play by themselves.",
             samples: [
                 .init("https://v.redd.it/1crlzghxl82i1", form: "video", .embed(.reddit),
-                      live: [.kind(.embed), .title(containing: "Jet powered skateboard"), .community("r/LoveTrash"),
-                             .author(containing: "u/"), .hlsPlaylist]),
+                      live: [.kind(.embed), .hlsPlaylist],
+                      note: "The video of r/LoveTrash's “Jet powered skateboard”. Since December 2026 the redirect to its post ends in HTTP 403 (`reddit.com/video/<id>`), so the card has no title, subreddit or author."),
                 .init("https://www.reddit.com/video/1crlzghxl82i1", form: "video-page", .embed(.reddit),
                       note: "Offline only: the same video as the v.redd.it sample."),
             ]

@@ -201,9 +201,18 @@ import Testing
 
     private var oEmbed: String { OEmbedEndpoint.reddit(post: url(post))!.absoluteString }
 
-    private func routeVideo(playlist: String = "reddit-hls.m3u8", oEmbedResponse: StubResponse? = nil) throws {
-        server.route(video, .redirect(to: "https://www.reddit.com/video/1crlzghxl82i1", status: 302))
-        server.route("https://www.reddit.com/video/1crlzghxl82i1", .redirect(to: post, status: 301))
+    private let videoPage = "https://www.reddit.com/video/1crlzghxl82i1"
+
+    /// What `reddit.com/video/<id>` answers apps since December 2026.
+    private var blockedPage: StubResponse {
+        .html("<html><body><p>You've been blocked by network security.</p></body></html>", status: 403)
+    }
+
+    private func routeVideo(
+        playlist: String = "reddit-hls.m3u8", videoPageResponse: StubResponse? = nil, oEmbedResponse: StubResponse? = nil
+    ) throws {
+        server.route(video, .redirect(to: videoPage, status: 302))
+        server.route(videoPage, videoPageResponse ?? .redirect(to: post, status: 301))
         server.route(post, .html(try Fixtures.string("reddit-challenge.html")))
         server.route(oEmbed, try oEmbedResponse ?? StubResponse(
             headers: ["Content-Type": "application/json"], body: Data(Fixtures.string("reddit-oembed.json").utf8)
@@ -262,6 +271,62 @@ import Testing
         #expect(preview.embed?.community == "r/LoveTrash")
         // Not kept on disk, so the next launch asks again.
         #expect(await cache.storeCount == 0)
+    }
+
+    /// Reddit no longer says which post a video is from: the card has the
+    /// player, in the video's shape, and nothing of the post. That's Reddit's
+    /// answer, so it's asked once and the card is kept like any other.
+    @Test func videoWhosePostRedditWontNameStillPlaysAndIsKept() async throws {
+        try routeVideo(videoPageResponse: blockedPage)
+        let cache = MemoryPreviewCache()
+        let preview = try await makeService(cache: cache).preview(for: url(video), policy: policy)
+
+        #expect(preview.kind == .embed)
+        #expect(preview.url == url(video))
+        #expect(preview.finalURL == url(video))
+        #expect(preview.title == nil)
+        #expect(preview.summary == nil)
+        #expect(preview.siteName == "Reddit")
+        #expect(preview.faviconURL == RedditLinks.faviconURL)
+        #expect(preview.declaresAdult == nil)
+        let embed = try #require(preview.embed)
+        #expect(embed.provider == .reddit)
+        #expect(embed.title == nil)
+        #expect(embed.authorName == nil)
+        #expect(embed.community == nil)
+        #expect(embed.isGIF == false)
+        #expect(abs(embed.aspectRatio - 854.0 / 480.0) < 0.001)
+        #expect(embed.thumbnailURL == nil)
+
+        // Asked once, with no post to ask Reddit's oEmbed about.
+        #expect(server.requests(to: videoPage).count == 1)
+        #expect(server.requests(to: oEmbed).isEmpty)
+        #expect(server.requests(to: post).isEmpty)
+        // Kept on disk, so the next launch shows it without asking Reddit again.
+        #expect(await cache.storeCount == 1)
+        let again = try await makeService(cache: cache).preview(for: url(video), policy: policy)
+        #expect(again.embed == embed)
+        #expect(server.requests(to: videoPage).count == 1)
+    }
+
+    /// Anything else in the way, Reddit's rate limit say, may pass: the card
+    /// is kept in memory only, and the next launch asks again.
+    @Test func videoPageThatFailsOtherwiseIsAskedAgainLater() async throws {
+        try routeVideo(videoPageResponse: .status(429))
+        let cache = MemoryPreviewCache()
+        let preview = try await makeService(cache: cache).preview(for: url(video), policy: policy)
+        #expect(preview.kind == .embed)
+        #expect(preview.title == nil)
+        #expect(abs((preview.embed?.aspectRatio ?? 0) - 854.0 / 480.0) < 0.001)
+        #expect(await cache.storeCount == 0)
+    }
+
+    /// A Reddit "GIF" is still told by its playlist when Reddit won't name the post.
+    @Test func silentVideoWhosePostRedditWontNameIsAGIF() async throws {
+        try routeVideo(playlist: "reddit-hls-gif.m3u8", videoPageResponse: blockedPage)
+        let preview = try await makeService().preview(for: url(video), policy: policy)
+        #expect(preview.embed?.isGIF == true)
+        #expect(abs((preview.embed?.aspectRatio ?? 0) - 360.0 / 640.0) < 0.001)
     }
 
     @Test func ageCheckMarksTheVideoAdult() async throws {
