@@ -17,6 +17,12 @@
 //                                       glide to the first point, press, hold a
 //                                       moment, drag to the second (at a hand's
 //                                       pace unless [seconds] says), let go
+//   vinput drag-path <x> <y> <x> <y> <seconds> <hold> [<x> <y> <seconds> <hold>…]
+//                                       a drag in legs: press at the first point,
+//                                       glide to each next one over its seconds and
+//                                       hold it there, still pressed, for its hold;
+//                                       let go at the last (a window's edge dragged,
+//                                       held a while, and on)
 //   vinput find <label> [options]       print the element's "x y w h"
 //   vinput dump [depth] [app]           an app's elements, for finding labels
 //   vinput scroll <lines> [steps]       scroll where the pointer is
@@ -117,6 +123,27 @@ func drag(from start: CGPoint, to end: CGPoint, seconds: Double?) {
     post(.leftMouseDragged, at: end)
     usleep(100_000)
     post(.leftMouseUp, at: end)
+}
+
+/// `drag`, in legs: each glides to its point at its pace and holds there,
+/// still pressed, before the next; it lets go at the last.
+func dragPath(from start: CGPoint, legs: [(point: CGPoint, seconds: Double, hold: Double)]) {
+    guard let first = legs.first, let last = legs.last else { return }
+    glide(to: start)
+    usleep(120_000)
+    post(.leftMouseDown, at: start)
+    usleep(220_000)
+    let nudge = CGPoint(x: start.x + (first.point.x > start.x ? 4 : -4), y: start.y)
+    post(.leftMouseDragged, at: nudge)
+    usleep(120_000)
+    for leg in legs {
+        glide(to: leg.point, seconds: leg.seconds, dragging: true)
+        if leg.hold > 0 { usleep(useconds_t(leg.hold * 1_000_000)) }
+    }
+    usleep(380_000)
+    post(.leftMouseDragged, at: last.point)
+    usleep(100_000)
+    post(.leftMouseUp, at: last.point)
 }
 
 // MARK: The keyboard
@@ -296,6 +323,14 @@ case "right-click":
 case "drag":
     drag(from: CGPoint(x: number(2), y: number(3)), to: CGPoint(x: number(4), y: number(5)),
          seconds: arguments.count > 6 ? number(6) : nil)
+case "drag-path":
+    var legs: [(point: CGPoint, seconds: Double, hold: Double)] = []
+    var index = 4
+    while arguments.count > index + 3 {
+        legs.append((CGPoint(x: number(index), y: number(index + 1)), number(index + 2), number(index + 3)))
+        index += 4
+    }
+    dragPath(from: CGPoint(x: number(2), y: number(3)), legs: legs)
 case "find", "click-el", "double-click-el", "move-el", "wait-el":
     let query = Query(arguments.dropFirst(2))
     let waiting: Double = arguments[1] == "find" ? 0 : 10

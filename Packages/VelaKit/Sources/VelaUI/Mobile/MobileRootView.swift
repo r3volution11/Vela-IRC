@@ -173,9 +173,6 @@ private struct MobileLayouts: View {
     @Environment(UIState.self) private var uiState
     @Environment(\.chatStyle) private var style
     @Environment(\.horizontalSizeClass) private var sizeClass
-    /// The window's width, for `WindowSizes.paneRoom` (only while the window
-    /// sizes are on).
-    @State private var width: Double = 0
 
     var body: some View {
         let settings = app.settings
@@ -189,33 +186,11 @@ private struct MobileLayouts: View {
                 RegularMobileLayout(pick: pick)
             }
         }
-        .modifier(MeasuresWidthWhileSizing(isOn: sizes.isActive, width: $width))
-        // What the panes would take at another size, for a commit that
-        // changes them, or the panels.
-        .tellsPaneRoom(PaneRoomInputs(
-            window: width, style: style, isChannel: app.selectedBuffer?.kind == .channel,
-            isCompact: sizeClass == .compact,
-            compactRail: style.navigationStyle == .sidebar && settings[.sidebarCompactStyle] == .rail ? Double(NetworkRail.width(for: .overlay)) : 0
-        ), settings: settings, sizes: sizes)
         // For the menus' Toggle Sidebar and Toggle Member List, ⌥⌘1, ⌥⌘4
         // and F6, which show the compact layout's panels.
         .onChange(of: isCompact, initial: true) { _, compact in
             uiState.isCompactLayout = compact
             if !compact { uiState.compactPanel = nil }
-        }
-    }
-}
-
-/// The window's width, while the window sizes are on: nothing otherwise.
-private struct MeasuresWidthWhileSizing: ViewModifier {
-    let isOn: Bool
-    @Binding var width: Double
-
-    func body(content: Content) -> some View {
-        if isOn {
-            content.onGeometryChange(for: Double.self) { Double($0.size.width.rounded()) } action: { width = $0 }
-        } else {
-            content
         }
     }
 }

@@ -50,14 +50,17 @@ enum WindowNoticeCandidates {
     /// doesn't fit), not one they chose for the size. About the active
     /// tile when it's one of them (the card goes there), otherwise the
     /// first in reading order. Nothing while the window sizes are off, or
-    /// for anyone not in Columns (the only style Vela switches).
+    /// for anyone not in Columns (the only style Vela switches). By the
+    /// tiles' sizes once they've settled (`WindowSizes.settledTiles`), so
+    /// the card never comes or goes during a drag, nor in the pass that
+    /// restyles.
     static func sizeSwitch(app: AppModel, sizes: WindowSizes) -> SizeSwitchOffer? {
         guard sizes.isActive else { return nil }
         let own = app.settings[.chatLayout]
         guard own == .columns else { return nil }
         let chosen = BySizeChoices(settings: app.settings).messageStyle
         func offer(for tile: Tile) -> SizeSwitchOffer? {
-            guard tile.bufferID != nil, let size = sizes.tiles[tile.id], chosen.choice(at: size.size) == nil else { return nil }
+            guard tile.bufferID != nil, let size = sizes.settledTiles[tile.id], chosen.choice(at: size.size) == nil else { return nil }
             let shown = WindowSizeRules.messageStyle(own: own, at: size, chosen: chosen)
             return shown == own ? nil : SizeSwitchOffer(size: size.size.width, own: own, shown: shown, tile: tile.id)
         }
@@ -314,7 +317,7 @@ struct WindowNoticeActions {
 /// The size card goes by itself after a few moments if nobody answers it
 /// (`SizeSwitchCardTimer`), keeping what Vela picked; never while the
 /// pointer or the keyboard's focus is on it, nor while VoiceOver or Switch
-/// Control is on. Esc in it is its ×.
+/// Control is on, nor during a resize or a drag. Esc in it is its ×.
 struct WindowNoticeCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -361,6 +364,13 @@ struct WindowNoticeCard: View {
                 return
             }
             try? await Task.sleep(for: wait)
+            // Never during a resize or a drag, nor as it settles: as when
+            // it's held, a moment after.
+            let sizes = uiState.windowSizes
+            while !Task.isCancelled, !sizes.isSettled {
+                try? await Task.sleep(for: .milliseconds(100))
+                if sizes.isSettled { try? await Task.sleep(for: SizeSwitchCardTimer.afterDrag) }
+            }
             guard !Task.isCancelled, app.notices.shown == notice else { return }
             actions.timedOut(notice)
         }
@@ -402,6 +412,15 @@ enum SizeSwitchCardTimer {
     /// Once the pointer or the keyboard's focus leaves it: a moment more,
     /// rather than going the instant they do.
     static let afterHold: Duration = .seconds(3)
+    /// Its time up during a resize or a drag: once the layout settles, a
+    /// moment more, as after a hold.
+    static var afterDrag: Duration {
+        #if DEBUG
+        return afterHold * scale
+        #else
+        return afterHold
+        #endif
+    }
     #if DEBUG
     /// Tests: as if VoiceOver were on.
     static var assumesAssistive = false

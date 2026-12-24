@@ -16,8 +16,9 @@ extension LinkSelectionTests {
     /// and a moment later the card says so, docked above the message box.
     /// Keep Columns brings Columns back at once and remembers it for the
     /// size; × keeps Modern; unanswered it goes by itself, except while
-    /// VoiceOver is on. With tiles, it goes in the tile it's about when
-    /// that's the active one.
+    /// VoiceOver is on, and never during a drag. It never comes or goes
+    /// during a drag either, nor in the turn the layout changes. With
+    /// tiles, it goes in the tile it's about when that's the active one.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
@@ -174,6 +175,145 @@ extension LinkSelectionTests {
                 (frames(hosted)[Self.line]?.minX ?? 0) > middle
             }, "moved to the second tile")
             #expect(hosted.app.notices.shown == Self.offer, "the same card, not answered")
+        }
+
+        // MARK: Through a drag
+
+        /// The window's edge dragged to `width` points, `steps` frames, as a
+        /// hand's live resize that isn't let go; `watch` looks at each turn.
+        private func dragEdge(_ hosted: KeyboardHostedWindow, to width: Double, steps: Int = 30, watch: () -> Void = {}) async throws {
+            let window = hosted.window
+            let start = window.frame.width
+            for step in 1...steps {
+                let now = (start + (width - start) * Double(step) / Double(steps)).rounded()
+                window.setFrame(CGRect(origin: window.frame.origin, size: CGSize(width: now, height: window.frame.height)), display: true)
+                window.contentView?.layoutSubtreeIfNeeded()
+                let clock = ContinuousClock()
+                let end = clock.now + .milliseconds(16)
+                repeat {
+                    try await Task.sleep(for: .milliseconds(1))
+                    watch()
+                } while clock.now < end
+            }
+        }
+
+        /// What changed at each turn: the sizes' commits and the card shown,
+        /// with when each was first seen.
+        @MainActor
+        private final class Turns {
+            private(set) var commits: [(turn: Int, at: ContinuousClock.Instant)] = []
+            private(set) var cards: [(turn: Int, at: ContinuousClock.Instant, shown: WindowNotice?)] = []
+            private var turn = 0
+            private var commitID: Int
+            private var shown: WindowNotice?
+            private let hosted: KeyboardHostedWindow
+
+            init(_ hosted: KeyboardHostedWindow) {
+                self.hosted = hosted
+                commitID = hosted.uiState.windowSizes.commitID
+                shown = hosted.app.notices.shown
+            }
+
+            func look() {
+                turn += 1
+                let now = ContinuousClock.now
+                let sizes = hosted.uiState.windowSizes
+                if sizes.commitID != commitID {
+                    commitID = sizes.commitID
+                    commits.append((turn, now))
+                }
+                if hosted.app.notices.shown != shown {
+                    shown = hosted.app.notices.shown
+                    cards.append((turn, now, shown))
+                }
+            }
+
+            /// Each card's coming or going: never in a turn that committed
+            /// a size, and at least a frame after the last commit.
+            func cardsKeptApart() -> [String] {
+                cards.compactMap { card in
+                    guard let last = commits.last(where: { $0.turn <= card.turn }) else { return nil }
+                    let gap = card.at - last.at
+                    if last.turn == card.turn { return "the card \(card.shown == nil ? "went" : "came") in a commit's turn" }
+                    if gap < .milliseconds(15) { return "the card \(card.shown == nil ? "went" : "came") \(gap) after a commit" }
+                    return nil
+                }
+            }
+        }
+
+        /// Shown, then the window dragged wider without letting go: the
+        /// messages go back to Columns mid-drag, and the card stays, as
+        /// long as the drag goes on. Let go, it goes, a frame or more after
+        /// the layout's last commit, never in the same turn.
+        @Test func theCardStaysThroughADragAndGoesOnceItSettles() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            let turns = Turns(hosted)
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: 1180, watch: turns.look)
+            #expect(shownLayout(hosted) == .columns, "Columns again, mid-drag")
+            for _ in 0..<60 {
+                try await Task.sleep(for: .milliseconds(20))
+                turns.look()
+            }
+            #expect(hosted.app.notices.shown == Self.offer, "still there while the edge is held")
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(1)) {
+                turns.look()
+                return hosted.app.notices.shown == nil
+            }, "gone once it's let go")
+            #expect(turns.cards.count == 1)
+            #expect(turns.cardsKeptApart().isEmpty, "\(turns.cardsKeptApart())")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !showsCard(hosted) })
+            #expect(!hosted.app.notices.isAnswered(Self.offer), "gone, not answered")
+        }
+
+        /// Dragged narrower, from Columns to Modern mid-drag, and held there
+        /// longer than the card waits: no card until it's let go, and then
+        /// after its moment, never in a commit's turn.
+        @Test func noCardComesDuringADrag() async throws {
+            let hosted = try await host(size: CGSize(width: 1180, height: 700))
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { shownLayout(hosted) == .columns })
+            let turns = Turns(hosted)
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: Self.narrow.width, watch: turns.look)
+            #expect(shownLayout(hosted) == .grouped, "Modern, mid-drag")
+            let held = ContinuousClock.now
+            while ContinuousClock.now < held + .seconds(WindowNotices.sizeSwitchSettle * 2.5) {
+                try await Task.sleep(for: .milliseconds(20))
+                turns.look()
+            }
+            #expect(hosted.app.notices.shown == nil, "no card while the edge is held")
+            let letGo = ContinuousClock.now
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(1)) {
+                turns.look()
+                return hosted.app.notices.shown == Self.offer
+            }, "the card, once it's let go")
+            #expect(ContinuousClock.now - letGo >= .seconds(WindowNotices.sizeSwitchSettle), "after its moment")
+            #expect(turns.cardsKeptApart().isEmpty, "\(turns.cardsKeptApart())")
+        }
+
+        /// Its time up while the window's edge is held: it waits for the
+        /// drag to end, and a moment more, as after a hold.
+        @Test func theCardsTimeWaitsForADrag() async throws {
+            SizeSwitchCardTimer.scale = 0.05
+            defer { SizeSwitchCardTimer.scale = 1 }
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: Self.narrow.width + 12, steps: 4)
+            // Three times its time, held.
+            try await Task.sleep(for: SizeSwitchCardTimer.duration * 0.15)
+            #expect(hosted.app.notices.shown == Self.offer, "still there while the edge is held")
+            let letGo = ContinuousClock.now
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { hosted.app.notices.shown == nil }, "gone by itself, after")
+            #expect(ContinuousClock.now - letGo >= SizeSwitchCardTimer.afterDrag, "a moment after the drag")
+            #expect(hosted.app.launchRecord.event("windowSize.messageStyle.narrow.columns.timedOut") != nil)
         }
 
         /// Each card's safe choice, which VoiceOver's escape and Esc pick:

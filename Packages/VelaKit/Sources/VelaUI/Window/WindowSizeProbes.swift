@@ -27,7 +27,8 @@ extension View {
     }
 
     /// While `isOn` (a divider dragged), `change` is live for the window's
-    /// sizes: nothing commits until it ends.
+    /// sizes: each part commits as its own room crosses its line, and a
+    /// tile restyles once until it ends.
     func windowSizeLive(_ change: WindowSizes.LiveChange, isOn: Bool) -> some View {
         modifier(WindowSizeLiveChange(change: change, isOn: isOn))
     }
@@ -148,24 +149,32 @@ struct LiveResizeProbe: NSViewRepresentable {
     }
 }
 #else
-/// An iPhone or iPad turning, or its window resized by Stage Manager or a
-/// split: UIKit says so before it lays the new size out, and the sizes are
-/// live until the turn ends, as a Mac window's are through a live resize.
-/// The turn lays the conversation out at its new size in the style it
-/// had, as with the window sizes off, and the new sizes commit once it's
-/// over. Where no transition is reported, the window's sizes commit once
-/// it rests.
+/// An iPhone or iPad turning, or its window changing size, and an iPad's
+/// window resized by hand in Stage Manager: live for its `WindowSizes`.
 ///
-/// Not committed before the turn, though that would lay the new style out
-/// once rather than twice: UIKit animates the turn's layout, the list's
-/// scroll offset with it, from where it was on screen. Rows in another
-/// message style are new views, laid out where they end up with nothing
-/// to animate from, so as the offset slid to the newest line the list
-/// showed whatever was there on the way: older messages, or nothing past
-/// the end (an iPhone turned sideways into Columns, for about 0.4 s). And
-/// the sizes before a turn are a guess: a Plus or Pro Max's counted the
-/// room its sideways safe area takes as the conversation's, so Columns
-/// showed as the turn began, then Modern again once it ended.
+/// **A turn,** or any change of size UIKit lays out in a transition
+/// (`viewWillTransition`): live until the transition ends, as the Mac's
+/// full screen is, and its sizes commit once it's over. The turn lays the
+/// conversation out at its new size in the style it had, as with the
+/// window sizes off. Not committed before or during the turn, though that
+/// would lay the new style out once rather than twice: UIKit animates the
+/// turn's layout, the list's scroll offset with it, from where it was on
+/// screen. Rows in another message style are new views, laid out where
+/// they end up with nothing to animate from, so as the offset slid to the
+/// newest line the list showed whatever was there on the way: older
+/// messages, or nothing past the end (an iPhone turned sideways into
+/// Columns, for about 0.4 s). And the sizes before a turn are a guess: a
+/// Plus or Pro Max's counted the room its sideways safe area takes as the
+/// conversation's, so Columns showed as the turn began, then Modern again
+/// once it ended.
+///
+/// **A window's edge dragged** in Stage Manager
+/// (`UIWindowScene.Geometry.isInteractivelyResizing`): a drag, as a Mac
+/// window's edge is, so each part commits as its own room crosses its line
+/// (on the next turn, never inside an animation UIKit lays the new size
+/// out in), except while a transition of the drag's goes on. Where no
+/// transition is reported and nothing is dragged, the window's sizes commit
+/// once it rests.
 struct SizeTransitionProbe: UIViewControllerRepresentable {
     let sizes: WindowSizes
 
@@ -176,11 +185,13 @@ struct SizeTransitionProbe: UIViewControllerRepresentable {
     func updateUIViewController(_ controller: ProbeController, context: Context) {}
 
     static func dismantleUIViewController(_ controller: ProbeController, coordinator: ()) {
-        controller.sizes.endLive(.sizeTransition)
+        controller.stop()
     }
 
     final class ProbeController: UIViewController {
         let sizes: WindowSizes
+        private var resizing: NSKeyValueObservation?
+        private var isResizing = false
 
         init(sizes: WindowSizes) {
             self.sizes = sizes
@@ -195,6 +206,34 @@ struct SizeTransitionProbe: UIViewControllerRepresentable {
             view.isUserInteractionEnabled = false
             view.isAccessibilityElement = false
             self.view = view
+        }
+
+        override func viewIsAppearing(_ animated: Bool) {
+            super.viewIsAppearing(animated)
+            guard resizing == nil, let scene = view.window?.windowScene else { return }
+            resizing = scene.observe(\.effectiveGeometry, options: [.initial, .new]) { [weak self] _, _ in
+                // UIKit's, on the main thread; never later than it says.
+                guard Thread.isMainThread else {
+                    DispatchQueue.main.async { self?.geometryChanged() }
+                    return
+                }
+                MainActor.assumeIsolated { self?.geometryChanged() }
+            }
+        }
+
+        private func geometryChanged() {
+            let hand = view.window?.windowScene?.effectiveGeometry.isInteractivelyResizing ?? false
+            guard hand != isResizing else { return }
+            isResizing = hand
+            if hand { sizes.beginLive(.windowResize) } else { sizes.endLive(.windowResize) }
+        }
+
+        func stop() {
+            resizing?.invalidate()
+            resizing = nil
+            sizes.endLive(.sizeTransition)
+            if isResizing { sizes.endLive(.windowResize) }
+            isResizing = false
         }
 
         override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {

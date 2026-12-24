@@ -122,11 +122,6 @@ struct MainWindowView: View {
             .onChange(of: stepsBack, initial: true) { _, steps in
                 PaneRoom.shared.sidebarSteppedBack = steps
             }
-            // What the panes would take at another size, for a commit that
-            // changes them (`WindowSizes.paneRoom`).
-            .tellsPaneRoom(PaneRoomInputs(
-                window: Double(proxy.size.width), style: style, isChannel: selectedBuffer?.kind == .channel
-            ), settings: settings, sizes: uiState.windowSizes)
         }
         // Tabs in the title bar give way to another layout where they
         // don't fit (`TitleBarFallback`): the window's width, for that.

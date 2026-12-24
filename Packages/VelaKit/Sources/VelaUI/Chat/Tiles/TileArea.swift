@@ -131,12 +131,8 @@ struct TileArea: View {
             .modifier(TileSizeMeasuring(
                 sizes: uiState.windowSizes,
                 measure: tileMeasure(layout, size: size, fitted: fitted),
-                area: fitSize
-            ) { [layout, solo = soloTile, spacing, followsShape] area in
-                Self.restingSizes(
-                    layout, solo: solo, size: area, minimum: minimum, spacing: spacing, foldsAlways: foldsAlways, followsShape: followsShape
-                )
-            })
+                style: style
+            ))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(gap)
             .background { if gap > 0 { theme[ThemeKey.tileGap] } }
@@ -182,20 +178,6 @@ struct TileArea: View {
                 : TileFit.fitted(root, in: fitSize, minimum: minimum, spacing: spacing, isCompact: foldsAlways)
         }
         return (saved, fitted)
-    }
-
-    /// Where each tile rests in an area `size` big: every tile, or folded,
-    /// the active one (`solo` without tiles) filling it. For the window's
-    /// sizes, where a commit that changes the panes leaves the tiles.
-    static func restingSizes(
-        _ layout: TileLayout?, solo: Tile, size: CGSize, minimum: CGSize, spacing: CGFloat, foldsAlways: Bool, followsShape: Bool
-    ) -> [TileID: CGSize] {
-        let fitted = arranged(
-            layout, size: size, fitSize: size, minimum: minimum, spacing: spacing, foldsAlways: foldsAlways, followsShape: followsShape
-        ).fitted
-        let isTree = layout != nil && fitted != nil
-        let root: TileNode = fitted ?? .tile(layout?.activeTile ?? solo)
-        return TileGeometry(root, in: CGRect(origin: .zero, size: size), spacing: isTree ? spacing : 0).tiles.mapValues(\.size)
     }
 
     /// The window's one tile, with no others.
@@ -469,17 +451,21 @@ private struct TileMeasure: Equatable {
 private struct TileSizeMeasuring: ViewModifier {
     let sizes: WindowSizes
     let measure: TileMeasure?
-    /// The tiles' area, resting.
-    let area: CGSize
-    /// Where each tile rests in an area of another size.
-    let layout: @MainActor (CGSize) -> [TileID: CGSize]
+    /// The tiles' chat style, for which sizes look different
+    /// (`WindowSizes.restyles`): a tile restyles once a drag.
+    let style: ChatStyle
 
     func body(content: Content) -> some View {
         if let measure {
-            content.onChange(of: measure, initial: true) { _, measure in
-                sizes.tileArea(area, layout: layout)
-                sizes.measure(tiles: measure.sizes, em: measure.em, columnsInset: measure.columnsInset)
-            }
+            content
+                .onChange(of: style, initial: true) { _, style in
+                    sizes.restyles = { from, to in
+                        style.applyingWindowSize(from).shape != style.applyingWindowSize(to).shape
+                    }
+                }
+                .onChange(of: measure, initial: true) { _, measure in
+                    sizes.measure(tiles: measure.sizes, em: measure.em, columnsInset: measure.columnsInset)
+                }
         } else {
             content
         }

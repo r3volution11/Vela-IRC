@@ -81,6 +81,9 @@ final class MessageListController {
     /// How far the row was from where it was going when the last landing
     /// that measured it last looked, in points: for tests.
     @ObservationIgnored var landingMiss: CGFloat?
+    /// The row the last restyle by the window's size held at the top
+    /// (`MessageListView.sizeRestyled`): for tests.
+    @ObservationIgnored var restyleKeptRow: DisplayItemID?
 
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
         guard row == landingRow else { return }

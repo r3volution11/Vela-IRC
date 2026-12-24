@@ -11,11 +11,12 @@ import VelaStore
 import VelaTestKit
 @testable import VelaUI
 
-/// A window's sizes as they're measured and committed (`WindowSizes`):
-/// nothing observed changes while a resize is live, and one commit at its
-/// end; a change otherwise commits once it settles; the first measure, a
-/// new text size and a tile coming or going commit at once; a turn
-/// commits once it ends; and while off, nothing at all.
+/// A window's sizes as they're measured and committed (`WindowSizes`): in
+/// a drag, each part commits as its own room crosses its line, and a tile
+/// restyles once a drag; a turn commits once it ends; a change otherwise
+/// commits once it settles; the first measure, a new text size and a tile
+/// coming or going commit at once; the panes, the tiles and the card's
+/// sizes go a frame apart, in that order; and while off, nothing at all.
 @MainActor
 @Suite("Window sizes")
 struct WindowSizesTests {
@@ -58,6 +59,7 @@ struct WindowSizesTests {
         withObservationTracking {
             _ = sizes.window
             _ = sizes.tiles
+            _ = sizes.settledTiles
             _ = sizes.commitID
         } onChange: {
             changed.isOn = true
@@ -82,49 +84,214 @@ struct WindowSizesTests {
         #expect(sizes.commitID == 2)
     }
 
-    /// A live resize from 1180 to 640 points in 30 steps: nothing a view
-    /// reads changes on the way, and its end commits once.
-    @Test func nothingChangesWhileLiveAndTheEndCommitsOnce() {
+    /// Ends the frame between two parts, and waits for the next to go.
+    private func nextFrame(_ clock: ManualClock) async {
+        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(2)) { clock.sleepers > 0 }, "something waits")
+        let started = clock.started
+        clock.advance()
+        _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(2)) { clock.sleepers == 0 || clock.started > started }
+    }
+
+    /// Columns, as a tile at each size shows it: Modern where it doesn't
+    /// fit (`WindowSizeRules.messageStyle`).
+    private func columnsRestyles(_ from: TileSize, _ to: TileSize) -> Bool {
+        let none = BySizeChoices().messageStyle
+        return WindowSizeRules.messageStyle(own: .columns, at: from, chosen: none) != WindowSizeRules.messageStyle(own: .columns, at: to, chosen: none)
+    }
+
+    /// A drag from 1180 to 640 points: the tile commits as its own room
+    /// crosses its line, before the window's does; the window's crossing
+    /// waits the frame after; the card's sizes wait for the drag to end,
+    /// and a frame more.
+    @Test func aDragCommitsEachPartAsItsOwnRoomCrosses() async {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
         sizes.measure(window: CGSize(width: 1180, height: 740), em: 13)
         sizes.measure(tiles: [tile: CGSize(width: 808, height: 700)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        #expect(sizes.settledTiles == sizes.tiles)
         let before = sizes.commitID
 
         sizes.beginLive(.windowResize)
-        let changed = changesObserved(of: sizes) {
-            for step in 0...30 {
-                let width = 1180 - Double(step) * (1180 - 640) / 30
-                sizes.measure(window: CGSize(width: width, height: 740), em: 13)
-                sizes.measure(tiles: [tile: CGSize(width: width - 372, height: 700)], em: 13, columnsInset: 219)
-            }
+        // 1000: the tile 628 points, Medium with room for Columns' text:
+        // nothing crosses.
+        let quiet = changesObserved(of: sizes) {
+            sizes.measure(window: CGSize(width: 1000, height: 740), em: 13)
+            sizes.measure(tiles: [tile: CGSize(width: 628, height: 700)], em: 13, columnsInset: 219)
         }
-        #expect(!changed, "a view would have been restyled during the resize")
-        #expect(sizes.commitID == before)
-        #expect(sizes.pendingWindow == WindowSize(width: .medium))
-        #expect(sizes.pendingTiles[tile]?.size.width == .narrow)
-        #expect(clock.sleepers == 0, "nothing waits to commit while it's live")
-
-        let ended = changesObserved(of: sizes) { sizes.endLive(.windowResize) }
-        #expect(ended)
+        #expect(!quiet)
+        // 872: the tile 500 points, Narrow: it commits now, the window
+        // (67 em, Medium) a frame later.
+        let crossed = changesObserved(of: sizes) {
+            sizes.measure(tiles: [tile: CGSize(width: 500, height: 700)], em: 13, columnsInset: 219)
+        }
+        #expect(crossed)
         #expect(sizes.commitID == before + 1)
-        #expect(sizes.window == WindowSize(width: .medium))
         #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .narrow), columnsFit: false))
+        sizes.measure(window: CGSize(width: 872, height: 740), em: 13)
+        #expect(sizes.window == WindowSize(width: .wide), "not in the tile's pass")
+        await nextFrame(clock)
+        #expect(sizes.window == WindowSize(width: .medium))
+        #expect(sizes.commitID == before + 2)
+        await nextFrame(clock)
+        #expect(sizes.settledTiles[tile]?.size.width == .medium, "the card's sizes wait for the drag")
+        #expect(clock.sleepers == 0, "nothing waits while it's live")
+
+        sizes.endLive(.windowResize)
+        #expect(sizes.settledTiles[tile]?.size.width == .medium, "not in the let-go's pass")
+        await nextFrame(clock)
+        #expect(sizes.settledTiles == sizes.tiles)
+        #expect(sizes.commitID == before + 2, "nothing more to commit at the end")
+        #expect(sizes.isSettled)
     }
 
-    /// Two things live at once (the window resized while a divider is
-    /// dragged): the commit waits for both.
-    @Test func theCommitWaitsForEverythingLive() {
+    /// The member list's case, 1180 to 740 points and back as one drag: the
+    /// sidebar 201 points wide (57 at its rail, in a Medium window) and the
+    /// member list 172, so the conversation is the window less 373 (229 at
+    /// the rail). Going narrower, Columns gives way to Modern at 916, and
+    /// the rail at 883 would bring it back: that waits, so the drag shows
+    /// Modern from 916 on. Coming back it would be Columns at 793, then
+    /// Modern beside the sidebar at 910, then Columns from 917: all of that
+    /// waits for the end too, which restyles once. Never Columns, Modern,
+    /// Columns in a drag.
+    @Test func theMemberListDragRestylesOnceAndSettlesAtTheEnd() async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.restyles = columnsRestyles
+        func panes() -> Double { (sizes.window?.width == .wide ? 201 : 57) + 172 }
+        func at(_ width: Double) async {
+            sizes.measure(window: CGSize(width: width, height: 760), em: 13)
+            while sizes.isWaitingAFrame { await nextFrame(clock) }
+            sizes.measure(tiles: [tile: CGSize(width: width - panes(), height: 760)], em: 13, columnsInset: 219)
+            while sizes.isWaitingAFrame { await nextFrame(clock) }
+        }
+        let none = BySizeChoices().messageStyle
+        func shown() -> ChatLayout? { sizes.tiles[tile].map { WindowSizeRules.messageStyle(own: .columns, at: $0, chosen: none) } }
+        await at(1180)
+        #expect(shown() == .columns)
+
+        sizes.beginLive(.windowResize)
+        var styles: [ChatLayout?] = [shown()]
+        var widths: [Double] = []
+        for width in Array(stride(from: 1180.0, through: 740, by: -1)) + Array(stride(from: 741.0, through: 1180, by: 1)) {
+            await at(width)
+            if shown() != styles.last {
+                styles.append(shown())
+                widths.append(width)
+            }
+        }
+        #expect(styles == [.columns, .grouped], "one restyle in the drag, at \(widths)")
+        #expect(widths == [916])
+        #expect(sizes.window == WindowSize(width: .wide))
+        sizes.endLive(.windowResize)
+        #expect(shown() == .columns, "the end settles it to what fits")
+        #expect(sizes.tiles == sizes.pendingTiles)
+    }
+
+    /// The same drag in two, each let go at its end: each restyles once,
+    /// narrower and wider.
+    @Test(arguments: [(1180.0, 740.0, [ChatLayout.columns, .grouped], [916.0]), (740.0, 1180.0, [.grouped, .columns], [793.0])])
+    func eachWayRestylesOnce(from: Double, to: Double, expected: [ChatLayout], at expectedWidths: [Double]) async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.restyles = columnsRestyles
+        func panes() -> Double { (sizes.window?.width == .wide ? 201 : 57) + 172 }
+        func at(_ width: Double) async {
+            sizes.measure(window: CGSize(width: width, height: 760), em: 13)
+            while sizes.isWaitingAFrame { await nextFrame(clock) }
+            sizes.measure(tiles: [tile: CGSize(width: width - panes(), height: 760)], em: 13, columnsInset: 219)
+            while sizes.isWaitingAFrame { await nextFrame(clock) }
+        }
+        let none = BySizeChoices().messageStyle
+        func shown() -> ChatLayout? { sizes.tiles[tile].map { WindowSizeRules.messageStyle(own: .columns, at: $0, chosen: none) } }
+        await at(from)
+        // The tile as it rests beside the panes it has.
+        await at(from)
+        sizes.beginLive(.windowResize)
+        var styles: [ChatLayout?] = [shown()]
+        var widths: [Double] = []
+        for width in stride(from: from, through: to, by: from < to ? 1 : -1) {
+            await at(width)
+            if shown() != styles.last {
+                styles.append(shown())
+                widths.append(width)
+            }
+        }
+        sizes.endLive(.windowResize)
+        while sizes.isWaitingAFrame { await nextFrame(clock) }
+        #expect(styles == expected)
+        #expect(widths == expectedWidths)
+        #expect(shown() == expected.last, "nothing more at the end")
+    }
+
+    /// Let go at 913 points, the sidebar back and too little room beside it
+    /// for Columns' text, once the drag from 740 restyled to Columns at
+    /// 800: Modern waited for the end, which settles the tile once, and the
+    /// card's sizes a frame after that.
+    @Test func theLetGoSettlesTheTileThenTheCard() async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.restyles = columnsRestyles
+        sizes.measure(window: CGSize(width: 740, height: 760), em: 13)
+        sizes.measure(tiles: [tile: CGSize(width: 511, height: 760)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        sizes.beginLive(.windowResize)
+        sizes.measure(tiles: [tile: CGSize(width: 571, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true), "Columns, at 800")
+        await nextFrame(clock)
+        sizes.measure(window: CGSize(width: 913, height: 760), em: 13)
+        #expect(sizes.window == WindowSize(width: .wide))
+        await nextFrame(clock)
+        sizes.measure(tiles: [tile: CGSize(width: 540, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile]?.columnsFit == true, "Modern again waits for the end")
+        #expect(sizes.pendingTiles[tile]?.columnsFit == false)
+        let commits = sizes.commitID
+
+        sizes.endLive(.windowResize)
+        #expect(sizes.commitID == commits + 1)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: false))
+        #expect(sizes.settledTiles[tile]?.size.width == .narrow, "the card's sizes not in the restyle's pass")
+        await nextFrame(clock)
+        #expect(sizes.settledTiles == sizes.tiles)
+        #expect(sizes.isSettled)
+    }
+
+    /// With VoiceOver on, a drag's restyles wait for its end (the rows
+    /// made anew would move its cursor), its other changes of size don't.
+    @Test func withVoiceOverADragsRestylesWaitForTheEnd() async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.restyles = columnsRestyles
+        sizes.restylesWaitForTheEnd = { true }
+        sizes.measure(window: CGSize(width: 1180, height: 760), em: 13)
+        sizes.measure(tiles: [tile: CGSize(width: 1000, height: 760)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        sizes.beginLive(.windowResize)
+        // Wide to Medium, still Columns: that commits.
+        sizes.measure(tiles: [tile: CGSize(width: 800, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true))
+        await nextFrame(clock)
+        // Modern: that waits.
+        sizes.measure(tiles: [tile: CGSize(width: 500, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true))
+        sizes.endLive(.windowResize)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .narrow), columnsFit: false), "at the end")
+    }
+
+    /// A turn into full screen while the window's edge is dragged: nothing
+    /// commits until the turn's over; then the drag's crossings commit.
+    @Test func aTurnHoldsWhatADragCommits() async {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
         sizes.measure(window: CGSize(width: 1180, height: 740), em: 13)
+        await nextFrame(clock)
         sizes.beginLive(.windowResize)
-        sizes.beginLive(.paneDivider)
+        sizes.beginLive(.fullScreen)
         sizes.measure(window: CGSize(width: 700, height: 740), em: 13)
-        sizes.endLive(.windowResize)
         #expect(sizes.window == WindowSize(width: .wide))
-        sizes.endLive(.paneDivider)
+        sizes.endLive(.fullScreen)
         #expect(sizes.window == WindowSize(width: .medium))
+        sizes.endLive(.windowResize)
         // Ending what wasn't live does nothing.
         let commits = sizes.commitID
         sizes.endLive(.tileDivider)
@@ -138,6 +305,8 @@ struct WindowSizesTests {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
         sizes.measure(tiles: [tile: CGSize(width: 808, height: 700)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        #expect(clock.started == 1)
         let before = sizes.commitID
 
         sizes.measure(tiles: [tile: CGSize(width: 500, height: 700)], em: 13, columnsInset: 219)
@@ -145,14 +314,17 @@ struct WindowSizesTests {
         #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.sleepers == 1 })
         sizes.measure(tiles: [tile: CGSize(width: 1000, height: 700)], em: 13, columnsInset: 219)
         // The first wait called off, the second begun.
-        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.started == 2 && clock.sleepers == 1 })
+        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.started == 3 && clock.sleepers == 1 })
         #expect(sizes.commitID == before)
 
         clock.advance()
         #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { sizes.commitID == before + 1 })
         #expect(sizes.tiles[tile]?.size.width == .wide)
-        // Only one commit, for the last.
-        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.sleepers == 0 })
+        // Only one commit, for the last; the card's sizes a frame later.
+        #expect(sizes.settledTiles[tile]?.size.width == .medium)
+        await nextFrame(clock)
+        #expect(sizes.settledTiles[tile]?.size.width == .wide)
+        #expect(clock.sleepers == 0)
         #expect(sizes.commitID == before + 1)
     }
 
@@ -162,10 +334,11 @@ struct WindowSizesTests {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
         sizes.measure(window: CGSize(width: 1180, height: 740), em: 13)
+        await nextFrame(clock)
         let before = sizes.commitID
         sizes.measure(window: CGSize(width: 700, height: 740), em: 13)
         sizes.measure(window: CGSize(width: 1180, height: 740), em: 13)
-        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.started == 2 && clock.sleepers == 1 })
+        #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.started == 3 && clock.sleepers == 1 })
         clock.advance()
         #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) { clock.sleepers == 0 })
         #expect(sizes.commitID == before)
@@ -254,25 +427,28 @@ struct WindowSizesTests {
     /// An iPad's tiles turned upright from sideways: nothing a view reads
     /// changes as the turn lays them out at their new sizes (UIKit animates
     /// that layout, and rows restyled in it showed other messages than the
-    /// newest as the list slid to them), and the turn's end commits once,
-    /// at the sizes they came to rest at.
+    /// newest as the list slid to them), and the turn's end commits the
+    /// window's size, then the tiles' a frame later, at the sizes they came
+    /// to rest at.
     @Test(arguments: [2, 4])
-    func aTurnCommitsOnceItEnds(count: Int) {
+    func aTurnCommitsOnceItEnds(count: Int) async {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
         let tiles = (0..<count).map { _ in Tile(bufferID: nil) }
         let layout = layout(tiles, count == 4 ? .grid : .sideBySide)
         let minimum = TileFit.minimum(textScale: 16.0 / 13, isPhone: false)
+        // Where each tile rests in an area of a size.
         let rest: @MainActor (CGSize) -> [TileID: CGSize] = { area in
-            TileArea.restingSizes(
-                layout, solo: tiles[0], size: area, minimum: minimum, spacing: 1, foldsAlways: false, followsShape: false
-            )
+            let fitted = TileArea.arranged(
+                layout, size: area, fitSize: area, minimum: minimum, spacing: 1, foldsAlways: false, followsShape: false
+            ).fitted
+            return TileGeometry(fitted ?? layout.root, in: CGRect(origin: .zero, size: area), spacing: 1).tiles.mapValues(\.size)
         }
         // Sideways: 1180 × 776, the tiles' area the whole width.
         let sideways = CGSize(width: 1180, height: 700)
         sizes.measure(window: CGSize(width: 1180, height: 776), em: 16)
-        sizes.tileArea(sideways, layout: rest)
         sizes.measure(tiles: rest(sideways), em: 16, columnsInset: 219)
+        await nextFrame(clock)
         let before = sizes.commitID
 
         sizes.beginLive(.sizeTransition)
@@ -281,7 +457,6 @@ struct WindowSizesTests {
         #expect(upright.count == count)
         let changed = changesObserved(of: sizes) {
             sizes.measure(window: CGSize(width: 820, height: 1136), em: 16)
-            sizes.tileArea(uprightArea, layout: rest)
             sizes.measure(tiles: upright, em: 16, columnsInset: 219)
         }
         #expect(!changed, "a tile would have been restyled during the turn")
@@ -289,8 +464,14 @@ struct WindowSizesTests {
         #expect(clock.sleepers == 0, "nothing waits to commit while it turns")
 
         sizes.endLive(.sizeTransition)
-        #expect(sizes.commitID == before + 1, "one commit, once it's over")
+        #expect(sizes.commitID == before + 1, "the window's size, once it's over")
         #expect(sizes.window == WindowSize(width: .medium))
+        // The tiles a frame later, if they changed (two upright are Narrow
+        // as they were sideways).
+        let tilesChanged = sizes.tiles != sizes.pendingTiles
+        #expect(tilesChanged == (count == 4))
+        await nextFrame(clock)
+        #expect(sizes.commitID == before + (tilesChanged ? 2 : 1))
         for tile in tiles {
             let width = upright[tile.id].map { WindowSizeRules.width(Double($0.width), em: 16, was: nil) }
             #expect(width != nil)
@@ -302,64 +483,61 @@ struct WindowSizesTests {
         }
     }
 
-    // MARK: The panes follow the window
+    // MARK: The panes, then the tiles
 
-    /// A Mac window resized from Wide to Medium: its sidebar steps back to
-    /// its rail beside the member list, so the commit that makes it Medium
-    /// gives the conversation the rail's room, not the sidebar's it was
-    /// measured with, and one commit lays out the panes and the style.
-    @Test func aCommitThatChangesThePanesMeasuresTheTilesWhereTheyWillRest() {
+    /// A Mac window zoomed from Wide to Medium (no live resize): its
+    /// sidebar steps back to its rail beside the member list. The window's
+    /// size commits first, so the rail is laid out; the tiles a frame
+    /// later, measured where the rail left them: the conversation never
+    /// shows Modern beside the whole sidebar.
+    @Test func thePanesCommitAFrameBeforeTheTiles() async {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
-        // The sidebar 201 points wide, 57 at its rail, the list 172, at 13
-        // points to the em.
-        sizes.paneRoom { size in
-            (size?.width == .wide || size == nil ? 201 : 57) + 172
-        }
-        let solo: @MainActor (CGSize) -> [TileID: CGSize] = { [tile] area in [tile: area] }
         sizes.measure(window: CGSize(width: 1180, height: 760), em: 13)
-        sizes.tileArea(CGSize(width: 807, height: 760), layout: solo)
-        sizes.measure(tiles: solo(CGSize(width: 807, height: 760)), em: 13, columnsInset: 190)
-        #expect(sizes.window == WindowSize(width: .wide))
+        sizes.measure(tiles: [tile: CGSize(width: 807, height: 760)], em: 13, columnsInset: 190)
+        await nextFrame(clock)
         #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true))
 
-        // Resized live to 800: beside the whole sidebar, the conversation
-        // would be 427 points, Narrow; at the rail it's 571, Medium, and
-        // Columns' text has 381 (29 em).
+        // 800: beside the whole sidebar the conversation is 427 points,
+        // Narrow; at the rail it's 571, Medium, and Columns' text has 381
+        // (29 em).
         let before = sizes.commitID
-        sizes.beginLive(.windowResize)
         sizes.measure(window: CGSize(width: 800, height: 760), em: 13)
-        sizes.tileArea(CGSize(width: 427, height: 760), layout: solo)
-        sizes.measure(tiles: solo(CGSize(width: 427, height: 760)), em: 13, columnsInset: 190)
-        #expect(sizes.pendingTiles[tile]?.size.width == .narrow, "as measured")
-        sizes.endLive(.windowResize)
-        #expect(sizes.commitID == before + 1, "one commit")
+        sizes.measure(tiles: [tile: CGSize(width: 427, height: 760)], em: 13, columnsInset: 190)
+        #expect(sizes.commitID == before)
+        await nextFrame(clock)
+        #expect(sizes.commitID == before + 1, "the window's size alone")
         #expect(sizes.window == WindowSize(width: .medium))
+        #expect(sizes.tiles[tile]?.size.width == .medium)
+        // Laid out at the rail.
+        sizes.measure(tiles: [tile: CGSize(width: 571, height: 760)], em: 13, columnsInset: 190)
+        #expect(sizes.commitID == before + 1, "not in the panes' pass")
+        await nextFrame(clock)
         #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true), "where the rail leaves it")
-
-        // Laid out at the rail, the measure agrees: nothing more commits.
-        sizes.tileArea(CGSize(width: 571, height: 760), layout: solo)
-        sizes.measure(tiles: solo(CGSize(width: 571, height: 760)), em: 13, columnsInset: 190)
-        #expect(clock.sleepers == 0)
-        #expect(sizes.commitID == before + 1)
+        #expect(sizes.commitID == before + 1, "nothing to commit: it never left Columns")
+        #expect(sizes.isSettled)
     }
 
-    /// Without a change of size, the panes' room isn't asked.
-    @Test func aCommitAtTheSameSizeLeavesTheTilesAsMeasured() {
+    /// The same as a live resize: the window crosses and commits, and the
+    /// tiles measured in that pass beside the whole sidebar wait the frame,
+    /// by which the rail's measure has come.
+    @Test func aDragsPanesCommitAFrameBeforeItsTiles() async {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
-        var asked = 0
-        sizes.paneRoom { _ in
-            asked += 1
-            return 0
-        }
-        let solo: @MainActor (CGSize) -> [TileID: CGSize] = { [tile] area in [tile: area] }
         sizes.measure(window: CGSize(width: 1180, height: 760), em: 13)
-        sizes.tileArea(CGSize(width: 807, height: 760), layout: solo)
-        asked = 0
-        sizes.measure(tiles: solo(CGSize(width: 807, height: 760)), em: 13, columnsInset: 190)
-        #expect(sizes.tiles[tile]?.size.width == .medium)
-        #expect(asked == 0)
+        sizes.measure(tiles: [tile: CGSize(width: 807, height: 760)], em: 13, columnsInset: 190)
+        await nextFrame(clock)
+        sizes.beginLive(.windowResize)
+        let before = sizes.commitID
+        sizes.measure(window: CGSize(width: 800, height: 760), em: 13)
+        #expect(sizes.commitID == before + 1)
+        sizes.measure(tiles: [tile: CGSize(width: 427, height: 760)], em: 13, columnsInset: 190)
+        #expect(sizes.tiles[tile]?.size.width == .medium, "not in the panes' pass")
+        sizes.measure(tiles: [tile: CGSize(width: 571, height: 760)], em: 13, columnsInset: 190)
+        await nextFrame(clock)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true))
+        #expect(sizes.commitID == before + 1)
+        sizes.endLive(.windowResize)
     }
 
     // MARK: Demo arguments

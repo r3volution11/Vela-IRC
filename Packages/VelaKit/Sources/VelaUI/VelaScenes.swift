@@ -254,6 +254,17 @@ final class AppInstances {
             // standing in for iCloud Drive (the welcome screen's offer,
             // Settings → iCloud Sync).
             if arguments.contains("--icloud") { app.enableDemoCloudSync() }
+            #if DEBUG
+            // --demo-history 1000 (Vela Dev only): #vela with that many
+            // older lines, for clips and measures of what a restyle costs
+            // in a channel with history (the window sizes').
+            if let index = arguments.firstIndex(of: "--demo-history"), arguments.indices.contains(index + 1),
+               let count = Int(arguments[index + 1]), count > 0,
+               let session = app.sessions.first(where: { $0.displayName == "Libera.Chat" }),
+               let vela = session.buffer(named: "#vela") {
+                ScrollBenchmarkContent.addHistory(count, to: vela, selfNick: session.nick)
+            }
+            #endif
         }
         if ScrollBenchmark.isActive { ScrollBenchmark.prepare(app) }
         // Demo runs (screenshots, UI work) get their own temporary Themes

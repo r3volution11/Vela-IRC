@@ -544,6 +544,7 @@ struct MessageListView: View {
         #else
         let row = controller.topVisibleID
         #endif
+        controller.restyleKeptRow = row
         if let row { keepPlace(at: row) }
     }
 

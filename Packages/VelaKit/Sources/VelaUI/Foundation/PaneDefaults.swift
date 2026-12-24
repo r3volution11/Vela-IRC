@@ -260,24 +260,6 @@ extension SettingsStore {
         )
     }
 
-    /// How wide the sidebar (or its rail) and the member list are, beside
-    /// the conversation, in the wide layout of a window `window` points
-    /// wide committed at `size`, with Vela's pick for that size: for
-    /// `WindowSizes.paneRoom(_:)`, so a commit that changes the panes gives
-    /// the tiles the room they'll have.
-    func paneRoom(
-        navigation: NavigationStyle, fontSize: Double, window: Double, isChannel: Bool,
-        at size: WindowSize?, chosen: SizeChoices<PresetChoice>
-    ) -> Double {
-        let pick = panePick(at: size, navigation: navigation, chosen: chosen)
-        let wide = widePanes(
-            navigation: navigation, fontSize: fontSize,
-            window: makesRoomForConversation || pick == .railByMembers ? window : nil, isChannel: isChannel, pick: pick
-        )
-        let sidebar = sidebarRoom(navigation: navigation)
-        return (wide.sidebarStepsBack ? sidebar.rail : sidebar.width) + (wide.showsMembers ? self[.memberListWidth] + 1 : 0)
-    }
-
     /// The sidebar's width beside the member list, as someone dragged it or
     /// its default, with its edge (0 without a sidebar); what's left in
     /// view when it steps back (its rail, or Rail and Channels' rail of
@@ -309,62 +291,6 @@ extension SettingsStore {
             roomForNames: PaneDefaults.makesRoomForNames && makesRoomForConversation,
             windowWidth: windowWidth,
             beside: beside
-        )
-    }
-}
-
-/// What the panes' room depends on, for `WindowSizes.paneRoom(_:)`: told
-/// again when any of it changes.
-struct PaneRoomInputs: Equatable {
-    var window: Double
-    var navigation: NavigationStyle
-    var fontSize: Double
-    var chosen: SizeChoices<PresetChoice>
-    var isChannel: Bool
-    /// iPhone and iPad: the conversation is the screen (the panels), with
-    /// `rail` points of networks at its edge.
-    var isCompact = false
-    var compactRail: Double = 0
-
-    init(window: Double, style: ChatStyle, isChannel: Bool, isCompact: Bool = false, compactRail: Double = 0) {
-        self.window = window
-        navigation = style.navigationStyle
-        fontSize = style.fontSize
-        chosen = style.bySize.windowLayout
-        self.isChannel = isChannel
-        self.isCompact = isCompact
-        self.compactRail = compactRail
-    }
-}
-
-extension View {
-    /// Tells the window's sizes how wide its panes are at each size
-    /// (`WindowSizes.paneRoom(_:)`), as `inputs` change. Nothing while the
-    /// window sizes are off.
-    @ViewBuilder
-    func tellsPaneRoom(_ inputs: PaneRoomInputs, settings: SettingsStore, sizes: WindowSizes) -> some View {
-        if sizes.isActive {
-            onChange(of: inputs, initial: true) { _, inputs in
-                sizes.paneRoom { size in
-                    settings.paneRoom(inputs, at: size)
-                }
-            }
-        } else {
-            self
-        }
-    }
-}
-
-extension SettingsStore {
-    /// `paneRoom(navigation:…)` for `inputs`: on iPhone and iPad, where a
-    /// size's panels make the conversation the screen, only the compact
-    /// layout's rail beside it.
-    func paneRoom(_ inputs: PaneRoomInputs, at size: WindowSize?) -> Double {
-        let pick = panePick(at: size, navigation: inputs.navigation, chosen: inputs.chosen)
-        if inputs.isCompact || pick == .panels { return inputs.compactRail }
-        return paneRoom(
-            navigation: inputs.navigation, fontSize: inputs.fontSize, window: inputs.window,
-            isChannel: inputs.isChannel, at: size, chosen: inputs.chosen
         )
     }
 }

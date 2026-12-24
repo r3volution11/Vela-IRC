@@ -526,7 +526,9 @@ backdrop=
 # when the flow ends.
 plain_backdrop() {
   osascript -e 'tell application "System Events" to set visible of every process whose visible is true and name is not "Vela" to false' >/dev/null 2>&1 || true
-  $V backdrop '#282E3F' >/dev/null &
+  local color='#282E3F'
+  [[ $theme == "Vela Day" ]] && color='#FBFCFE'   # Vela Day's window.background
+  $V backdrop $color >/dev/null &
   backdrop=$!
   sleep 1.5
 }
@@ -623,6 +625,71 @@ flow_narrow_window() {
   $V drag $narrow $y $edge $y 5.5
   rest
   finish 1.4
+}
+
+# Window sizes (Vela 2.7): only when named, not on velairc.app yet.
+# Columns in #vela, with 1,000 older lines above the demo's own
+# (--demo-history, Vela Dev only) and the member list, the window sizes
+# on: the messages and the panes each change as their own room crosses
+# its line, while the edge is still held, and the messages once a drag.
+#
+# size-commit-live: the window's right edge dragged by hand from 1280
+# points (Wide) in to 740 (Medium), let go, and back out.
+flow_size_commit_live() {
+  park=(1270 720)                  # the member list, below its rows
+  launch_shown --window-sizes on --message-style columns --demo-history 1000
+  plain_backdrop
+  local edge=$(( window[1] + window[3] )) y=$(( window[2] + 420 )) medium=$(( window[1] + 740 ))
+  record
+  $V drag $edge $y $medium $y 2.6
+  hold 2.2
+  $V drag $medium $y $edge $y 2.6
+  hold 2.2
+  rest
+  finish 1
+}
+
+# Slower, with a pause where the messages have gone to Modern and the
+# sidebar is still there (the window still Wide, from VELA_SIZE_PAUSE_AT,
+# 910 points by default: Modern comes at 936 with the member list open,
+# the rail below 884). Then on in to 740, a pause, and back out with a
+# pause there too.
+flow_size_commit_live_pause() {
+  park=(1270 720)
+  launch_shown --window-sizes on --message-style columns --demo-history 1000
+  plain_backdrop
+  local edge=$(( window[1] + window[3] )) y=$(( window[2] + 420 ))
+  local pause=$(( window[1] + ${VELA_SIZE_PAUSE_AT:-910} )) medium=$(( window[1] + 740 ))
+  record
+  $V drag-path $edge $y $pause $y 2.4 2.4 $medium $y 1.6 0
+  hold 1.8
+  $V drag-path $medium $y $pause $y 1.6 2.4 $edge $y 2.0 0
+  hold 1.8
+  rest
+  finish 1
+}
+
+# No resize: a Wide window (924 points) in Columns without the member
+# list, then the member list opened (⇧⌘M), where the conversation,
+# narrower now, goes to Modern with the sidebar as it was; then closed
+# again, and Columns comes back. A pane shown isn't live: the
+# conversation's own room decides, once it settles.
+flow_size_commit_members() {
+  park=(1100 700)                  # off the window: no hover marks on the rows
+  # 924 points: Wide (from 910), and Columns' line falls between the
+  # conversation's width with the member list (Modern below 936) and without.
+  window=(80 60 924 800)
+  launch_shown --window-sizes on --message-style columns --demo-history 1000 --set memberList.visible=false
+  plain_backdrop
+  rest
+  record
+  hold 1.2
+  $V key cmd+shift+m
+  rest
+  hold 2.6
+  $V key cmd+shift+m
+  rest
+  finish 2.4
 }
 
 flow=$1 out=${2:-}

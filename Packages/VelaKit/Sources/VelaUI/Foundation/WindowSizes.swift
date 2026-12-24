@@ -14,42 +14,58 @@ import VelaStore
 /// **Measured, then committed.** The window and the tile area report their
 /// sizes as they're laid out (`measure(window:em:)`, `measure(tiles:…)`),
 /// from geometry they already have: arithmetic per frame, and a pending
-/// size written only when its class changes. Nothing observed changes
-/// until a commit, so nothing is restyled while a window is resized:
-/// - while something is live (a window's live resize or a turn into or out
-///   of full screen, an iPhone or iPad turning, a pane or tile divider
-///   dragged), nothing commits until it ends (`endLive(_:)`);
-/// - otherwise a change commits after 150 ms without another;
+/// size written only when its class changes. What views read changes only
+/// when it commits:
+/// - while a window's edge or a divider is dragged (``LiveChange/windowResize``,
+///   ``LiveChange/paneDivider``, ``LiveChange/tileDivider``), as it goes,
+///   like a CSS container query: the window's size when the window crosses
+///   its line (its panes), and each tile's when that tile's own room
+///   crosses its own, measured with the room it has then. A tile restyles
+///   at most once a drag: a later crossing in it (the rail freeing room,
+///   say) waits for the drag to end, when each tile settles to what fits.
+///   With VoiceOver on, every restyle waits for the end, so its cursor
+///   stays on the message it's on;
+/// - through a turn (an iPhone or iPad turning, the Mac's window into or
+///   out of full screen), nothing, until it's over: UIKit and AppKit
+///   animate its layout, and rows restyled in that animation slid by
+///   older messages;
+/// - otherwise, a change commits after 150 ms without another;
 /// - the first measure, a tile coming or going, and a new text size commit
 ///   at once.
 ///
-/// A commit sets ``window``, ``tiles`` and ``commitID`` together, in one
-/// transaction without animation: a restyle is laid out once, never
-/// animated. Off (`WindowSizeFeature.isActive`), nothing is measured and
-/// both stay empty, so Vela lays out as 2.6 does.
+/// **A part at a time.** Each commit is one transaction without animation,
+/// so a restyle is laid out once, never animated; and the parts go at
+/// least a frame apart (``stepDelay``), the panes first: the window's size
+/// (the sidebar at its rail, the panels), then the tiles' (each tile's
+/// message style and density, measured where the new panes left them),
+/// then, with nothing live, ``settledTiles`` (the window size's card, which
+/// changes the room after the newest message). Laid out in one pass, the
+/// panes and every row's style together cost the lazy list several times
+/// what each costs alone.
 ///
-/// **The panes follow the window, and the tiles the panes.** A new window
-/// size can change the panes beside the tiles (the sidebar at its rail,
-/// the panels: `PanePick`), and so the room the tiles have. A commit that
-/// changes the window's size measures the tiles again where those panes
-/// will leave them (``paneRoom(_:)``, from the window's layout), so the
-/// panes and the messages' style are laid out in the one commit, not one
-/// after the other.
+/// Off (`WindowSizeFeature.isActive`), nothing is measured and all stay
+/// empty, so Vela lays out as 2.6 does.
 @Observable @MainActor
 final class WindowSizes {
-    /// What's live: while any is, nothing commits.
+    /// What's live: a turn, through which nothing commits, or a drag, in
+    /// which each part commits as its own room crosses its line.
     enum LiveChange: Hashable, Sendable {
-        /// The Mac's window resized by its edge (`LiveResizeProbe`).
+        /// The Mac's window resized by its edge (`LiveResizeProbe`), or an
+        /// iPad's resized in Stage Manager (`SizeTransitionProbe`).
         case windowResize
         /// The Mac's window going into or out of full screen.
         case fullScreen
-        /// An iPhone or iPad turning, or its window resized
-        /// (`SizeTransitionProbe`).
+        /// An iPhone or iPad turning, or its window changing size another
+        /// way (`SizeTransitionProbe`).
         case sizeTransition
         /// The member list's divider dragged (`PaneDivider`).
         case paneDivider
         /// A divider between tiles dragged.
         case tileDivider
+
+        /// The window's layout animates through it: nothing commits until
+        /// it's over.
+        var isTurn: Bool { self == .fullScreen || self == .sizeTransition }
     }
 
     /// Whether the window's layouts fit its size (`WindowSizeFeature`).
@@ -64,6 +80,11 @@ final class WindowSizes {
     /// Each tile's size, as last committed (the window's one conversation
     /// is its one tile).
     private(set) var tiles: [TileID: TileSize] = [:]
+    /// The tiles' sizes once they've settled: ``tiles`` a frame after their
+    /// last commit, with nothing live. What the window size's card goes by
+    /// (`WindowNoticeCandidates.sizeSwitch`), so it never comes or goes
+    /// during a drag, nor in the pass that restyles.
+    private(set) var settledTiles: [TileID: TileSize] = [:]
     /// Goes up with each commit that changed something.
     private(set) var commitID = 0
 
@@ -72,19 +93,15 @@ final class WindowSizes {
     @ObservationIgnored private(set) var pendingTiles: [TileID: TileSize] = [:]
     @ObservationIgnored private var live: Set<LiveChange> = []
     @ObservationIgnored private var settleTask: Task<Void, Never>?
+    /// The frame after a commit, before the next part goes.
+    @ObservationIgnored private var step: Task<Void, Never>?
+    /// The tiles restyled in the drag going on: each restyles once.
+    @ObservationIgnored private var restyledThisDrag: Set<TileID> = []
     /// The em each was last measured at: a new one commits at once.
     @ObservationIgnored private var windowEm: Double?
     @ObservationIgnored private var tilesEm: Double?
     /// The window's size in points, as last measured.
     @ObservationIgnored private(set) var windowPoints: CGSize?
-    /// The tile area's size in points, as last measured, and where each
-    /// tile rests in an area of a size: from the tile area (`TileArea`),
-    /// for commits that change the panes.
-    @ObservationIgnored private(set) var tileAreaPoints: CGSize?
-    @ObservationIgnored private var tileLayout: (@MainActor (CGSize) -> [TileID: CGSize])?
-    /// How wide the panes beside the tiles are at a window size: from the
-    /// window's layout (``paneRoom(_:)``).
-    @ObservationIgnored fileprivate var paneRoomOf: (@MainActor (WindowSize?) -> Double)?
     @ObservationIgnored private var columnsInset: Double = 0
     /// Ends what the window never said ended (a turn into full screen that
     /// failed), so the sizes don't wait for good.
@@ -95,8 +112,20 @@ final class WindowSizes {
 
     /// How long a change waits for another before it commits.
     @ObservationIgnored var settleDelay: Duration = .milliseconds(150)
+    /// How long a part waits after the one before: a frame at 60 Hz. A
+    /// commit is laid out and drawn in the pass it's made in, so the next
+    /// part comes once that frame has gone to the screen.
+    @ObservationIgnored var stepDelay: Duration = .milliseconds(17)
     /// How it waits: tests wait on a clock of their own.
     @ObservationIgnored var sleep: @MainActor (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    /// Whether a tile shows differently at one size than at another: its
+    /// message style or spacing. From the tile area, by its chat style
+    /// (`ChatStyle.applyingWindowSize`); until then, any other size does.
+    @ObservationIgnored var restyles: @MainActor (TileSize, TileSize) -> Bool = { $0 != $1 }
+    /// While VoiceOver is on, a drag's restyles all wait for its end: a
+    /// restyle makes each row anew, so VoiceOver's cursor on a message
+    /// would move mid-drag. The panes still change as the window crosses.
+    @ObservationIgnored var restylesWaitForTheEnd: @MainActor () -> Bool = { Platform.isVoiceOverRunning }
 
     init(isActive: Bool = WindowSizeFeature.isActive, forced: WindowSize? = nil) {
         self.isActive = isActive
@@ -105,6 +134,21 @@ final class WindowSizes {
 
     /// Something live is going on.
     var isLive: Bool { !live.isEmpty }
+
+    /// Nothing live, nothing measured that isn't shown, and nothing more to
+    /// come: the layout has settled, the card's sizes too.
+    var isSettled: Bool {
+        live.isEmpty && step == nil && settleTask == nil
+            && pendingWindow == window && pendingTiles == tiles && settledTiles == tiles
+    }
+
+    /// A part committed a frame ago, and the next waits for that frame.
+    var isWaitingAFrame: Bool { step != nil }
+
+    /// Only drags are live: what crosses commits as it does.
+    private var commitsCrossings: Bool {
+        !live.isEmpty && !live.contains(where: \.isTurn)
+    }
 
     // MARK: Measuring
 
@@ -155,7 +199,7 @@ final class WindowSizes {
         var measured: [TileID: TileSize] = [:]
         for (id, size) in sizes {
             let was = pendingTiles[id] ?? tiles[id]
-            let fit = WindowSizeRules.columnsFit(textWidth: Double(size.width) - columnsInset, em: em, did: was?.columnsFit)
+            let fit = WindowSizeRules.columnsFit(textWidth: columnsText(inTile: Double(size.width)), em: em, did: was?.columnsFit)
             let tileSize = forced ?? WindowSize(
                 width: WindowSizeRules.width(Double(size.width), em: em, was: was?.size.width),
                 isShort: WindowSizeRules.isShort(Double(size.height), em: em, was: was?.size.isShort)
@@ -165,39 +209,25 @@ final class WindowSizes {
         return measured
     }
 
-    /// The tile area is `size` big, and `layout` says where each tile
-    /// would rest in an area of another size: for commits that change the
-    /// panes.
-    func tileArea(_ size: CGSize, layout: @escaping @MainActor (CGSize) -> [TileID: CGSize]) {
-        guard isActive else { return }
-        tileAreaPoints = size
-        tileLayout = layout
-    }
-
-    /// How wide the panes beside the tiles (the sidebar or its rail, the
-    /// member list) are in the window at a size (nil: as before it's
-    /// measured), as its layout lays them out: from the window's layout,
-    /// so a commit that changes the panes gives the tiles the room they'll
-    /// have.
-    func paneRoom(_ room: @escaping @MainActor (WindowSize?) -> Double) {
-        guard isActive else { return }
-        paneRoomOf = room
-    }
-
-    private static func size(_ size: CGSize, plus delta: CGSize) -> CGSize {
-        CGSize(width: max(0, size.width + delta.width), height: max(0, size.height + delta.height))
+    /// How wide Columns' text is in a tile `width` points wide: the tile
+    /// less its time and nick columns and the row's padding. The one place
+    /// that says, for when the columns give way on their own.
+    private func columnsText(inTile width: Double) -> Double {
+        width - columnsInset
     }
 
     // MARK: Live changes
 
-    /// `change` started: nothing commits until it, and every other, ends.
+    /// `change` started: through a turn nothing commits until it's over; in
+    /// a drag, each part as its own room crosses its line.
     func beginLive(_ change: LiveChange) {
         guard isActive else { return }
+        if live.isEmpty { restyledThisDrag = [] }
         live.insert(change)
         settleTask?.cancel()
         settleTask = nil
         // What the window may not say the end of.
-        guard change == .fullScreen || change == .sizeTransition else { return }
+        guard change.isTurn else { return }
         failsafes[change]?.cancel()
         let sleep = sleep
         failsafes[change] = Task { [weak self] in
@@ -207,62 +237,148 @@ final class WindowSizes {
         }
     }
 
-    /// `change` ended: with nothing else live, what was measured commits.
+    /// `change` ended: what waited for it commits, a part at a time, and
+    /// with nothing else live, each tile settles to what fits.
     func endLive(_ change: LiveChange) {
         failsafes.removeValue(forKey: change)?.cancel()
-        guard isActive, live.remove(change) != nil, live.isEmpty else { return }
-        commit()
+        guard isActive, live.remove(change) != nil else { return }
+        if live.isEmpty { restyledThisDrag = [] }
+        flush()
     }
 
     // MARK: Committing
 
     private func changed(immediately: Bool) {
-        if immediately, live.isEmpty {
+        if !live.isEmpty {
+            // Through a turn, nothing; in a drag, what crossed.
+            guard commitsCrossings else { return }
+            if immediately { commit() } else { crossed() }
+            return
+        }
+        if immediately {
             commit()
             return
         }
-        guard live.isEmpty else { return }
+        // A frame after a commit: the next part goes once it's over.
+        guard step == nil else { return }
         settleTask?.cancel()
         let delay = settleDelay
         let sleep = sleep
         settleTask = Task { [weak self] in
             do { try await sleep(delay) } catch { return }
-            guard let self, !Task.isCancelled, self.live.isEmpty else { return }
-            self.commit()
+            guard let self, !Task.isCancelled else { return }
+            self.settleTask = nil
+            self.flush()
         }
     }
 
-    /// What's measured becomes what the window shows, in one transaction
-    /// without animation. With a new window size, whose panes may take more
-    /// or less room, the tiles are measured again where they'll rest.
+    /// Something crossed its line in a drag: it commits now. On iPhone and
+    /// iPad on the next turn, so it's never laid out inside an animation
+    /// UIKit is laying the window's new size out in.
+    private func crossed() {
+        #if os(iOS)
+        Task { [weak self] in self?.flush() }
+        #else
+        flush()
+        #endif
+    }
+
+    /// Everything measured, now, in one transaction: the first measure, a
+    /// new text size, a tile coming or going, which lay the window out anew
+    /// anyway. The card's sizes follow a frame later.
     func commit() {
+        guard live.isEmpty || commitsCrossings else { return }
         settleTask?.cancel()
         settleTask = nil
-        let paneDelta = pendingWindow != window ? paneRoomChange() : 0
-        if paneDelta != 0, let tileAreaPoints, let tileLayout, let tilesEm {
-            let area = Self.size(tileAreaPoints, plus: CGSize(width: paneDelta, height: 0))
-            pendingTiles = classified(tileLayout(area), em: tilesEm)
+        step?.cancel()
+        step = nil
+        let next = tilesToCommit()
+        guard pendingWindow != window || next != tiles else {
+            flush()
+            return
         }
-        guard pendingWindow != window || pendingTiles != tiles else { return }
+        apply {
+            window = pendingWindow
+            commitTiles(next)
+        }
+        afterAFrame()
+    }
+
+    /// The next part that's changed, unless one committed a frame ago: the
+    /// window's size (its panes), else the tiles', else, with nothing live,
+    /// the card's, which never goes in the pass that committed. Each commit
+    /// waits a frame, then looks again.
+    private func flush(afterStep: Bool = false) {
+        guard step == nil, live.isEmpty || commitsCrossings else { return }
+        if pendingWindow != window {
+            apply { window = pendingWindow }
+            afterAFrame()
+            return
+        }
+        let next = tilesToCommit()
+        if next != tiles {
+            apply { commitTiles(next) }
+            afterAFrame()
+            return
+        }
+        guard live.isEmpty, settledTiles != tiles else { return }
+        if afterStep { settledTiles = tiles } else { afterAFrame() }
+    }
+
+    /// The tiles as they'll commit: as measured, except that in a drag a
+    /// tile restyled once already keeps its look until the drag ends (and
+    /// with VoiceOver on, every tile does).
+    private func tilesToCommit() -> [TileID: TileSize] {
+        guard !live.isEmpty else { return pendingTiles }
+        var next = pendingTiles
+        var waits: Bool?
+        for (id, size) in pendingTiles {
+            guard let shown = tiles[id], restyles(shown, size) else { continue }
+            if restyledThisDrag.contains(id) {
+                next[id] = shown
+                continue
+            }
+            if waits == nil { waits = restylesWaitForTheEnd() }
+            if waits == true { next[id] = shown }
+        }
+        return next
+    }
+
+    /// The tiles become `next`, noting, in a drag, each that restyles.
+    private func commitTiles(_ next: [TileID: TileSize]) {
+        if !live.isEmpty {
+            for (id, size) in next {
+                if let shown = tiles[id], restyles(shown, size) { restyledThisDrag.insert(id) }
+            }
+        }
+        tiles = next
+    }
+
+    /// One commit, in a transaction without animation.
+    private func apply(_ change: () -> Void) {
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            window = pendingWindow
-            tiles = pendingTiles
+            change()
             commitID += 1
+        }
+    }
+
+    /// The next part, a frame from now.
+    private func afterAFrame() {
+        step?.cancel()
+        let delay = stepDelay
+        let sleep = sleep
+        step = Task { [weak self] in
+            do { try await sleep(delay) } catch { return }
+            guard let self, !Task.isCancelled else { return }
+            self.step = nil
+            self.flush(afterStep: true)
         }
     }
 }
 
 extension WindowSizes {
-    /// How much wider the tile area gets as the window goes from its
-    /// committed size to the pending one: what the panes give up.
-    fileprivate func paneRoomChange() -> Double {
-        guard let paneRoomOf else { return 0 }
-        let change = paneRoomOf(window) - paneRoomOf(pendingWindow)
-        return abs(change) < 0.5 ? 0 : change
-    }
-
     /// The message style the tile `id` shows at its size, or nil while the
     /// window sizes are off or the tile isn't measured yet: for what goes by
     /// the style on screen rather than the person's own (the palette's
