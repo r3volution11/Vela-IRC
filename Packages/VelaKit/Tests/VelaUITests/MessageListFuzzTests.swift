@@ -114,6 +114,14 @@ struct MessageListFuzzTests {
     /// or mouse-wheel lines.
     private static func wheel(in window: NSWindow, host: NSView, distance: Double, events count: Int, trackpad: Bool) async {
         guard let list = listScrollView(in: host) else { return }
+        // A trackpad's gesture needs the window on a screen there: off every
+        // screen, as the fuzz's window is unless VELA_LIST_FUZZ_ONSCREEN=1,
+        // macOS 26 throws as the gesture begins ("Can't resume an
+        // NSScrollingConcurrentVBLMonitor with nil screen") and the test
+        // process ends, which no person's scrolling can do. There the wheel
+        // turns instead.
+        var trackpad = trackpad
+        if #unavailable(macOS 27), window.screen == nil { trackpad = false }
         let inWindow = list.convert(CGPoint(x: list.bounds.midX, y: list.bounds.midY), to: nil)
         // An event made this way belongs to no window: its location on
         // screen, flipped, is its location in the window.
