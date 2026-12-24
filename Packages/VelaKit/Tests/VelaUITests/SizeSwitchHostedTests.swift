@@ -98,7 +98,8 @@ extension LinkSelectionTests {
 
         /// The longest the main thread was held up, in milliseconds, in
         /// `duration` from `change`: what a reader sees as a hitch.
-        private func longestStall(for duration: Duration = .milliseconds(800), after change: () -> Void) async throws -> Double {
+        /// `watch` looks at what's going on at each turn meanwhile.
+        private func longestStall(for duration: Duration = .milliseconds(800), watching watch: () -> Void = {}, after change: () -> Void) async throws -> Double {
             let clock = ContinuousClock()
             var last = clock.now
             let end = last + duration
@@ -106,6 +107,7 @@ extension LinkSelectionTests {
             var longest: Duration = .zero
             while clock.now < end {
                 try await Task.sleep(for: .milliseconds(1))
+                watch()
                 let now = clock.now
                 longest = max(longest, now - last)
                 last = now
@@ -133,7 +135,10 @@ extension LinkSelectionTests {
             let heightBefore = list.metrics?.contentHeight
             list.landingMiss = nil
 
-            let stall = try await longestStall {
+            // The row the landing goes to measures its own frame meanwhile
+            // (`correctLanding`).
+            var landedOn: DisplayItemID?
+            let stall = try await longestStall(watching: { if let row = list.landingRow { landedOn = row } }) {
                 NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
             }
             #expect(sizes.commitID == before + 1, "one commit at the end, not \(sizes.commitID - before)")
@@ -141,18 +146,23 @@ extension LinkSelectionTests {
             #expect(sizes.shownLayout(in: hosted.app.activeTileID, settings: hosted.app.settings) == .grouped, "Modern in the narrow window")
             // The place is held until the reader scrolls
             // (`ScrollPinning.holdPlace`).
-            let landed = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
-                list.scrollDriver == .idle && list.landingRow == nil && list.landingMiss != nil
+            let landed = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) {
+                if let row = list.landingRow { landedOn = row }
+                return list.scrollDriver == .idle && list.landingRow == nil && list.landingMiss != nil
             }
             #expect(landed)
             try await hosted.settle()
             #expect(list.metrics?.contentHeight != heightBefore, "the rows were laid out anew")
-            // The row at the top, by its own frame (`correctLanding`).
-            #expect(list.topVisibleID == reading, "reading \(String(describing: list.topVisibleID)), was \(reading)")
+            // The reading row at the top, by its own frame. Not by
+            // `topVisibleID`: on macOS 27.0, SwiftUI's report of the rows
+            // shown can name rows about 150 above for a while, with the
+            // reading row's frame at the top.
+            #expect(landedOn == reading, "the landing went to \(String(describing: landedOn)), not the reading row \(reading)")
             #expect(list.landingMiss.map { abs($0) <= 1 } == true, "the reading row landed \(String(describing: list.landingMiss)) points from the top")
             #expect(!list.isPinnedToBottom)
+            let reported = await RunningDeadline.wait(timeout: .seconds(3), every: .milliseconds(30)) { list.topVisibleID == reading }
             // The same switch by hand is `offTheResizeChangesNothing`'s.
-            print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 640 pt: Columns to Modern at the resize's end stalled \(Int(stall)) ms, the reading row \(String(format: "%.2f", list.landingMiss ?? .nan)) pt from the top (indicative only)")
+            print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 640 pt: Columns to Modern at the resize's end stalled \(Int(stall)) ms, the reading row \(String(format: "%.2f", list.landingMiss ?? .nan)) pt from the top, \(reported ? "reported at the top" : "the report still naming \(String(describing: list.topVisibleID))") (indicative only)")
         }
 
         /// With the member list showing, 1180 to 740 points: the window
