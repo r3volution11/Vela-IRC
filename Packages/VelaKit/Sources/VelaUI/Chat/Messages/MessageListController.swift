@@ -84,6 +84,16 @@ final class MessageListController {
     /// The row the last restyle by the window's size held at the top
     /// (`MessageListView.sizeRestyled`): for tests.
     @ObservationIgnored var restyleKeptRow: DisplayItemID?
+    #if os(macOS)
+    /// The row the list holds by its id through a drag that resizes it,
+    /// up the conversation (`MessageListView.dragChanged`).
+    @ObservationIgnored var dragHeldRow: DisplayItemID?
+    /// A check that the held row is still at the top is queued
+    /// (`MessageListView.checkHeldRow`), and how many times running it put
+    /// the row back.
+    @ObservationIgnored var heldRowCheckQueued = false
+    @ObservationIgnored var heldRowCorrections = 0
+    #endif
 
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
         guard row == landingRow else { return }

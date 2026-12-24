@@ -126,6 +126,12 @@ final class WindowSizes {
     /// restyle makes each row anew, so VoiceOver's cursor on a message
     /// would move mid-drag. The panes still change as the window crosses.
     @ObservationIgnored var restylesWaitForTheEnd: @MainActor () -> Bool = { Platform.isVoiceOverRunning }
+    /// Told as a drag starts (true), and once nothing's live any more and
+    /// the parts it changed have committed (false): on the Mac, the
+    /// message lists hold the row being read through it (``watchDrags(_:)``).
+    @ObservationIgnored private var dragWatchers: [UUID: @MainActor (Bool) -> Void] = [:]
+    /// The watchers were told a drag started, and not yet that it ended.
+    @ObservationIgnored private var toldADrag = false
 
     init(isActive: Bool = WindowSizeFeature.isActive, forced: WindowSize? = nil) {
         self.isActive = isActive
@@ -226,6 +232,10 @@ final class WindowSizes {
         live.insert(change)
         settleTask?.cancel()
         settleTask = nil
+        if !toldADrag, commitsCrossings {
+            toldADrag = true
+            tellDragWatchers(true)
+        }
         // What the window may not say the end of.
         guard change.isTurn else { return }
         failsafes[change]?.cancel()
@@ -244,6 +254,26 @@ final class WindowSizes {
         guard isActive, live.remove(change) != nil else { return }
         if live.isEmpty { restyledThisDrag = [] }
         flush()
+    }
+
+    /// `watcher` is told as a drag that resizes the window's conversations
+    /// starts (the window's edge, the member list's divider, a tile's), and
+    /// once it's over and what it changed has committed: so a list up the
+    /// conversation can hold the row being read by its id through it, and
+    /// each frame lays out the same rows (`MessageListView.dragChanged`).
+    /// Returns the token ``stopWatchingDrags(_:)`` takes.
+    func watchDrags(_ watcher: @escaping @MainActor (_ isDragging: Bool) -> Void) -> UUID {
+        let token = UUID()
+        dragWatchers[token] = watcher
+        return token
+    }
+
+    func stopWatchingDrags(_ token: UUID) {
+        dragWatchers[token] = nil
+    }
+
+    private func tellDragWatchers(_ isDragging: Bool) {
+        for watcher in dragWatchers.values { watcher(isDragging) }
     }
 
     // MARK: Committing
@@ -321,7 +351,14 @@ final class WindowSizes {
             afterAFrame()
             return
         }
-        guard live.isEmpty, settledTiles != tiles else { return }
+        guard live.isEmpty else { return }
+        // A drag's parts have all committed: the lists let go of the rows
+        // they held through it.
+        if toldADrag {
+            toldADrag = false
+            tellDragWatchers(false)
+        }
+        guard settledTiles != tiles else { return }
         if afterStep { settledTiles = tiles } else { afterAFrame() }
     }
 

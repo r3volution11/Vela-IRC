@@ -90,6 +90,11 @@ struct MessageListView: View {
     /// (`widthChanged`, iOS) or the window's size restyled its messages
     /// (`sizeRestyled`).
     @State private var placeTask: Task<Void, Never>?
+    #if os(macOS)
+    /// This list's place among the window's sizes' drag watchers
+    /// (`dragChanged`).
+    @State private var dragWatchToken: UUID?
+    #endif
     /// Ties the rows' VoiceOver elements to the list's rotors
     /// (`MessageListRotors`).
     @Namespace private var rotorNamespace
@@ -354,6 +359,11 @@ struct MessageListView: View {
             handoverToken = handover.token
             listOpened(items, handedOver: handover.place)
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
+            #if os(macOS)
+            if uiState.windowSizes.isActive {
+                dragWatchToken = uiState.windowSizes.watchDrags { isDragging in dragChanged(isDragging) }
+            }
+            #endif
         }
         .onDisappear {
             controller.isShown = false
@@ -362,6 +372,10 @@ struct MessageListView: View {
             controller.handoverLanding?.cancel()
             #endif
             if let linkToken { messageListLink?.unregister(buffer.id, token: linkToken) }
+            #if os(macOS)
+            if let dragWatchToken { uiState.windowSizes.stopWatchingDrags(dragWatchToken) }
+            controller.dragHeldRow = nil
+            #endif
             if let handoverToken {
                 // Still in the window: the layout around it changed, or its
                 // tile folded away (`ListHandover`).
@@ -496,6 +510,9 @@ struct MessageListView: View {
         if isNewWidth { controller.end.widthChanged() }
         #endif
         new.contentEnd = controller.contentEnd(in: new)
+        #if os(macOS)
+        if controller.dragHeldRow != nil { checkHeldRow() }
+        #endif
         #if os(iOS)
         if isNewWidth {
             widthChanged()
@@ -542,11 +559,108 @@ struct MessageListView: View {
         #if os(iOS)
         let row = controller.readingRow ?? controller.topVisibleID
         #else
+        if let held = controller.dragHeldRow {
+            // Held by its id through the drag (`dragChanged`): the restyle
+            // laid the rows out around it.
+            controller.restyleKeptRow = held
+            measureHeldRow(held)
+            return
+        }
         let row = controller.topVisibleID
         #endif
         controller.restyleKeptRow = row
         if let row { keepPlace(at: row) }
     }
+
+    #if os(macOS)
+    /// A drag that resizes the list started or ended (the window's edge,
+    /// the member list's divider, a tile's: `WindowSizes.watchDrags`).
+    ///
+    /// Up the conversation, the list holds the row being read by its id
+    /// through the drag, its top at the top, as a place kept through a
+    /// restyle goes: each frame then lays out the rows around it, rows
+    /// already built. Left to its offset, as a live resize was before,
+    /// each frame laid the rows out at a width they weren't measured at,
+    /// the stack estimated the rows above anew, the offset reached other
+    /// rows, and the stack built those: the place drifted, as far as the
+    /// newest line, and the rows built piled up for a restyle to render
+    /// every one again on the frame after it (346 to 424 rows of 1,000).
+    /// Scrolled up with the member list open, on an M5 Pro: a frame took a
+    /// median of 34 ms (12 to 17 ms held), a restyle with the frame after
+    /// it 290 to 430 ms (60 to 95 ms held).
+    ///
+    /// Once it's over, the row's frame says whether it's at the top
+    /// (`correctLanding`), and the position holds where the list is
+    /// rather than the row (`releaseJumpTarget`).
+    private func dragChanged(_ isDragging: Bool) {
+        if isDragging {
+            guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.topVisibleID,
+                  controller.displayCache.items.contains(where: { $0.id == row }) else { return }
+            placeTask?.cancel()
+            controller.dragHeldRow = row
+            controller.heldRowCorrections = 0
+            controller.holdPlace()
+            controller.beginProgrammaticScroll(holdsPlace: true) { _ in updatePill() }
+            // Its probe measures it through the drag.
+            controller.landingRow = row
+            position.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: 0))
+        } else if let row = controller.dragHeldRow {
+            controller.dragHeldRow = nil
+            placeTask?.cancel()
+            placeTask = Task { @MainActor in
+                // A frame on, once the end's own layout is in.
+                try? await Task.sleep(for: .milliseconds(17))
+                // Another landing took over (a restyle as it settled).
+                guard !Task.isCancelled else { return }
+                if stillHolds(row) {
+                    await correctLanding(on: row, at: 0, holdsPlace: true)
+                    guard !Task.isCancelled else { return }
+                    releaseJumpTarget(row)
+                }
+                controller.landingRowLanded(row)
+            }
+        }
+    }
+
+    /// The row a drag holds slipped from the top: SwiftUI misplaces a row
+    /// it holds now and then as it estimates the rows above anew (by
+    /// 153 pt in one frame of a drag here, where it stayed). Held again on
+    /// the next turn, with an anchor a hair from the last (an equal
+    /// position is ignored); three times running at most, until a frame
+    /// finds it in place.
+    private func checkHeldRow() {
+        guard !controller.heldRowCheckQueued else { return }
+        controller.heldRowCheckQueued = true
+        Task { @MainActor in
+            controller.heldRowCheckQueued = false
+            guard let row = controller.dragHeldRow, controller.landingRow == row, let frame = controller.landingRowFrame,
+                  let metrics = controller.metrics else { return }
+            let goal = min(max(0, frame.minY), max(0, metrics.contentHeight - metrics.containerHeight))
+            guard abs(goal - metrics.visibleMinY) > 1 else {
+                controller.heldRowCorrections = 0
+                return
+            }
+            guard controller.heldRowCorrections < 3, position.viewID(type: DisplayItemID.self) == row,
+                  controller.holdsPlace, !controller.isUserScrolling else { return }
+            controller.heldRowCorrections += 1
+            controller.beginProgrammaticScroll(holdsPlace: true) { _ in updatePill() }
+            let nudged = controller.heldRowCorrections % 2 == 1
+            position.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: nudged ? 0.0001 : 0))
+        }
+    }
+
+    /// How far a restyle in a drag left the row the drag holds from the
+    /// top, a frame on (`landingMiss`, for tests).
+    private func measureHeldRow(_ row: DisplayItemID) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(17))
+            guard controller.dragHeldRow == row, controller.landingRow == row, let frame = controller.landingRowFrame,
+                  let metrics = controller.metrics else { return }
+            let goal = min(max(0, frame.minY), max(0, metrics.contentHeight - metrics.containerHeight))
+            controller.landingMiss = goal - metrics.visibleMinY
+        }
+    }
+    #endif
 
     /// Puts `row` back at the top once the rows are laid out anew, holding
     /// the place meanwhile (`widthChanged`, `sizeRestyled`).

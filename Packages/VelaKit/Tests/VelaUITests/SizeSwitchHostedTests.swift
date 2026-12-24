@@ -299,7 +299,8 @@ extension LinkSelectionTests {
                     window.contentView?.layoutSubtreeIfNeeded()
                     watch()
                     let landed = pinned || (list.restyleKeptRow != nil && list.landingMiss != nil)
-                    return landed && list.scrollDriver == .idle && list.landingRow == nil
+                    // A row held through the drag keeps its probe.
+                    return landed && list.scrollDriver == .idle && (list.landingRow == nil || list.landingRow == list.dragHeldRow)
                 }
                 try await Task.sleep(for: .milliseconds(150))
                 watch()
@@ -463,6 +464,55 @@ extension LinkSelectionTests {
             }
             #expect(atBottom, "still at the newest line after the let-go's restyle")
             print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 740 to 1180 pt in one drag with the member list: \(changes(in: drag.frames, from: first).joined(separator: "; ")); let go to Columns \(Int(drag.letGo)) ms (indicative only)")
+        }
+
+        /// Up the conversation, a drag that changes no style holds the row
+        /// being read at the top, frame after frame, and lets go of it once
+        /// it's over: the row is still there, and the list holds where it
+        /// is (`MessageListView.dragChanged`). At the newest line, a drag
+        /// holds no row.
+        @Test func aDragHoldsTheRowBeingRead() async throws {
+            let hosted = try await host(sizesOn: true)
+            defer { hosted.close() }
+            let sizes = hosted.uiState.windowSizes
+            let tile = hosted.app.activeTileID
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                sizes.tiles[tile] != nil && sizes.window != nil
+            })
+            let list = try #require(list(in: hosted))
+            _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { list.isPinnedToBottom && list.scrollDriver == .idle }
+            var places: [String] = []
+            var heldAtTheNewestLine = false
+            _ = try await drag(hosted, list: list, through: [Self.wide.width, 1100], step: 8, tile: tile, places: &places) {
+                if list.dragHeldRow != nil { heldAtTheNewestLine = true }
+            }
+            #expect(!heldAtTheNewestLine, "at the newest line, the list follows it")
+
+            try await scrollUp(list, in: hosted)
+            try await Task.sleep(for: .milliseconds(500))
+            let reading = try #require(list.topVisibleID)
+            var held: DisplayItemID?
+            var checks = 0
+            var slips = 0
+            let drag = try await drag(hosted, list: list, through: [1100, 960, Self.wide.width], step: 8, tile: tile, places: &places) {
+                if held == nil { held = list.dragHeldRow }
+                guard let row = list.dragHeldRow, list.landingRow == row, let frame = list.landingRowFrame, let metrics = list.metrics else { return }
+                checks += 1
+                if abs(frame.minY - metrics.visibleMinY) > 1 { slips += 1 }
+            }
+            #expect(drag.frames.allSatisfy { $0.style == .columns }, "nothing restyled")
+            #expect(held == reading, "the drag held the row being read")
+            // SwiftUI misplaces a held row now and then; the list holds it
+            // again on the next turn.
+            #expect(checks > 20 && slips * 4 <= checks, "the row stayed at the top: off it in \(slips) of \(checks) looks")
+            let letGo = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(20)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return list.dragHeldRow == nil && list.landingRow == nil && list.scrollDriver == .idle
+            }
+            #expect(letGo, "the row let go once the drag was over")
+            #expect(list.topVisibleID == reading, "the row being read still at the top")
+            #expect(!list.isPinnedToBottom)
+            print("SizeSwitchHostedTests: a drag up the conversation held the row being read; off the top in \(slips) of \(checks) looks")
         }
     }
 }
