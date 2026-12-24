@@ -362,6 +362,53 @@ struct ScrollPinningTests {
         pinning.holdPlace()
         #expect(!pinning.holdsPlace)
     }
+
+    /// The Mac's window resized while the reader is up the conversation.
+    /// On macOS 27.0 a pass at the new width put the list at its newest
+    /// line, the rows' estimate short of where the reader was: held, it
+    /// doesn't follow it. Once the width holds still, the place is let go,
+    /// and the list stays where it is, up the conversation.
+    @Test func aPlaceHeldThroughAWidthChangeIsLetGoWhereItIs() {
+        var pinning = pinning(pinned: false, at: at(distance: 900))
+        pinning.holdPlace()
+        let scrolls = pinning.update(at(distance: 0, content: 2400), driver: .idle)
+        #expect(!scrolls)
+        #expect(!pinning.isPinned)
+        // The estimate grew back, and the list is up the conversation again.
+        _ = pinning.update(at(distance: 900, content: 3000), driver: .idle)
+        let follows = pinning.widthSettled()
+        #expect(!follows)
+        #expect(!pinning.holdsPlace)
+        #expect(!pinning.isPinned)
+        // Let go, the bottom coming into view follows again, as before.
+        _ = pinning.update(at(distance: 0, content: 2400), driver: .idle)
+        #expect(pinning.isPinned)
+    }
+
+    /// A window made wide enough to show the newest line: once its width
+    /// holds still there, the list follows it again.
+    @Test func aWidthThatSettlesAtTheNewestLineFollowsIt() {
+        var pinning = pinning(pinned: false, at: at(distance: 900))
+        pinning.holdPlace()
+        _ = pinning.update(at(distance: 0, content: 2400), driver: .idle)
+        #expect(!pinning.isPinned)
+        let follows = pinning.widthSettled()
+        #expect(follows)
+        #expect(pinning.isPinned)
+        #expect(!pinning.holdsPlace)
+    }
+
+    /// The reader took the place back before the width held still: it's
+    /// theirs, and where it is when the width settles changes nothing.
+    @Test func aWidthSettlingAfterTheReaderScrolledChangesNothing() {
+        var pinning = pinning(pinned: false, at: at(distance: 900))
+        pinning.holdPlace()
+        _ = pinning.update(at(distance: 880), driver: .user)
+        _ = pinning.update(at(distance: 0, content: 2400), driver: .programmatic)
+        let follows = pinning.widthSettled()
+        #expect(!follows)
+        #expect(!pinning.isPinned)
+    }
 }
 
 @Suite("The clip view in step")

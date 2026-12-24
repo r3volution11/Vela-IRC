@@ -65,7 +65,8 @@ final class MessageListController {
     @ObservationIgnored var topVisibleID: DisplayItemID?
     /// The row at the top as the list's width last held, while the reader
     /// is up the conversation: where it goes back to when the width changes
-    /// (`MessageListView.widthChanged`).
+    /// (`MessageListView.widthChanged`), and on the Mac when the change took
+    /// the list to the newest line (`holdPlaceThroughWidthChange`).
     @ObservationIgnored var readingRow: DisplayItemID?
     /// The list's width at the last scroll geometry change.
     @ObservationIgnored var listWidth: CGFloat = 0
@@ -445,6 +446,11 @@ final class MessageListController {
     /// width (`ScrollPinning.holdsPlace`).
     var holdsPlace: Bool { pinning.holdsPlace }
 
+    /// See `ScrollPinning.widthSettled()`.
+    func widthSettled() -> Bool {
+        pinning.widthSettled()
+    }
+
     /// Marks a programmatic scroll as running for `seconds`: geometry
     /// changes meanwhile don't pin or unpin. Afterwards the pinned state is
     /// re-derived from where the list landed (`ScrollPinning.settle`) and
@@ -465,6 +471,12 @@ final class MessageListController {
             try? await Task.sleep(for: .seconds(seconds))
             guard let self, generation == self.programmaticScrollGeneration else { return }
             let follow = self.pinning.settle(followsNearBottom: followsNearBottom)
+            #if os(macOS)
+            // The row it left at the top, for a change of width
+            // (`MessageListView.holdPlaceThroughWidthChange`): after Page Up,
+            // say, nothing else may move the list to note it by.
+            if !self.pinning.holdsPlace { self.readingRow = self.pinning.isPinned ? nil : self.topVisibleID }
+            #endif
             completion(follow)
         }
     }
