@@ -400,9 +400,13 @@ struct NickWidthRow: View {
         let field = MessageTemplate.nickField(in: text)
         let width = field?.width
         let value = Self.describe(width)
-        // At the accessibility text sizes on iPhone and iPad the label goes
-        // above the value and the stepper, as a settings row's does.
+        // At the accessibility text sizes on iPhone and iPad each is on a
+        // line of its own, at the leading edge: the label, the value under
+        // it, whole, and the stepper under that.
         let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        let controls = isLargeText
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
         layout {
@@ -411,7 +415,7 @@ struct NickWidthRow: View {
                 .foregroundStyle(theme[ThemeKey.settingsForeground])
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(true)
-            HStack(spacing: 8) {
+            controls {
                 Text(value)
                     .font(.ui(size: 13).monospacedDigit())
                     .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
@@ -429,8 +433,8 @@ struct NickWidthRow: View {
                 .accessibilityValue(value)
                 .accessibilityHint(field == nil ? "Add {nick} to the format to give it a width." : "")
             }
-            // Its room first, so the value stays on one line on an iPhone;
-            // the label has what's left.
+            // Beside the label, their room first, so the value stays on one
+            // line on an iPhone; the label has what's left.
             .layoutPriority(1)
         }
         .disabled(field == nil)
