@@ -205,6 +205,142 @@ struct MessageTemplateTests {
         #expect(plain(template.unbracketingTime()) == "{time} <{nick:10}> {text}")
     }
 
+    // MARK: Setting a nick width
+
+    /// The format editor's Nick width steps: Off, then 10 to start, one at
+    /// a time to 40, and down from 1 to Off.
+    @Test func theNickWidthStepsFromOffToTenAndBack() {
+        #expect(MessageTemplate.nickWidth(steppingUpFrom: nil) == 10)
+        #expect(MessageTemplate.nickWidth(steppingUpFrom: 10) == 11)
+        #expect(MessageTemplate.nickWidth(steppingUpFrom: 1) == 2)
+        #expect(MessageTemplate.nickWidth(steppingUpFrom: 39) == 40)
+        // The widest stays the widest.
+        #expect(MessageTemplate.nickWidth(steppingUpFrom: 40) == 40)
+        #expect(MessageTemplate.nickWidth(steppingDownFrom: 10) == 9)
+        #expect(MessageTemplate.nickWidth(steppingDownFrom: 40) == 39)
+        #expect(MessageTemplate.nickWidth(steppingDownFrom: 2) == 1)
+        #expect(MessageTemplate.nickWidth(steppingDownFrom: 1) == nil, "down from 1 is Off")
+        #expect(MessageTemplate.nickWidth(steppingDownFrom: nil) == nil)
+        #expect(MessageTemplate.startingNickWidth == 10)
+        #expect(MessageTemplate.nickWidths.contains(MessageTemplate.startingNickWidth))
+    }
+
+    /// Setting a width writes `{nick:N}` in place of the nick field, and
+    /// none writes `{nick}`, the rest as it was.
+    @Test func setsANickWidthOnTheNickField() throws {
+        func set(_ width: Int?, _ source: String) -> String? {
+            MessageTemplate.settingNickWidth(width, in: source)
+        }
+        // Off ↔ 10, through a step.
+        let on = try #require(set(MessageTemplate.nickWidth(steppingUpFrom: nil), "[{time}] <{nick}> {text}"))
+        #expect(on == "[{time}] <{nick:10}> {text}")
+        #expect(MessageTemplate(on)?.nickWidth == 10, "and it parses with its width")
+        #expect(set(nil, on) == "[{time}] <{nick}> {text}")
+        // 1 → Off.
+        #expect(set(MessageTemplate.nickWidth(steppingDownFrom: 1), "<{nick:1}> {text}") == "<{nick}> {text}")
+        // A width changes in place.
+        #expect(set(8, "<{nick:10}> {text}") == "<{nick:8}> {text}")
+        // A width out of range is the nearest end of it.
+        #expect(set(99, "<{nick}> {text}") == "<{nick:40}> {text}")
+        #expect(set(0, "<{nick}> {text}") == "<{nick:1}> {text}")
+        #expect(set(40, "<{nick:40}> {text}") == "<{nick:40}> {text}")
+        // Spaces written in a width go with it; nothing else changes.
+        #expect(set(12, "<{nick: 10 }> {text}") == "<{nick:12}> {text}")
+    }
+
+    /// The first nick field, unless a later one already has a width.
+    @Test func setsTheFirstNickOrTheOneWithAWidth() {
+        let twice = "{nick}: <{nick}> {text}"
+        #expect(MessageTemplate.settingNickWidth(10, in: twice) == "{nick:10}: <{nick}> {text}")
+        #expect(MessageTemplate.nickField(in: twice) == MessageTemplate.NickField(range: 0..<6, writtenWidth: nil))
+        let later = "{nick}: <{nick:8}> {text}"
+        #expect(MessageTemplate.nickField(in: later)?.width == 8)
+        #expect(MessageTemplate.settingNickWidth(9, in: later) == "{nick}: <{nick:9}> {text}")
+        #expect(MessageTemplate.settingNickWidth(nil, in: later) == "{nick}: <{nick}> {text}")
+        // Two widths (a problem): the first one with a width.
+        #expect(MessageTemplate.settingNickWidth(5, in: "{nick} {nick:8} {nick:9} {text}") == "{nick} {nick:5} {nick:9} {text}")
+    }
+
+    /// Only a nick field is changed: an escaped brace, a nick in a tag,
+    /// other fields and the text around it are as they were.
+    @Test func leavesWhatIsntTheNickFieldAlone() {
+        // Escaped: text, not a field.
+        #expect(MessageTemplate.settingNickWidth(10, in: #"\{nick} <{nick}> {text}"#) == #"\{nick} <{nick:10}> {text}"#)
+        #expect(MessageTemplate.settingNickWidth(10, in: #"\{nick\} {text}"#) == nil)
+        #expect(MessageTemplate.settingNickWidth(10, in: #"`\{nick}` <{nick}> {text}"#) == #"`\{nick}` <{nick:10}> {text}"#)
+        // A field in a code span is one; one in a tag's attributes isn't.
+        #expect(MessageTemplate.settingNickWidth(10, in: "`{nick}` {text}") == "`{nick:10}` {text}")
+        #expect(MessageTemplate.settingNickWidth(10, in: "<span class=\"{nick}\">x</span> {text}") == nil)
+        #expect(MessageTemplate.settingNickWidth(10, in: "<span class=\"{nick}\">{nick}</span> {text}")
+            == "<span class=\"{nick}\">{nick:10}</span> {text}")
+        // Other fields, markup, tags, emoji and line breaks stay as written.
+        let busy = "**[{time:HH:mm}]** <span class=\"nick\">{mode}{nick}</span> 🐈‍⬛ ({account})\n{text} <br>"
+        #expect(MessageTemplate.settingNickWidth(7, in: busy)
+            == "**[{time:HH:mm}]** <span class=\"nick\">{mode}{nick:7}</span> 🐈‍⬛ ({account})\n{text} <br>")
+        // A name that's like the nick's isn't it.
+        #expect(MessageTemplate.settingNickWidth(10, in: "{nickname} {text}") == nil)
+        #expect(MessageTemplate.settingNickWidth(10, in: "{Nick} {text}") == nil)
+    }
+
+    /// No nick field: nothing to set, and no width to read.
+    @Test func aTemplateWithoutANickHasNoWidthToSet() {
+        for source in ["{text}", "", "   ", "[{time}] {text}", "nick: {text}", "{nick", "{ nick } {text}"] {
+            #expect(MessageTemplate.nickField(in: source) == nil, "\(source)")
+            #expect(MessageTemplate.settingNickWidth(10, in: source) == nil, "\(source)")
+        }
+    }
+
+    /// A template with a problem elsewhere still has its nick found and
+    /// set: the parser reads on past what's wrong.
+    @Test func setsTheNickWidthInATemplateWithAProblem() {
+        let broken: [(String, String)] = [
+            // An unknown field, a field in the wrong case, a brace left open, before the nick.
+            ("{Time} <{nick}> {text}", "{Time} <{nick:10}> {text}"),
+            ("{when} <{nick}> {text}", "{when} <{nick:10}> {text}"),
+            ("{ <{nick}> {text}", "{ <{nick:10}> {text}"),
+            // No {text}, or two.
+            ("<{nick}>", "<{nick:10}>"),
+            ("<{nick}> {text} {text}", "<{nick:10}> {text} {text}"),
+            // Tags that don't pair, and a color that isn't one.
+            ("</b><{nick}> {text}", "</b><{nick:10}> {text}"),
+            ("<b><{nick}> {text}", "<b><{nick:10}> {text}"),
+            ("<b>x</i><{nick}> {text}", "<b>x</i><{nick:10}> {text}"),
+            ("<span class=\"sparkly\">{nick}</span> {text}", "<span class=\"sparkly\">{nick:10}</span> {text}"),
+            // The width on the wrong line, or after the text.
+            ("<{nick}> [{time}]<br>{text}", "<{nick:10}> [{time}]<br>{text}"),
+            ("{text} <{nick}>", "{text} <{nick:10}>"),
+        ]
+        for (source, expected) in broken {
+            #expect(MessageTemplate.settingNickWidth(MessageTemplate.nickWidth(steppingUpFrom: nil), in: source) == expected, "\(source)")
+        }
+        // A wrong width reads as near as it can, so a step makes it right.
+        #expect(MessageTemplate.nickField(in: "<{nick:99}> {text}")?.width == 40)
+        #expect(MessageTemplate.nickField(in: "<{nick:0}> {text}")?.width == 1)
+        #expect(MessageTemplate.nickField(in: "<{nick:99999999999999999999}> {text}")?.width == 40)
+        #expect(MessageTemplate.nickField(in: "<{nick:}> {text}")?.width == nil)
+        #expect(MessageTemplate.nickField(in: "<{nick:wide}> {text}")?.width == nil)
+        #expect(MessageTemplate.nickField(in: "<{nick:wide}> {text}")?.hasWidth == true)
+        #expect(MessageTemplate.settingNickWidth(39, in: "<{nick:99}> {text}") == "<{nick:39}> {text}")
+        #expect(MessageTemplate.settingNickWidth(10, in: "<{nick:wide}> {text}") == "<{nick:10}> {text}")
+        // The width a step writes parses: the problem was the width.
+        #expect(MessageTemplate("<{nick:39}> {text}") != nil)
+        // Over the length a field can hold for a format, nothing is read.
+        #expect(MessageTemplate.nickField(in: "{nick} {text}" + String(repeating: "x", count: 5_000)) == nil)
+    }
+
+    /// Reading the nicks doesn't change what the parser says: the
+    /// problems are as they were.
+    @Test func findingTheNickLeavesTheParserAsItWas() {
+        #expect(problem("{Time} <{nick}> {text}") == "Fields are lowercase: write {time}.")
+        #expect(problem("</b>{nick} {text}") == "</b> has no <b> before it.")
+        #expect(problem("<b>x</i>{nick} {text}") == "<b> isn't closed before </i>.")
+        #expect(problem("<b>{nick} {text}") == "<b> isn't closed: add </b>.")
+        #expect(problem("{nick:8} {nick:9} {text}") == "Only one {nick} can have a width: write {nick} for the others.")
+        if case .failure(let twice) = MessageTemplate.parse("{nick:8} {nick:9} {text}") {
+            #expect(twice.offset == 9, "the second width's offset")
+        }
+    }
+
     // MARK: Markdown
 
     @Test func readsMarkdownEmphasisAndCode() throws {

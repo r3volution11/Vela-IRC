@@ -233,11 +233,22 @@ private struct TemplateParser {
     let chars: [Character]
     var index = 0
     var segments: [Segment] = []
-    /// Where each `{nick:N}` starts, in characters, in order.
-    var nickWidthOffsets: [Int] = []
+    /// Every `{nick}` and `{nick:…}` as it's written, in order: a width
+    /// that's wrong too, read before the parser says so.
+    var nicks: [MessageTemplate.NickField] = []
+    /// Reads on past what's wrong, as text, instead of stopping at it: to
+    /// find the nicks in a template with a problem (`MessageTemplate
+    /// .nickField(in:)`), never to draw one.
+    let recovering: Bool
 
-    init(_ chars: [Character]) {
+    init(_ chars: [Character], recovering: Bool = false) {
         self.chars = chars
+        self.recovering = recovering
+    }
+
+    /// Where each `{nick:N}` starts, in characters, in order.
+    var nickWidthOffsets: [Int] {
+        nicks.filter(\.hasWidth).map(\.range.lowerBound)
     }
 
     /// The characters a backslash makes text.
@@ -267,8 +278,7 @@ private struct TemplateParser {
                     index += 1
                 }
             case "{":
-                let field = try readField(end: end)
-                segments.append(.field(field, style))
+                try appendField(end: end, style: style)
             case "\n", "\r", "\r\n":
                 // (\r\n is one Character.)
                 segments.append(.lineBreak)
@@ -284,15 +294,25 @@ private struct TemplateParser {
                     segments.append(.lineBreak)
                     index = tag.end
                 case .open(let name, let attributes):
-                    let inner = try style.adding(name, attributes: attributes, at: index)
+                    // Recovering, a tag with a problem (a color that isn't
+                    // one) opens with the style it's in.
+                    let inner = recovering
+                        ? (try? style.adding(name, attributes: attributes, at: index)) ?? style
+                        : try style.adding(name, attributes: attributes, at: index)
                     let opened = index
                     index = tag.end
                     try parse(until: end, style: inner, openTag: (name, opened))
                 case .close(let name):
-                    guard let openTag else {
-                        throw MessageTemplateProblem("</\(name.rawValue)> has no <\(name.rawValue)> before it.", at: index)
-                    }
-                    guard openTag.tag == name else {
+                    guard let openTag, openTag.tag == name else {
+                        // Recovering, a closing tag that closes nothing is
+                        // passed over.
+                        if recovering {
+                            index = tag.end
+                            continue
+                        }
+                        guard let openTag else {
+                            throw MessageTemplateProblem("</\(name.rawValue)> has no <\(name.rawValue)> before it.", at: index)
+                        }
                         throw MessageTemplateProblem("<\(openTag.tag.rawValue)> isn't closed before </\(name.rawValue)>.", at: openTag.at)
                     }
                     index = tag.end
@@ -324,7 +344,7 @@ private struct TemplateParser {
                 index += 1
             }
         }
-        if let openTag {
+        if let openTag, !recovering {
             throw MessageTemplateProblem("<\(openTag.tag.rawValue)> isn't closed: add </\(openTag.tag.rawValue)>.", at: openTag.at)
         }
     }
@@ -334,8 +354,7 @@ private struct TemplateParser {
         while index < end {
             let character = chars[index]
             if character == "{" {
-                let field = try readField(end: end)
-                segments.append(.field(field, style))
+                try appendField(end: end, style: style)
             } else if character == "\\", index + 1 < end, chars[index + 1] == "{" || chars[index + 1] == "}" {
                 append(chars[index + 1], style)
                 index += 2
@@ -356,6 +375,20 @@ private struct TemplateParser {
 
     // MARK: Fields
 
+    /// The field at `index` (a `{`), in `style`, moving past its `}`.
+    /// Recovering, a `{` that doesn't start a field is text.
+    mutating func appendField(end: Int, style: Style) throws(MessageTemplateProblem) {
+        let start = index
+        do throws(MessageTemplateProblem) {
+            segments.append(.field(try readField(end: end), style))
+        } catch {
+            guard recovering else { throw error }
+            index = start
+            append("{", style)
+            index += 1
+        }
+    }
+
     /// The field at `index` (a `{`), moving past its `}`.
     mutating func readField(end: Int) throws(MessageTemplateProblem) -> MessageTemplate.Field {
         let start = index
@@ -367,7 +400,9 @@ private struct TemplateParser {
         let name = String(chars[(start + 1)..<close])
         index = close + 1
         switch name {
-        case "nick": return .nick(width: nil)
+        case "nick":
+            nicks.append(MessageTemplate.NickField(range: start..<index, writtenWidth: nil))
+            return .nick(width: nil)
         case "mode": return .mode
         case "account": return .account
         case "text": return .text
@@ -381,9 +416,9 @@ private struct TemplateParser {
                 return .time(pattern: pattern)
             }
             if name.hasPrefix("nick:") {
-                let width = try Self.nickWidth(String(name.dropFirst(5)), at: start)
-                nickWidthOffsets.append(start)
-                return .nick(width: width)
+                let written = String(name.dropFirst(5))
+                nicks.append(MessageTemplate.NickField(range: start..<index, writtenWidth: written))
+                return .nick(width: try Self.nickWidth(written, at: start))
             }
             let lowered = name.lowercased()
             if ["nick", "mode", "account", "text", "time"].contains(lowered) {
@@ -845,5 +880,92 @@ extension MessageTemplate {
         return MessageTemplateProblem(
             "A nick width lines up the text after it: put {nick:\(width)} before {text}, on its line.", at: offsets.first
         )
+    }
+}
+
+// MARK: - Setting a nick width
+
+extension MessageTemplate {
+    /// A `{nick}` or `{nick:N}` as it's written in a template's text: the
+    /// one the format editor's Nick width changes (``nickField(in:)``).
+    public struct NickField: Hashable, Sendable {
+        /// From its `{` to its `}`, in characters.
+        public var range: Range<Int>
+        /// What's after `nick:` as written (`"10"`, `" 10"`, `"wide"`),
+        /// or nil for `{nick}`.
+        public var writtenWidth: String?
+
+        public init(range: Range<Int>, writtenWidth: String?) {
+            self.range = range
+            self.writtenWidth = writtenWidth
+        }
+
+        /// Whether it's written with a width, `{nick:…}`, right or wrong.
+        public var hasWidth: Bool { writtenWidth != nil }
+
+        /// Its width, nil for none. A width that's wrong reads as near as
+        /// it can, so a step from it makes one that's right: a number out
+        /// of range as the nearest end of ``MessageTemplate/nickWidths``
+        /// (`{nick:99}` is 40), anything else as none (`{nick:wide}`).
+        public var width: Int? {
+            guard let written = writtenWidth?.trimmingCharacters(in: .whitespaces), !written.isEmpty,
+                  written.allSatisfy({ $0.isASCII && $0.isNumber })
+            else { return nil }
+            // Too many digits for an Int is too wide too.
+            let width = Int(written) ?? Int.max
+            return min(max(width, nickWidths.lowerBound), nickWidths.upperBound)
+        }
+    }
+
+    /// Longer than this, the format editor's field holds a paste, not a
+    /// format, and isn't read for its nick (a template has to be under
+    /// ``maximumLength`` anyway).
+    private static let longestReadForNick = 4 * maximumLength
+
+    /// The nick field in `source` that a nick width goes on: the first
+    /// one with a width, or else the first one. nil when there's none.
+    ///
+    /// Found as the parser reads the template, so an escaped `\{nick}`, or
+    /// one inside a tag, is text and never this; and read on past anything
+    /// else that's wrong with the template (an unknown field, a tag that
+    /// isn't closed), as text.
+    public static func nickField(in source: String) -> NickField? {
+        guard source.count <= longestReadForNick else { return nil }
+        var parser = TemplateParser(Array(source), recovering: true)
+        // Recovering, it reads to the end without a problem.
+        try? parser.parseAll()
+        return parser.nicks.first(where: \.hasWidth) ?? parser.nicks.first
+    }
+
+    /// `source` with the nick width set to `width` (nil for none, `{nick}`)
+    /// on its ``nickField(in:)``; everything else stays as it was written.
+    /// A width out of ``nickWidths`` is the nearest end of it. nil when
+    /// `source` has no nick field.
+    public static func settingNickWidth(_ width: Int?, in source: String) -> String? {
+        guard let field = nickField(in: source) else { return nil }
+        let written = width.map { "{nick:\(min(max($0, nickWidths.lowerBound), nickWidths.upperBound))}" } ?? "{nick}"
+        let start = source.index(source.startIndex, offsetBy: field.range.lowerBound)
+        let end = source.index(start, offsetBy: field.range.count)
+        var result = source
+        result.replaceSubrange(start..<end, with: written)
+        return result
+    }
+
+    /// Where the format editor's Nick width starts from none: the room of
+    /// ten characters, which holds most nicks.
+    public static let startingNickWidth = 10
+
+    /// The nick width a step up from `width` makes, nil being none: from
+    /// none, ``startingNickWidth``; then one more, up to the widest.
+    public static func nickWidth(steppingUpFrom width: Int?) -> Int {
+        guard let width else { return startingNickWidth }
+        return min(max(width + 1, nickWidths.lowerBound), nickWidths.upperBound)
+    }
+
+    /// The nick width a step down from `width` makes: one less, and from
+    /// the narrowest, none (nil).
+    public static func nickWidth(steppingDownFrom width: Int?) -> Int? {
+        guard let width, width > nickWidths.lowerBound else { return nil }
+        return min(width - 1, nickWidths.upperBound)
     }
 }
