@@ -81,6 +81,11 @@ struct MessageListView: View {
     @State private var typingShown = false
     /// The typing line's measured height.
     @State private var typingLineHeight: CGFloat = 0
+    #if os(macOS)
+    /// Settling the reader's place, held while the list's width changes,
+    /// once it holds still (`holdPlaceThroughWidthChange`).
+    @State private var widthSettle: Task<Void, Never>?
+    #endif
     /// This list's place in `messageListLink`, while it's on screen.
     @State private var linkToken: UUID?
     /// This list's place in the window's `ListHandover`, while it's on
@@ -461,23 +466,26 @@ struct MessageListView: View {
 
     private func scrollMetricsChanged(from old: ScrollMetrics, to new: ScrollMetrics) {
         var new = new
-        #if os(iOS)
         // Against the width this list last saw, not `old`'s: SwiftUI can
         // hand over a geometry with the new width as the old one.
         let lastWidth = controller.listWidth
         controller.listWidth = new.containerWidth
         let isNewWidth = lastWidth > 0 && abs(new.containerWidth - lastWidth) > 0.5
+        #if os(iOS)
         if isNewWidth { controller.end.widthChanged() }
         #endif
         new.contentEnd = controller.contentEnd(in: new)
-        #if os(iOS)
         if isNewWidth {
+            // Before the new geometry is judged.
+            #if os(iOS)
             widthChanged()
+            #else
+            holdPlaceThroughWidthChange()
+            #endif
         } else if !controller.holdsPlace, controller.scrollDriver != .programmatic {
             // Not mid-jump, nor while the reader's row is held.
             controller.readingRow = controller.isPinnedToBottom ? nil : controller.topVisibleID
         }
-        #endif
         positionChanged(new)
 
         // Near the top and still scrolling up: fetch older history.
@@ -568,6 +576,64 @@ struct MessageListView: View {
         metrics.contentEnd = end
         positionChanged(metrics)
     }
+
+    #if os(macOS)
+    /// How long the list's width holds still before the place held through
+    /// its change is settled: longer than the pass or two it takes the list
+    /// to be laid out at a new width.
+    private static let widthSettleDelay: Duration = .milliseconds(300)
+
+    /// The list got wider or narrower (the window resized, the member list
+    /// shown, a tile's divider dragged) while the reader was up the
+    /// conversation: nothing pins it until its width has held still a
+    /// moment (`widthSettleDelay`), which each change of a live resize
+    /// starts again. Then, if the change left the list at the newest line
+    /// with the row they were reading out of view, that row goes back to
+    /// the top, and the place is held from there as on iOS (`widthChanged`).
+    /// Otherwise the place is let go where the list is, which follows the
+    /// newest line again only if it's at it (`ScrollPinning.widthSettled`).
+    /// Nothing scrolls while the width changes, and nothing is settled once
+    /// another scroll has moved the list since (a jump, Page Up): the place
+    /// is then that scroll's to keep or let go.
+    ///
+    /// Laid out at a new width, the lazy stack measures its rows anew and
+    /// estimates the rest again, and on macOS 27.0 the estimate can fall
+    /// short of where the reader is: a long channel's 37,846 points came out
+    /// at 35,420, with the reader at 35,415. AppKit then holds the list at
+    /// that end, where the stack lays out the space after the last row, at
+    /// the bottom of the view, as at the newest line. Narrower, the estimate
+    /// grew back on the next pass, but the list had taken that pass for the
+    /// reader going back down and followed the newest line from then on.
+    /// Wider, it stayed short, and the list stayed at the newest line
+    /// (issue #115). macOS 26 did the same, narrowing a conversation a page
+    /// up. macOS 27.3 keeps the list up the conversation itself, though not
+    /// always at the same row.
+    private func holdPlaceThroughWidthChange() {
+        guard !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
+        controller.holdPlace()
+        let begun = controller.programmaticScrollGeneration
+        widthSettle?.cancel()
+        widthSettle = Task { @MainActor in
+            try? await Task.sleep(for: Self.widthSettleDelay)
+            guard !Task.isCancelled, controller.isShown, controller.holdsPlace, !controller.isUserScrolling,
+                  controller.programmaticScrollGeneration == begun else { return }
+            if let row = controller.readingRow, placeWentToTheNewestLine(from: row) {
+                scroll(to: row, at: 0, quietly: true, holdsPlace: true)
+            } else if controller.widthSettled() {
+                markAllSeen()
+            }
+            updatePill()
+        }
+    }
+
+    /// The list is at the newest line, and `row`, the one the reader was
+    /// reading as its width began to change, is out of view.
+    private func placeWentToTheNewestLine(from row: DisplayItemID) -> Bool {
+        guard let metrics = controller.metrics, !metrics.fitsWithoutScrolling, ScrollPinning.isNearBottom(metrics),
+              !controller.visibleIDs.contains(row) else { return false }
+        return controller.displayCache.items.contains { $0.id == row }
+    }
+    #endif
 
     private func updatePill() {
         let farFromBottom = controller.metrics.map { $0.distanceFromBottom > $0.containerHeight * 0.5 } ?? false
@@ -1401,21 +1467,17 @@ private struct ListScrollPosition: ViewModifier {
 }
 
 extension ScrollMetrics {
-    #if os(iOS)
-    private static let tracksWidth = true
-    #else
-    private static let tracksWidth = false
-    #endif
-
     init(_ geometry: ScrollGeometry) {
         self.init(
             visibleMinY: geometry.visibleRect.minY,
             visibleMaxY: geometry.visibleRect.maxY,
             contentHeight: geometry.contentSize.height,
             containerHeight: geometry.containerSize.height,
-            // Only iOS keeps the place through a new width (`widthChanged`):
-            // on the Mac, the width alone doesn't report a change.
-            containerWidth: Self.tracksWidth ? geometry.containerSize.width : 0
+            // The reader's place is kept through a new width: on iOS by
+            // putting the row at the top back (`widthChanged`), on the Mac by
+            // holding it until the width holds still
+            // (`holdPlaceThroughWidthChange`).
+            containerWidth: geometry.containerSize.width
         )
     }
 }

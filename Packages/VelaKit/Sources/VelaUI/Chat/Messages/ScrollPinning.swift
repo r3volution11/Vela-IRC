@@ -340,9 +340,25 @@ nonisolated struct ScrollPinning: Sendable {
     /// the top, and the list stays unpinned even where that shows the
     /// newest line, until the reader scrolls, sends or jumps. Turned back,
     /// it's at the same row again rather than following the newest line.
+    ///
+    /// On the Mac (the window resized), the row is put back only when the
+    /// change took the list to the newest line; otherwise the place is let
+    /// go once the width holds still (`widthSettled()`).
     mutating func holdPlace() {
         guard !isPinned else { return }
         holdsPlace = true
+    }
+
+    /// The list's width has held still a moment after a change the place
+    /// was held through (the Mac): the place is let go, and a list that's
+    /// at the newest line then follows it again, as it does when the window
+    /// grows to show it. Returns whether it does.
+    mutating func widthSettled() -> Bool {
+        guard holdsPlace else { return false }
+        holdsPlace = false
+        guard let metrics, Self.isAtBottom(metrics) else { return false }
+        isPinned = true
+        return true
     }
 
     /// Anything else moved the list (a jump, the keyboard): the place it
