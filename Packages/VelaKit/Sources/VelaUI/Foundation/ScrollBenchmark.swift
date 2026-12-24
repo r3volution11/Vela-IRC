@@ -4,6 +4,7 @@
 
 #if os(macOS)
 import AppKit
+import ApplicationServices
 #else
 import UIKit
 #endif
@@ -39,7 +40,7 @@ import VelaTheme
 /// - Scrolling is synthetic trackpad input: precise scroll-wheel events
 ///   with gesture phases, sent to the main window at 120 a second, for each
 ///   swipe and the glide after it (see `swipe(at:distance:duration:velocity:)`).
-///   No accessibility permission is needed.
+///   No accessibility permission is needed, for this or for `sweep-a11y`.
 /// - It never needs your attention: the window is put on screen, in front,
 ///   where it draws and its display link runs as usual, but it's fully
 ///   transparent and lets clicks through (`--bench-window visible` shows
@@ -62,13 +63,17 @@ import VelaTheme
 ///   48 points every frame, up and down, for costs that don't depend on the
 ///   frame rate), and `sweep-a11y` (the same with SwiftUI's accessibility
 ///   turned on, see below).
-/// - Accessibility: once any accessibility client looks at the window
+/// - Accessibility: once any accessibility client looks at the app
 ///   (VoiceOver, window managers, launchers…), SwiftUI builds accessibility
-///   for every row it lays out, which doubles the cost of scrolling, and
-///   that can happen mid-run. Each scenario reports which way it ran;
-///   `sweep-a11y` turns it on for the rest of the run, and
-///   `--bench-accessibility on` from the start (see
-///   `ScrollBenchmarkHostingView`).
+///   for every row it lays out, which costs more than twice as much to
+///   scroll, and that can happen mid-run. `sweep-a11y` turns it on for the
+///   rest of the run, and `--bench-accessibility on` from the start, the way
+///   such a client does: the run is an accessibility client of itself for a
+///   moment (see `ScrollBenchmarkAccessibilityClient`). Each scenario reports
+///   which way it ran, who turned it on, and how often other apps asked
+///   during it (see `ScrollBenchmarkHostingView`), and
+///   `scripts/benchmark-scroll.sh` leaves out the scenarios another app
+///   changed.
 /// - Measured per scenario: frame intervals from the window's display link
 ///   while the list moves (p50/p95/p99, frames over 1.5× and 2× the refresh
 ///   interval, hitch time per second), how far the list moved, process CPU
@@ -159,7 +164,8 @@ enum ScrollBenchmark {
 struct ScrollBenchmarkOptions {
     enum Scenario: String, CaseIterable {
         case slow, medium, fling, jump, sweep
-        /// `sweep` again with SwiftUI's accessibility on.
+        /// `sweep` again with SwiftUI's accessibility on, turned on as an
+        /// accessibility client does.
         case sweepAccessibility = "sweep-a11y"
         /// With tiles (`--bench-tiles`): the first divider moved every frame
         /// for 4 seconds, as a drag does; asked for by name only.
@@ -183,7 +189,7 @@ struct ScrollBenchmarkOptions {
     /// which never becomes key, gets no hover events anyway.
     var movesPointer = false
     /// `--bench-accessibility on`: SwiftUI's accessibility is turned on
-    /// before the first scenario (see `ScrollBenchmarkHostingView`).
+    /// before the first scenario (see `ScrollBenchmarkAccessibilityClient`).
     var forcesAccessibility = false
     /// `--bench-window visible`: the window can be seen. By default it's
     /// on screen, drawing as usual, but fully transparent.
@@ -332,17 +338,17 @@ final class ScrollBenchmarkRunner: NSObject {
         movePointer(into: scrollView)
         await sleep(1)
         takeCensus("start")
-        if options.forcesAccessibility { turnOnAccessibility(in: window) }
+        if options.forcesAccessibility { turnOnAccessibility() }
         appWasActive = NSApp.isActive
         windowWasKey = window.isKeyWindow
         startTraffic()
 
         for scenario in options.scenarios {
             if scenario == .sweepAccessibility {
-                turnOnAccessibility(in: window)
+                turnOnAccessibility()
                 await sleep(0.5)
             }
-            let accessibilityBefore = accessibilityIsActive()
+            let accessibilityBefore = accessibilityIsOn()
             let requestsBefore = hosting?.accessibilityRequests ?? 0
             switch scenario {
             case .slow: await slow()
@@ -354,11 +360,16 @@ final class ScrollBenchmarkRunner: NSObject {
             case .resize: await resize(pausing: false)
             case .resizePauses: await resize(pausing: true)
             }
-            let accessibilityAfter = accessibilityIsActive()
+            let accessibilityAfter = accessibilityIsOn()
             if !results.isEmpty {
                 results[results.count - 1]["accessibility"] = accessibilityBefore == accessibilityAfter
                     ? (accessibilityAfter ? "on" : "off")
                     : "turned on"
+                // Who turned it on: "benchmark" or "another app".
+                if accessibilityAfter, let by = accessibilityOnBy {
+                    results[results.count - 1]["accessibilityBy"] = by
+                }
+                // Other apps' requests only: the benchmark's own aren't counted.
                 results[results.count - 1]["accessibilityRequests"] = (hosting?.accessibilityRequests ?? 0) - requestsBefore
             }
             await sleep(0.8)
@@ -887,26 +898,31 @@ final class ScrollBenchmarkRunner: NSObject {
 
     // MARK: Accessibility
 
-    /// Whether SwiftUI is building accessibility for the views yet (see
-    /// `ScrollBenchmarkHostingView`).
-    private func accessibilityIsActive() -> Bool {
-        (hosting?.accessibilityRequests ?? 0) > 0
+    /// Who turned SwiftUI's accessibility on, once it is: "benchmark"
+    /// (`sweep-a11y`, `--bench-accessibility on`) or "another app".
+    private var accessibilityOnBy: String?
+
+    /// Whether SwiftUI is building accessibility for the views (see
+    /// `ScrollBenchmarkHostingView.buildsAccessibility`). On without the
+    /// benchmark having turned it on, another app did.
+    private func accessibilityIsOn() -> Bool {
+        guard let hosting, hosting.buildsAccessibility else { return false }
+        if accessibilityOnBy == nil { accessibilityOnBy = "another app" }
+        return true
     }
 
-    /// Asks for the window's accessibility elements, as a client does when
-    /// it first looks at a window, which turns SwiftUI's accessibility on
-    /// for the rest of the run.
-    private func turnOnAccessibility(in window: NSWindow) {
-        var queue: [Any] = [window]
-        var visited = 0
-        while !queue.isEmpty, visited < 50 {
-            let element = queue.removeFirst()
-            visited += 1
-            guard let element = element as? NSAccessibilityProtocol else { continue }
-            _ = element.accessibilityRole()
-            _ = element.accessibilityFrame()
-            queue.append(contentsOf: element.accessibilityChildren() ?? [])
+    /// Turns SwiftUI's accessibility on for the rest of the run, the way an
+    /// accessibility client does when it first looks at the app (see
+    /// `ScrollBenchmarkAccessibilityClient`).
+    private func turnOnAccessibility() {
+        guard let hosting, !accessibilityIsOn() else { return }
+        let looked = hosting.askingForTheBenchmark { ScrollBenchmarkAccessibilityClient.look(at: getpid()) }
+        guard hosting.buildsAccessibility else {
+            notes.append("SwiftUI's accessibility didn't turn on: \(looked)")
+            return
         }
+        accessibilityOnBy = "benchmark"
+        notes.append("SwiftUI's accessibility turned on: \(looked)")
     }
 
     // MARK: Time
@@ -923,26 +939,111 @@ final class ScrollBenchmarkRunner: NSObject {
 
 // MARK: - Accessibility
 
-/// The main view's hosting view, which notices accessibility clients.
+/// The main view's hosting view, which tells whether SwiftUI is building
+/// accessibility, and counts other apps' accessibility requests.
 ///
-/// Once an accessibility client has asked the app about its views
-/// (VoiceOver, but also window managers, launchers, menu bar organizers and
-/// the like, such as BetterTouchTool, Bartender or Alfred, whenever they look
-/// at a window), SwiftUI builds accessibility for its views from then on:
-/// it evaluates every row's accessibility label and actions as the row is
-/// built, which makes scrolling cost about twice as much. A client can ask
-/// at any time, even in the middle of a run, and nothing in the app can stop
-/// it. Clients reach SwiftUI's views through this view's children, so it
-/// counts how often they're asked for, and each scenario says how it ran
-/// (`accessibility`: on, off, or turned on during it). `--bench-accessibility on`
-/// turns it on before the first scenario by asking for them itself, so
-/// every run measures the same thing.
+/// Once an accessibility client has asked the app anything (VoiceOver, but
+/// also window managers, launchers, menu bar organizers and the like, such as
+/// BetterTouchTool, Bartender or Alfred, whenever they look at a window),
+/// SwiftUI builds accessibility for its views from then on: it builds every
+/// row's accessibility element, label and actions as the row is laid out,
+/// which makes scrolling cost more than twice as much. A client can ask at
+/// any time, even in the middle of a run, and nothing in the app can stop it.
+/// Until SwiftUI builds accessibility, this view has no accessibility
+/// children, which is how `buildsAccessibility` tells. Clients reach SwiftUI's
+/// views through this view's children (or the element at a point), so it
+/// counts how often those are asked for, leaving out the benchmark's own
+/// requests, and each scenario says how it ran (`accessibility`: on, off, or
+/// turned on during it; `accessibilityBy`; `accessibilityRequests`).
 final class ScrollBenchmarkHostingView: NSHostingView<AnyView> {
+    /// Other apps' requests for this view's children or the element at a point.
     private(set) var accessibilityRequests = 0
+    private var benchmarkIsAsking = false
+
+    /// Whether SwiftUI is building accessibility for its views. Asking turns
+    /// it on, too, once any client has asked the app anything, as SwiftUI
+    /// would at its next chance anyway.
+    var buildsAccessibility: Bool {
+        askingForTheBenchmark { !(accessibilityChildren() ?? []).isEmpty }
+    }
+
+    /// Runs `body` without counting its requests as another app's.
+    func askingForTheBenchmark<T>(_ body: () -> T) -> T {
+        let wasAsking = benchmarkIsAsking
+        benchmarkIsAsking = true
+        defer { benchmarkIsAsking = wasAsking }
+        return body()
+    }
 
     override func accessibilityChildren() -> [Any]? {
-        accessibilityRequests += 1
+        if !benchmarkIsAsking { accessibilityRequests += 1 }
         return super.accessibilityChildren()
+    }
+
+    override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+        if !benchmarkIsAsking { accessibilityRequests += 1 }
+        return super.accessibilityHitTest(point)
+    }
+}
+
+/// The benchmark as an accessibility client of its own app, for a moment,
+/// which turns SwiftUI's accessibility on the way another app's client does.
+///
+/// SwiftUI's hosting view builds accessibility for its views once it's
+/// asked for them (its children, the element at a point) after AppKit has
+/// answered a request from an accessibility client, while it's answering
+/// one, or once VoiceOver has set the app's AXEnhancedUserInterface. (In
+/// SwiftUI on macOS 26 and 27, `NSHostingView.accessibilityNodes(options:)`
+/// checks AppKit's `NSAccessibilityReceivedRequests()` and
+/// `NSAccessibilityEnhancedUserInterfaceEnabled()` and HIServices'
+/// `_AXGetClientForCurrentRequestUntrusted()`, none of them public.) Clients
+/// ask through the Accessibility API, so asking the views for their elements
+/// directly, as the benchmark once did, isn't a request: `sweep-a11y` then
+/// measured accessibility off, unless another app had happened to ask. This
+/// asks through the same public API (`AXUIElement`), which answers the app's
+/// own requests in process, at once, and without the Accessibility
+/// permission, which only asking other apps needs: the app's windows, and a
+/// few levels down, their elements' roles, frames and children, as a window
+/// manager reads them.
+enum ScrollBenchmarkAccessibilityClient {
+    /// Reads the windows of the app with process `pid`; says what it read,
+    /// and what failed.
+    static func look(at pid: pid_t) -> String {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 2)
+        var requests = 0
+        var errors: [Int32: Int] = [:]
+        func copy(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            requests += 1
+            let error = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+            switch error {
+            case .success: return value
+            // Elements without that attribute: answered all the same.
+            case .noValue, .attributeUnsupported: return nil
+            default:
+                errors[error.rawValue, default: 0] += 1
+                return nil
+            }
+        }
+        let windows = copy(app, kAXWindowsAttribute) as? [AXUIElement] ?? []
+        var queue = windows
+        var visited = 0
+        while !queue.isEmpty, visited < 50 {
+            let element = queue.removeFirst()
+            visited += 1
+            _ = copy(element, kAXRoleAttribute)
+            _ = copy(element, kAXPositionAttribute)
+            _ = copy(element, kAXSizeAttribute)
+            queue.append(contentsOf: (copy(element, kAXChildrenAttribute) as? [AXUIElement] ?? []).prefix(20))
+        }
+        var summary = "\(windows.count) window\(windows.count == 1 ? "" : "s") and \(visited) elements read, \(requests) requests"
+        if !errors.isEmpty {
+            // -25211 (kAXErrorAPIDisabled): this process may not use the
+            // Accessibility API.
+            summary += ", failed: " + errors.sorted { $0.key < $1.key }.map { "AXError \($0.key) ×\($0.value)" }.joined(separator: ", ")
+        }
+        return summary
     }
 }
 #endif
@@ -1225,9 +1326,14 @@ enum ScrollBenchmarkReport {
                 let value = scenario[column.key] as? Double ?? Double(scenario[column.key] as? Int ?? 0)
                 row += pad(String(format: "%.\(column.decimals)f", value), max(8, column.title.count + 2))
             }
-            lines.append(row + "  " + (scenario["accessibility"] as? String ?? "?"))
+            var accessibility = scenario["accessibility"] as? String ?? "?"
+            if scenario["accessibilityBy"] as? String == "another app" { accessibility += ", by another app" }
+            if let requests = scenario["accessibilityRequests"] as? Int, requests > 0 {
+                accessibility += ", \(requests) request\(requests == 1 ? "" : "s") from another app"
+            }
+            lines.append(row + "  " + accessibility)
         }
-        lines.append("a11y: whether SwiftUI was serving an accessibility client, which makes scrolling cost more")
+        lines.append("a11y: whether SwiftUI was building accessibility for an accessibility client, which makes scrolling cost more")
         lines.append(String(format: "memory: peak %.0f MB, at the end %.0f MB", memory["peakMB"] as? Double ?? 0, memory["endMB"] as? Double ?? 0))
         if let error = report["error"] as? String { lines.append("error: \(error)") }
         return lines.joined(separator: "\n")
