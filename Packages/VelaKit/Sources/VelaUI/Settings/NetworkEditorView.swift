@@ -577,7 +577,7 @@ struct NetworkEditorView: View {
         ) {
             ThemedTextEditor(
                 text: $draft.performCommands,
-                placeholder: "/mode \(draft.nick.isEmpty ? "nick" : draft.nick) +x\n/msg ChanServ op #vela",
+                placeholder: draft.performPlaceholder,
                 accessibilityName: "Perform commands",
                 minHeight: 74,
                 // IRC commands: no spelling, autocorrect or smart quotes.
