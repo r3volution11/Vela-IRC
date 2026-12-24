@@ -215,23 +215,55 @@ struct ColumnsFitTests {
         #expect(layout(402).textWidth >= 15 * 16)
     }
 
-    /// A time on the right keeps its column, shorter; only stacking moves it.
-    @Test func aTimeOnTheRightKeepsItsColumn() throws {
-        let fit = try #require(layout(375, position: .right).fit)
-        #expect(fit.timeMode == .column && fit.timeWidth > 0 && fit.timePattern == "h:mm")
+    /// A time at the right edge goes under the name too, under 15 em, as
+    /// one on the left does: the same widths, the text the same.
+    @Test func aTimeOnTheRightGoesUnderTheNameUnder15Em() throws {
+        let right = layout(375, position: .right)
+        let fit = try #require(right.fit)
+        #expect(fit.timeMode == .underName && fit.timeWidth == 0 && !fit.isStacked)
+        #expect(fit.timePattern == "h:mm")
         let left = layout(375)
-        #expect(layout(375, position: .right).textWidth < left.textWidth)
-        #expect(try #require(layout(375, size: 45, position: .right).fit).isStacked)
+        #expect(right == left)
+        // Stacked, as from the left: the whole time, above the message.
+        let stacked = try #require(layout(375, size: 45, position: .right).fit)
+        #expect(stacked.isStacked && stacked.timePattern == "h:mm a")
+    }
+
+    /// At 15 em or more, a time at the right edge keeps its column there,
+    /// shorter ('h:mm').
+    @Test func aTimeOnTheRightKeepsItsColumnFrom15Em() throws {
+        let wide = layout(420, position: .right)
+        let fit = try #require(wide.fit)
+        #expect(fit.timeMode == .column && fit.timeWidth > 0 && fit.timePattern == "h:mm")
+        #expect(wide.textWidth >= 15 * 16)
+        // Narrowing, it keeps its column while the text gets 15 em, then
+        // goes under the name for good (until the columns stack).
+        var underName = false
+        for width in stride(from: CGFloat(600), through: 300, by: -1) {
+            let result = layout(width, position: .right)
+            guard let fit = result.fit, !fit.isStacked else { continue }
+            if fit.timeMode == .column {
+                #expect(!underName, "back in its column at \(width)")
+                #expect(result.textWidth >= 15 * 16, "\(width)")
+            } else {
+                underName = true
+            }
+        }
+        #expect(underName)
     }
 
     /// Times on their own lines (Top, Bottom) and no times: only the names
-    /// and gaps give way.
+    /// and gaps give way, and the time never goes under the name.
     @Test(arguments: [TimestampPosition.top, .bottom])
     func timesOnTheirOwnLinesKeepTheirPattern(position: TimestampPosition) throws {
         let fit = try #require(layout(375, position: position).fit)
         #expect(fit.timePattern == "h:mm a" && fit.timeWidth == 0 && fit.timeMode == .column)
         let none = try #require(layout(375, times: false).fit)
         #expect(none.timeWidth == 0 && none.timeMode == .column)
+        for width in stride(from: CGFloat(600), through: 200, by: -5) {
+            #expect(layout(width, position: position).fit?.timeMode != .underName, "\(width)")
+            #expect(layout(width, times: false).fit?.timeMode != .underName, "\(width)")
+        }
     }
 
     /// Under 8 em the columns stack: the name and time above the message,
@@ -315,16 +347,43 @@ struct ColumnsFitTests {
 
     /// Times at the right edge take the shorter time's column, and the
     /// hover toolbar moves in by that much less.
-    @Test func rightEdgeTimesUseTheShorterColumn() {
+    @Test func rightEdgeTimesUseTheShorterColumn() throws {
+        let style = rightEdgeStyle()
+        let full = TimestampMetrics.trailingColumnWidth(style: style)
+        let fit = try #require(ColumnsFit.layout(conversationWidth: 420, style: style).fit)
+        #expect(fit.timeMode == .column)
+        let fitted = style.withColumnsFit(fit)
+        #expect(TimestampMetrics.trailingColumnWidth(style: fitted) < full)
+        #expect(TimestampMetrics.toolbarInset(style: fitted) < TimestampMetrics.toolbarInset(style: style))
+        #expect(!ColumnsMetrics(style: fitted).timeUnderName)
+    }
+
+    /// Under the name, a right-edge time is drawn there, a message's and
+    /// an event's, and the right edge keeps no column for it.
+    @Test func rightEdgeTimesDrawUnderTheName() throws {
+        let style = rightEdgeStyle()
+        let fit = try #require(ColumnsFit.layout(conversationWidth: 375, style: style).fit)
+        #expect(fit.timeMode == .underName)
+        let metrics = ColumnsMetrics(style: style.withColumnsFit(fit))
+        #expect(metrics.timeUnderName && metrics.timeWidth == 0)
+        let message = TimestampPlacement.message(layout: .columns, position: .right, isContinuation: false, isHovered: false, showTimestamps: true)
+        #expect(metrics.showsTimeUnderName(message))
+        #expect(metrics.showsTimeUnderName(TimestampPlacement.event(layout: .columns, position: .right, showTimestamps: true)))
+        // Top and Bottom keep their own lines.
+        var top = style
+        top.columnsTimestampPosition = .top
+        let topMetrics = ColumnsMetrics(style: top.withColumnsFit(ColumnsFit.layout(conversationWidth: 375, style: top).fit))
+        #expect(!topMetrics.timeUnderName)
+        #expect(!topMetrics.showsTimeUnderName(TimestampPlacement.message(layout: .columns, position: .top, isContinuation: false, isHovered: false, showTimestamps: true)))
+    }
+
+    private func rightEdgeStyle() -> ChatStyle {
         var style = ChatStyle()
         style.layout = .columns
         style.fontSize = 16
         style.columnsTimestampPosition = .right
         style.timestampPattern = "h:mm a"
         style.timestampLocaleIdentifier = "en_US"
-        let full = TimestampMetrics.trailingColumnWidth(style: style)
-        let fitted = style.withColumnsFit(ColumnsFit.layout(conversationWidth: 375, style: style).fit)
-        #expect(TimestampMetrics.trailingColumnWidth(style: fitted) < full)
-        #expect(TimestampMetrics.toolbarInset(style: fitted) < TimestampMetrics.toolbarInset(style: style))
+        return style
     }
 }

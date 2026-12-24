@@ -5,8 +5,9 @@
 import XCTest
 
 /// Columns on an iPhone (#113): its name and time give way, so oskar_away
-/// shows as "oskar…" and the time loses its AM/PM, but only the drawing
-/// changes. VoiceOver reads the whole nick and the whole time, and the
+/// shows as "oskar…" and the time loses its AM/PM (and, on a 375-point
+/// iPhone, goes under the name, from the left or the right edge), but
+/// only the drawing changes. VoiceOver reads the whole nick and the whole time, and the
 /// message's menu opens as in every layout. The largest text sizes, where
 /// the columns stack, are `LargeTextTests.testColumns`.
 ///
@@ -16,10 +17,23 @@ import XCTest
 @MainActor
 final class ColumnsSmallScreenTests: XCTestCase {
     func testANickCutShortIsReadWhole() {
+        checkANickCutShort(position: "left")
+    }
+
+    /// With the time at the right edge, which on the smallest screens goes
+    /// under the name too.
+    func testANickCutShortIsReadWholeWithTimesOnTheRight() {
+        checkANickCutShort(position: "right")
+    }
+
+    private func checkANickCutShort(position: String) {
         continueAfterFailure = false
         let app = XCUIApplication()
         // --columns-samples: oskar_away's line and felix's join near the end.
-        app.launchArguments = ["--demo", "--set", "chat.layout=columns", "--columns-samples", "--demo-arrivals", "0"]
+        app.launchArguments = [
+            "--demo", "--set", "chat.layout=columns", "--set", "chat.timestampPosition.columns=\(position)",
+            "--columns-samples", "--demo-arrivals", "0",
+        ]
         app.launch()
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
         let message = app.descendants(matching: .any)
@@ -34,7 +48,7 @@ final class ColumnsSmallScreenTests: XCTestCase {
             .firstMatch
         XCTAssertTrue(join.exists, "felix's join, read with its time")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "columns"
+        shot.name = "columns, times \(position)"
         shot.lifetime = .keepAlways
         add(shot)
         message.press(forDuration: 1.0)

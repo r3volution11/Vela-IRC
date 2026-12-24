@@ -43,12 +43,12 @@ When the messages would get less than 25 em of room (25 times the chat text size
 2. The time drops its seconds, then its AM or PM: `9:37:12 PM` becomes `9:37 PM`, then `9:37`. The clock never switches between 12 and 24 hours. A [custom format](#timestamps) loses only its seconds and its AM or PM, and only when what's left still has the hour and the minutes; otherwise it stays as you wrote it.
 3. The space after the time and on either side of the rule gets narrower.
 4. The name column goes down to 6 characters, its shortest: `oskar_away` shows as "oskar…".
-5. If the messages would still get less than 15 em, the time leaves its column and goes under the name, small. An event's time goes under its symbol.
+5. If the messages would still get less than 15 em, the time leaves its column, on the left or at the right edge, and goes under the name, small. An event's time goes under its symbol.
 6. If they'd still get less than 8 em, the columns stack: the name and the time go on a line above each message, which then gets the whole width. That's what you see on a small iPhone at the largest text sizes.
 
 <Device mac>On the Mac, that's in a narrow window or tile, or with big chat text.</Device><Device touch>On iPhone, Columns makes some room at every text size: on a 375-point iPhone (12 mini, 13 mini, SE) at the standard size, the time is under the name. On iPad, it's in a narrow window or tile, or at the larger text sizes.</Device> As the conversation gets wider again, each step goes back. Changing the window's size moves the name column a character at a time, without animation.
 
-With the time on the **Right**, it gets shorter in its column the same way, and goes above the message only when the columns stack. On the **Top** or **Bottom** it keeps its line and its whole format. Only the drawing changes: VoiceOver reads the whole nick and the whole time, a nick cut short still opens [the person's menu](/guide/user-menu), and copying a message or selecting its text works as before.
+With the time on the **Right**, it gets shorter in its column at the right edge the same way, and on the smallest screens it goes under the name too, as a time on the left does. On the **Top** or **Bottom** it keeps its line and its whole format. Only the drawing changes: VoiceOver reads the whole nick and the whole time, a nick cut short still opens [the person's menu](/guide/user-menu), and copying a message or selecting its text works as before.
 
 ## Custom
 
@@ -143,8 +143,8 @@ Below the settings, a sample shows what your timestamps look like.
 
 | Position | Classic | Modern | Columns |
 | --- | --- | --- | --- |
-| **Left** | Before the nick, `[12:01] <nick> text` (the default) | In the margin, level with the name (under the avatar, with avatars on) | The time column before the nicks (the default) |
-| **Right** | At the right edge, level with the first line | At the right edge, level with the name | A time column at the right edge |
+| **Left** | Before the nick, `[12:01] <nick> text` (the default) | In the margin, level with the name (under the avatar, with avatars on) | The time column before the nicks (the default; under the name, on the smallest screens) |
+| **Right** | At the right edge, level with the first line | At the right edge, level with the name | A time column at the right edge (under the name, on the smallest screens) |
 | **Top** | On a small line above each message | Beside the name (the default) | On a small line above the text |
 | **Bottom** | On a small line below each message | Below the group's first message | On a small line below the text |
 

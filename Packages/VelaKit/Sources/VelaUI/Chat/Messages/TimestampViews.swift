@@ -81,17 +81,22 @@ private struct TrailingTimestampModifier: ViewModifier {
     let isVisible: Bool
 
     func body(content: Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: TimestampMetrics.trailingGap) {
+        if style.activeColumnsFit?.timeMode == .underName {
+            // Columns has put it under the name (`ColumnsFit`, step 5).
             content
-                .frame(maxWidth: .infinity, alignment: .leading)
-            // (Shorter, in Columns, once its time has given way.)
-            Text(style.columnsTimestamp(time))
-                .font(style.timestampFont)
-                .foregroundStyle(theme[ThemeKey.chatTimestamp])
-                .lineLimit(1)
-                .frame(width: TimestampMetrics.trailingColumnWidth(style: style), alignment: .trailing)
-                .opacity(isVisible ? 1 : 0)
-                .accessibilityHidden(true)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: TimestampMetrics.trailingGap) {
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // (Shorter, in Columns, once its time has given way.)
+                Text(style.columnsTimestamp(time))
+                    .font(style.timestampFont)
+                    .foregroundStyle(theme[ThemeKey.chatTimestamp])
+                    .lineLimit(1)
+                    .frame(width: TimestampMetrics.trailingColumnWidth(style: style), alignment: .trailing)
+                    .opacity(isVisible ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }

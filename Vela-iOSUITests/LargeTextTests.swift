@@ -79,14 +79,23 @@ final class LargeTextTests: XCTestCase {
     /// columns give way and then stack, the name and time on a line above
     /// each message, which gets the conversation's whole width.
     func testColumns() {
-        launch(["--set", "chat.layout=columns", "--demo-arrivals", "0"])
+        checkColumns(position: "left")
+    }
+
+    /// The same with the time at the right edge.
+    func testColumnsWithTimesOnTheRight() {
+        checkColumns(position: "right")
+    }
+
+    private func checkColumns(position: String) {
+        launch(["--set", "chat.layout=columns", "--set", "chat.timestampPosition.columns=\(position)", "--demo-arrivals", "0"])
         let message = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'the new concurrency defaults'"))
             .firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 10), "theo's message, the latest")
         let window = app.windows.firstMatch.frame
         let frame = message.frame
-        shot("columns")
+        shot("columns, times \(position)")
         XCTAssertTrue(window.intersects(frame), "on the screen: \(frame) in \(window)")
         // A row's insets are 20 points each side; on an iPad the sidebar
         // or member list may share the window.

@@ -222,7 +222,9 @@ struct MessageRow: View {
     /// them, so hovering a message shows its time rather than covering it.
     private var toolbarTimeInset: CGFloat {
         // Columns stacked (`ColumnsFit`): the time is above the message.
-        guard timePlacement.slot == .trailingColumn, style.activeColumnsFit?.isStacked != true else { return 0 }
+        // Under the name (step 5): nothing at the right edge.
+        guard timePlacement.slot == .trailingColumn, style.activeColumnsFit?.isStacked != true,
+              style.activeColumnsFit?.timeMode != .underName else { return 0 }
         return TimestampMetrics.toolbarInset(style: style)
     }
 
@@ -570,7 +572,7 @@ struct ColumnsMessageContent: View {
                             .padding(.trailing, metrics.timeGap)
                             .accessibilityHidden(true)
                     }
-                    nameColumn(for: line, showsTime: metrics.timeUnderName && placement.slot == .leadingColumn)
+                    nameColumn(for: line, showsTime: metrics.showsTimeUnderName(placement))
                         .frame(width: metrics.nickWidth, alignment: .trailing)
                         .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
                         .accessibilityHidden(true)
@@ -758,7 +760,8 @@ struct ColumnsMetrics {
     let timeGap: CGFloat
     let nickWidth: CGFloat
     let separatorGap: CGFloat
-    /// A time on the left is small, under the name (`ColumnsFit`, step 5).
+    /// A time on the left or at the right edge is small, under the name
+    /// (`ColumnsFit`, step 5).
     let timeUnderName: Bool
     /// No columns: the name and time above the message, which gets the
     /// whole row (`ColumnsFit`, the last step).
@@ -767,12 +770,13 @@ struct ColumnsMetrics {
     @MainActor
     init(style: ChatStyle) {
         let leftTimes = style.showTimestamps && style.columnsTimestampPosition == .left
+        let rightTimes = style.showTimestamps && style.columnsTimestampPosition == .right
         if let fit = style.activeColumnsFit {
             timeWidth = leftTimes && fit.timeMode == .column ? fit.timeWidth : 0
             timeGap = fit.timeGap
             nickWidth = fit.nickWidth
             separatorGap = fit.separatorGap
-            timeUnderName = leftTimes && fit.timeMode == .underName
+            timeUnderName = (leftTimes || rightTimes) && fit.timeMode == .underName
             isStacked = fit.isStacked
         } else {
             timeWidth = leftTimes ? TimestampMetrics.columnWidth(style: style, bracketed: false) : 0
@@ -782,6 +786,13 @@ struct ColumnsMetrics {
             timeUnderName = false
             isStacked = false
         }
+    }
+
+    /// Whether a row with its time at `placement` draws it under the name
+    /// or symbol: a time from the left, or a visible one from the right
+    /// edge.
+    func showsTimeUnderName(_ placement: TimestampPlacement) -> Bool {
+        timeUnderName && (placement.slot == .leadingColumn || (placement.slot == .trailingColumn && placement.isVisible))
     }
 
     var nickX: CGFloat { timeWidth > 0 ? timeWidth + timeGap : 0 }

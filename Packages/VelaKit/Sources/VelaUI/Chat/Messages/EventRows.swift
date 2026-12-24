@@ -176,7 +176,7 @@ struct EventRowLayout<Content: View>: View {
                         .frame(width: metrics.timeWidth, alignment: .leading)
                         .padding(.trailing, metrics.timeGap)
                 }
-                symbolColumn(showsTime: metrics.timeUnderName && placement.slot == .leadingColumn)
+                symbolColumn(showsTime: metrics.showsTimeUnderName(placement))
                     .frame(width: metrics.nickWidth, alignment: .trailing)
                     .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
                 textAndTime(placement)

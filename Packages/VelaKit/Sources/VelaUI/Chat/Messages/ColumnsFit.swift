@@ -28,8 +28,9 @@ import VelaStore
 // 3. The gaps tighten: 10 → 6 points after the time, 9 → 5 either side of
 //    the rule.
 // 4. The name column goes down to 6 characters, its shortest ("oskar…").
-// 5. Under 15 em, a time on the left leaves its column and goes under the
-//    name, small, inside the name column; an event's under its symbol.
+// 5. Under 15 em, a time on the left or at the right edge leaves its
+//    column and goes under the name, small, inside the name column; an
+//    event's under its symbol.
 // 6. Under 8 em, the columns stack: the name and time go on a line above
 //    the message, which gets the whole width (#114).
 //
@@ -44,7 +45,8 @@ import VelaStore
 enum ColumnsTimeMode: Equatable, Sendable {
     /// In its column: before the name (Left) or at the right edge (Right).
     case column
-    /// Small, under the name, in the name column (step 5; Left only).
+    /// Small, under the name, in the name column (step 5): from the left
+    /// or the right edge.
     case underName
 }
 
@@ -225,9 +227,9 @@ extension ColumnsFit {
         }
         // 4. The name column, down to 6 characters.
         shrinkName(downTo: name(shortestNameCharacters))
-        // 5. A time on the left goes under the name, small; the name
-        // column holds it.
-        if leftTime, let timeStyle, text() < underNameEms * textSize {
+        // 5. A time on the left or at the right edge goes under the name,
+        // small; the name column holds it.
+        if hasColumn, let timeStyle, text() < underNameEms * textSize {
             fit.timeMode = .underName
             fit.timeWidth = 0
             fit.nickWidth = max(fit.nickWidth, timeWidth(fit.timePattern, size: timeStyle.smallSize))
