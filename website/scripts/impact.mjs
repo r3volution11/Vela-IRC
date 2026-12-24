@@ -41,6 +41,7 @@ export const SETTINGS_SOURCES = [
   kit('VelaStore/NavigationSettings.swift'),
   kit('VelaStore/TileSettings.swift'),
   kit('VelaStore/Sync/SyncSettings.swift'),
+  kit('VelaStore/WindowSizeSettings.swift'),
   kit('VelaStore/SettingsMetadata.swift'),
   kit('VelaUI/Commands/SettingCommands.swift'),
 ]
