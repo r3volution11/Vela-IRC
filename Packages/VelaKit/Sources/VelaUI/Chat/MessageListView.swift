@@ -1409,13 +1409,14 @@ struct MessageListView: View {
     /// laid out (`ListLandingProbe`), says where it is: the list goes there
     /// by its offset, as often as the frame moves, a few times at most. Only
     /// while nothing else has moved the list: the position still holds the
-    /// row, or the offset this put there.
+    /// row, or the offset this put there, and no drag holds a row
+    /// (`dragHoldsRow`).
     private func correctLanding(on id: DisplayItemID, at anchorY: CGFloat, holdsPlace: Bool) async {
         var lastGoal: CGFloat?
         for _ in 0..<6 {
             let held = position.viewID(type: DisplayItemID.self)
             guard !Task.isCancelled, held == id || (held == nil && lastGoal != nil),
-                  !controller.isPinnedToBottom, !controller.isUserScrolling,
+                  !controller.isPinnedToBottom, !controller.isUserScrolling, !controller.dragHoldsRow,
                   let metrics = controller.metrics else { return }
             if let frame = controller.landingRowFrame {
                 // The anchor's point of the row on the anchor's point of
@@ -1443,9 +1444,11 @@ struct MessageListView: View {
     /// taken it to the newest line, and the list then followed again: a
     /// tug of war. On macOS 26 most of the freezes left after dropping the
     /// size-change anchor came within a moment of a jump
-    /// (`MessageListFuzzTests`).
+    /// (`MessageListFuzzTests`). A drag that holds a row wins as well, even
+    /// one holding the same row (`dragHoldsRow`).
     private func stillHolds(_ id: DisplayItemID) -> Bool {
         position.viewID(type: DisplayItemID.self) == id && !controller.isPinnedToBottom && !controller.isUserScrolling
+            && !controller.dragHoldsRow
     }
 
     /// Once a jump to a line has landed, the scroll position holds where the
@@ -1456,7 +1459,7 @@ struct MessageListView: View {
     /// Where the clip view shows the list (`ClipViewSync.shown`).
     private func releaseJumpTarget(_ id: DisplayItemID) {
         guard position.viewID(type: DisplayItemID.self) == id, !controller.isPinnedToBottom,
-              !controller.isUserScrolling, let metrics = controller.shownMetrics else { return }
+              !controller.isUserScrolling, !controller.dragHoldsRow, let metrics = controller.shownMetrics else { return }
         position.scrollTo(y: metrics.visibleMinY)
     }
 

@@ -110,13 +110,35 @@ final class MessageListController {
     }
     #endif
 
+    /// Whether a drag holds a row (`dragHeldRow`, on the Mac): the scroll
+    /// position is the drag's until it's over, and a landing still going
+    /// from before it gives way (`MessageListView.stillHolds`,
+    /// `correctLanding`, `releaseJumpTarget`). In the macOS 27.0 VM a drag
+    /// often began while the last one's settle was still measuring the
+    /// same row (7 drags of 32 in `SizeSwitchHostedTests`), and that settle
+    /// let the list go to its offset and took the row's probe: the drag no
+    /// longer held the row or measured it, and the restyle in it lost the
+    /// place.
+    var dragHoldsRow: Bool {
+        #if os(macOS)
+        dragHeldRow != nil
+        #else
+        false
+        #endif
+    }
+
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
         guard row == landingRow else { return }
         landingRowFrame = frame
     }
 
-    /// The landing on `row` is over: its probe goes.
+    /// The landing on `row` is over: its probe goes, unless a drag holds
+    /// that row now, whose probe measures it until the drag is over
+    /// (`MessageListView.dragChanged`).
     func landingRowLanded(_ row: DisplayItemID) {
+        #if os(macOS)
+        if dragHeldRow == row { return }
+        #endif
         if landingRow == row { landingRow = nil }
     }
     /// Where the space after the last row is (`ListEnd`).
