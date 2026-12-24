@@ -52,7 +52,7 @@ Anything Vela brings up on its own follows one formula: **a sheet asks, a card o
 | Decide, one conversation | A pane sheet (`NoticePaneSheet`): drops from the top of that conversation's pane and dims only it. The sidebar, other networks and other panes keep working. | A taken nickname |
 | Decide, the whole app | A window sheet (`noticeWindowSheet`) | — |
 | Offer, or lasting app status | A card (`NoticeCard`, `WindowNotices`): 340 pt in the bottom-trailing corner just above the message box, the list making room for it | Message history kept, Set Up Vela for upgraders |
-| Status that passes | A capsule (`NoticeCapsule`, `ConnectionBubble`, `NickRequestTop`) | Connection, links, Undo |
+| Status that passes | A capsule (`NoticeCapsule`, `ConnectionBubble`, `NickRequestTop`) | Connection, links, Undo, networks brought from iCloud at first launch |
 
 - **One breakpoint.** Where the conversation is narrower than 560 pt, a card docks above the message box instead of floating in the corner.
 - **Cards wait their turn.** Status cards come first. At most one offer shows a launch, never in the first seconds, while you type, or over a sheet, the palette or another question. A card that no longer applies goes by itself.

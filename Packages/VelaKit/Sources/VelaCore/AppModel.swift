@@ -194,6 +194,8 @@ public final class AppModel: SessionHost {
     public let launchRecord: LaunchRecord
     /// Set Up Vela: the setup guide's place and progress on this device.
     public let setupGuide: SetupGuide
+    /// Already Use Vela?: the first launch's question about iCloud sync.
+    public let firstLaunchSync = FirstLaunchSync()
     /// The main window's cards about Vela as a whole: offers, and app
     /// status that lasts until it's read (``WindowNotices``).
     public let notices: WindowNotices
@@ -292,6 +294,7 @@ public final class AppModel: SessionHost {
             self?.scheduleActivityExpiry()
         }
         discovery.app = self
+        firstLaunchSync.app = self
         hiddenMessages = Set(self.launchRecord.hiddenMessages)
         refreshHiddenWords()
         observeHiddenWords()

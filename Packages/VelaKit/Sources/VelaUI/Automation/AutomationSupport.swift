@@ -77,6 +77,8 @@ final class AutomationPresenterBridge: AutomationPresenter {
 struct AutomationNotice: Equatable, Identifiable {
     let id = UUID()
     let message: String
+    /// The capsule's symbol: a link, for most.
+    var systemImage = "link"
 
     /// How long it stays.
     static let duration: Duration = .seconds(5)
@@ -314,7 +316,7 @@ struct AutomationNoticeCapsule: View {
     let notice: AutomationNotice
 
     var body: some View {
-        NoticeCapsule(systemImage: "link", message: notice.message, devName: "Automation notice")
+        NoticeCapsule(systemImage: notice.systemImage, message: notice.message, devName: "Automation notice")
             .onTapGesture { uiState.automationNotice = nil }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isStaticText)

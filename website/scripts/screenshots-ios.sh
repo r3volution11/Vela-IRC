@@ -125,10 +125,12 @@ shots=(
   'quick-connect-login        both   night  --no-networks --quick-connect "##programming" --quick-connect-login'
   'add-network                both   night  --add-network'
   'add-bouncer                both   night  --add-bouncer'
-  # Choose a Nickname as the first launch shows it, Customize Appearance
-  # at its first page, the sidebar's card with no networks (iPhone's panel;
-  # the iPad's welcome shots show it), and Libera.Chat asking for another
-  # nickname, with the sheet over its console.
+  # Already Use Vela? and Choose a Nickname as the first launch shows
+  # them, Customize Appearance at its first page, the sidebar's card with
+  # no networks (iPhone's panel; the iPad's welcome shots show it), and
+  # Libera.Chat asking for another nickname, with the sheet over its
+  # console.
+  'already-use-vela           both   night  --no-networks --setup-guide sync'
   'choose-a-nickname          both   night  --no-networks --setup-guide nick'
   'customize-appearance       both   night  --setup-guide theme'
   'iphone-empty-sidebar       iphone night  --no-networks --panel sidebar'

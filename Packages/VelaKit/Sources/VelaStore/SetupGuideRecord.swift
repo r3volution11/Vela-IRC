@@ -10,6 +10,10 @@ import Foundation
 
 /// A page of the setup guide.
 public enum SetupGuideStep: String, CaseIterable, Sendable {
+    /// Already Use Vela?: Sync with iCloud, or set up this device on its
+    /// own. Only a first launch asks, where iCloud is available
+    /// (``SetupGuideFlow/steps(asksAboutSync:)``).
+    case sync
     /// Choose a Nickname: a nickname and backups (Your Nickname in
     /// Settings, `identity.*`).
     case nick
@@ -25,12 +29,18 @@ public enum SetupGuideStep: String, CaseIterable, Sendable {
 
     /// The part of the guide the page belongs to.
     public var path: SetupGuidePath {
-        self == .nick ? .nick : .look
+        switch self {
+        case .sync: .sync
+        case .nick: .nick
+        case .theme, .layout, .text, .sidebar: .look
+        }
     }
 }
 
 /// A part of the guide.
 public enum SetupGuidePath: String, CaseIterable, Sendable {
+    /// Already Use Vela?
+    case sync
     /// Choose a Nickname.
     case nick
     /// Customize Appearance: the look and the layout.
@@ -39,6 +49,7 @@ public enum SetupGuidePath: String, CaseIterable, Sendable {
     /// Its pages, in order.
     public var steps: [SetupGuideStep] {
         switch self {
+        case .sync: [.sync]
         case .nick: [.nick]
         case .look: [.theme, .layout, .text, .sidebar]
         }
@@ -47,8 +58,10 @@ public enum SetupGuidePath: String, CaseIterable, Sendable {
 
 /// A way through the guide.
 public enum SetupGuideFlow: String, CaseIterable, Sendable {
-    /// The first launch: Choose a Nickname (with ways straight past it),
-    /// then the welcome screen.
+    /// The first launch: Already Use Vela? where iCloud is available, then
+    /// Choose a Nickname (with ways straight past it), then the welcome
+    /// screen. Sync with iCloud skips Choose a Nickname: the networks and
+    /// the nickname come from the other devices.
     case firstLaunch
     /// Set Up Vela… (Settings, the palette, the empty sidebar): Choose a
     /// Nickname, then Customize Appearance.
@@ -60,9 +73,14 @@ public enum SetupGuideFlow: String, CaseIterable, Sendable {
     /// page only.
     case nick
 
-    /// Its pages, in order.
-    public var steps: [SetupGuideStep] {
+    /// Its pages, in order, without Already Use Vela?.
+    public var steps: [SetupGuideStep] { steps(asksAboutSync: false) }
+
+    /// Its pages, in order: a first launch that `asksAboutSync` starts with
+    /// Already Use Vela?.
+    public func steps(asksAboutSync: Bool) -> [SetupGuideStep] {
         switch self {
+        case .firstLaunch where asksAboutSync: SetupGuidePath.sync.steps + SetupGuidePath.nick.steps
         case .firstLaunch, .nick: SetupGuidePath.nick.steps
         case .setUp: SetupGuidePath.nick.steps + SetupGuidePath.look.steps
         case .look: SetupGuidePath.look.steps

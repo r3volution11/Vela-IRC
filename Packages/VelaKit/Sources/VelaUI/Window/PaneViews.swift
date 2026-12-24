@@ -406,11 +406,14 @@ struct WelcomeSyncOffer: View {
     private func status(_ sync: CloudSyncController) -> some View {
         switch sync.state {
         case .syncing, .downloading:
+            // The spinner is hidden from VoiceOver, as on Already Use Vela?
+            // and in Recap: the line says it.
             HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
+                ProgressView()
+                    .controlSize(.small)
+                    .accessibilityHidden(true)
                 note("Bringing your networks from iCloud…")
             }
-            .accessibilityElement(children: .combine)
         case .iCloudUnavailable:
             note("Sign in to iCloud and turn on iCloud Drive, and your networks come over.")
         case .upToDate:

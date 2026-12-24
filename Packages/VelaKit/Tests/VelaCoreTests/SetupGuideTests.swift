@@ -37,6 +37,53 @@ struct SetupGuideTests {
         #expect(guide.progress.completedPaths == [.nick])
     }
 
+    /// Where iCloud is available, a first launch asks Already Use Vela?
+    /// first; Set Up This Mac goes on to Choose a Nickname, whose Continue
+    /// ends the guide as before. Its pages count no steps.
+    @Test func aFirstLaunchWithICloudAsksAboutSyncFirst() {
+        let guide = SetupGuide(record: .inMemory())
+        #expect(guide.startAtLaunch(hasNetworks: false, asksAboutSync: true))
+        #expect(guide.asksAboutSync)
+        #expect(guide.flow == .firstLaunch)
+        #expect(guide.steps == [.sync, .nick])
+        #expect(guide.step == .sync)
+        #expect(!guide.isLastStep)
+        guide.next()
+        #expect(guide.step == .nick)
+        #expect(guide.isLastStep)
+        #expect(guide.progress.completedPaths == [.sync])
+        guide.next()
+        #expect(!guide.isShowing)
+        #expect(guide.progress.outcome == .finished)
+        #expect(guide.progress.completedPaths == [.sync, .nick])
+    }
+
+    /// Only the first launch asks: Set Up Vela… and the welcome screen's
+    /// ways in never do.
+    @Test func onlyTheFirstLaunchAsksAboutSync() {
+        #expect(SetupGuideFlow.setUp.steps(asksAboutSync: true) == [.nick, .theme, .layout, .text, .sidebar])
+        #expect(SetupGuideFlow.nick.steps(asksAboutSync: true) == [.nick])
+        #expect(SetupGuideFlow.look.steps(asksAboutSync: true) == [.theme, .layout, .text, .sidebar])
+        let guide = SetupGuide(record: .inMemory())
+        guide.open(.setUp)
+        #expect(!guide.asksAboutSync)
+        #expect(guide.step == .nick)
+    }
+
+    /// A launch that quit while Already Use Vela? was up (or after Set Up
+    /// This Mac, before Continue) asks again.
+    @Test func aLaunchThatQuitOnTheSyncQuestionAsksAgain() {
+        var defaults: [String: String] = [:]
+        let record = LaunchRecord(read: { defaults[$0] }, write: { defaults[$0] = $1 })
+        let guide = SetupGuide(record: record)
+        guide.startAtLaunch(hasNetworks: false, asksAboutSync: true)
+        #expect(defaults["Vela.setupGuide.step"] == "sync")
+        guide.next()
+        let next = SetupGuide(record: LaunchRecord(read: { defaults[$0] }, write: { defaults[$0] = $1 }))
+        #expect(next.startAtLaunch(hasNetworks: false, asksAboutSync: true))
+        #expect(next.step == .sync)
+    }
+
     @Test func itConsidersStartingOncePerLaunch() {
         let guide = SetupGuide(record: .inMemory())
         #expect(!guide.startAtLaunch(hasNetworks: true))

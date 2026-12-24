@@ -576,6 +576,24 @@ final class AccessibilityAuditTests: XCTestCase {
     func testChooseANickname() { auditChooseANickname(largestText: false) }
     func testChooseANicknameAtTheLargestTextSize() { auditChooseANickname(largestText: true) }
 
+    /// The first launch's Already Use Vela?, asking, or bringing the
+    /// networks from an iCloud that hasn't answered yet (its spinner, and
+    /// Sync with iCloud dimmed).
+    private func auditAlreadyUseVela(bringing: Bool, largestText: Bool) {
+        let arguments = ["--no-networks", "--setup-guide", "sync"] + (bringing ? ["--icloud-slow", "--icloud-sync"] : [])
+        launch(arguments, largestText: largestText, waitForComposer: false)
+        XCTAssertTrue(app.buttons["Set Up This iPhone"].waitForExistence(timeout: 20), "Already Use Vela?")
+        if bringing {
+            XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Bringing your networks from iCloud")).firstMatch.waitForExistence(timeout: 10), "bringing")
+        }
+        let screen = (bringing ? "already use vela, bringing" : "already use vela") + (largestText ? ", largest text" : "")
+        audit(screen, front: surface(named: "Set Up Vela"))
+    }
+
+    func testAlreadyUseVela() { auditAlreadyUseVela(bringing: false, largestText: false) }
+    func testAlreadyUseVelaAtTheLargestTextSize() { auditAlreadyUseVela(bringing: false, largestText: true) }
+    func testAlreadyUseVelaBringing() { auditAlreadyUseVela(bringing: true, largestText: false) }
+
     /// A page of Customize Appearance, opened as it opens from the welcome
     /// screen (`--setup-guide <page>`).
     private func auditAppearancePage(_ page: String, title: String, largestText: Bool) {

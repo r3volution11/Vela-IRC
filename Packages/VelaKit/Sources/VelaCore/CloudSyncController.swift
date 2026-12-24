@@ -35,6 +35,16 @@ nonisolated public enum CloudLocation: Sendable, Equatable {
             .map { SHA256.hash(data: $0).map { String(format: "%02x", $0) }.joined() }
         return .folder(url.appending(path: "Documents", directoryHint: .isDirectory), account: account)
     }
+
+    /// Whether iCloud sync looks available, without waiting for the
+    /// container: this build names Vela's iCloud container, and someone is
+    /// signed in to iCloud with iCloud Drive on. Quick enough for the main
+    /// thread at launch, unlike ``iCloud(container:)``; a build signed
+    /// without the container's entitlement still finds out only from that.
+    public static func looksAvailable(container: String? = Bundle.main.object(forInfoDictionaryKey: containerKey) as? String) -> Bool {
+        guard let container, container.hasPrefix("iCloud.") else { return false }
+        return FileManager.default.ubiquityIdentityToken != nil
+    }
 }
 
 /// Runs iCloud sync in the app (`sync.*` settings): once at launch and on
@@ -80,11 +90,19 @@ public final class CloudSyncController {
     /// Whether sync can be turned on here: this build has Vela's iCloud
     /// container and iCloud Drive is on. Nil until ``lookForSharedNetworks()``
     /// or a sync has found out.
-    public private(set) var isAvailable: Bool?
+    public fileprivate(set) var isAvailable: Bool?
     /// Whether another device has already shared networks in iCloud, so
-    /// turning sync on brings them here (the welcome screen says so). Nil
-    /// until ``lookForSharedNetworks()`` has looked.
-    public private(set) var sharedNetworksFound: Bool?
+    /// turning sync on brings them here (the welcome screen and Already Use
+    /// Vela? say so). Nil until ``lookForSharedNetworks()`` has looked.
+    public fileprivate(set) var sharedNetworksFound: Bool?
+    /// A sync this launch brought networks from iCloud to this device
+    /// (Already Use Vela? closes once they're here: ``FirstLaunchSync``).
+    public fileprivate(set) var broughtNetworks = false
+    /// Whether sync looks available here, asked quickly on the main thread
+    /// as Vela starts, for whether the first launch asks Already Use Vela?
+    /// (``CloudLocation/looksAvailable(container:)`` in the app; tests and
+    /// demo mode stand in for it).
+    @ObservationIgnored public var looksAvailable: @MainActor () -> Bool = { CloudLocation.looksAvailable() }
 
     /// How long after a change here a sync starts, so a burst of changes
     /// syncs once.
@@ -104,6 +122,9 @@ public final class CloudSyncController {
     @ObservationIgnored public var listingTimeout: Duration = .seconds(30)
     /// How long after giving up it asks iCloud again.
     @ObservationIgnored public var listingRetry: Duration = .seconds(60)
+    /// How long ``lookForSharedNetworks()`` keeps asking iCloud's listing
+    /// whether another device's networks are there, with sync off.
+    @ObservationIgnored public var lookTimeout: Duration = .seconds(120)
     /// Starts watching what iCloud lists in the shared folder (a metadata
     /// query), calling back on each change; nil where there's no iCloud to
     /// ask (no one signed in; demo mode's stand-in folder). Tests stand in
@@ -127,6 +148,13 @@ public final class CloudSyncController {
     @ObservationIgnored private var listingAnswered: ContinuousClock.Instant?
     /// Whether there's an iCloud listing to wait for (nil: not asked yet).
     @ObservationIgnored private var hasListing: Bool?
+    /// With sync off: iCloud's listing, asked only whether another
+    /// device's networks.json is there (``lookForSharedNetworks()``). Read
+    /// only, and apart from the sync's own listing, which it never stands
+    /// in for.
+    @ObservationIgnored private var lookListing: (any CloudListing)?
+    @ObservationIgnored private var lookEnds: Task<Void, Never>?
+    @ObservationIgnored fileprivate var looked = false
     @ObservationIgnored private var identityObserver: NSObjectProtocol?
     @ObservationIgnored private var lifecycle: AppLifecycle.Observation?
     @ObservationIgnored private var passwordsSynced: Bool?
@@ -191,22 +219,53 @@ public final class CloudSyncController {
     }
 
     /// With sync off, finds out whether it's available and whether another
-    /// device has shared networks, for the welcome screen's offer. Looks
-    /// only at what's in iCloud Drive's folder on this device; nothing is
-    /// read or written. Once is enough.
+    /// device has shared networks, for the welcome screen's offer and
+    /// Already Use Vela?. Looks at what's in iCloud Drive's folder on this
+    /// device, and where there's nothing yet, asks iCloud's listing for a
+    /// while: a new device often has none of iCloud's files in its first
+    /// minute, nor even their placeholders. Nothing is read from the files
+    /// or written. Once a launch is enough.
     public func lookForSharedNetworks() {
-        guard sharedNetworksFound == nil, !isEnabled else { return }
+        guard !looked, !isEnabled else { return }
+        looked = true
         let locate = self.locate
         Task {
-            let found = await Task.detached(priority: .utility) { () -> (available: Bool, networks: Bool) in
-                guard case .folder(let folder, _) = locate() else { return (false, false) }
+            let found = await Task.detached(priority: .utility) { () -> (folder: URL?, networks: Bool) in
+                guard case .folder(let folder, _) = locate() else { return (nil, false) }
                 let file = folder.appending(path: "networks.json")
                 // Downloaded or not (a placeholder, where the system keeps one).
-                return (true, [file, CloudSync.placeholder(for: file)].contains { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
+                return (folder, [file, CloudSync.placeholder(for: file)].contains { FileManager.default.fileExists(atPath: $0.path(percentEncoded: false)) })
             }.value
-            isAvailable = found.available
-            sharedNetworksFound = found.networks
+            isAvailable = found.folder != nil
+            if sharedNetworksFound != true { sharedNetworksFound = found.networks }
+            guard let folder = found.folder, !found.networks else { return }
+            askListing(folder)
         }
+    }
+
+    /// Asks iCloud's listing whether networks.json is in `folder`, until it
+    /// is, sync is turned on (which asks for itself), or `lookTimeout`.
+    private func askListing(_ folder: URL) {
+        guard lookListing == nil, !isEnabled else { return }
+        lookListing = startListing(folder) { [weak self] in
+            guard let self, self.lookListing?.paths?.contains("networks.json") == true else { return }
+            self.sharedNetworksFound = true
+            self.stopLooking()
+        }
+        guard lookListing != nil else { return }
+        let timeout = lookTimeout
+        lookEnds = Task { [weak self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled else { return }
+            self?.stopLooking()
+        }
+    }
+
+    private func stopLooking() {
+        lookEnds?.cancel()
+        lookEnds = nil
+        lookListing?.stop()
+        lookListing = nil
     }
 
     // MARK: Triggers
@@ -319,6 +378,8 @@ public final class CloudSyncController {
     private func run() {
         guard isEnabled else { return stop() }
         paused = false
+        // Sync asks iCloud's listing itself, and waits for it.
+        stopLooking()
         guard !running else {
             runAgain = true
             return
@@ -370,7 +431,10 @@ public final class CloudSyncController {
             isAvailable = true
             watchCloud(folder)
             if report.settingsChanged { settings.reload() }
-            if report.networksChanged { app?.reloadNetworks() }
+            if report.networksChanged {
+                app?.reloadNetworks()
+                if app?.networkStore.networks.isEmpty == false { broughtNetworks = true }
+            }
             problems = report.problems
             lastSynced = Date()
             state = report.waitingForDownloads ? .downloading : .upToDate
@@ -483,6 +547,22 @@ final class MetadataQueryListing: CloudListing {
         query.stop()
         for token in observers { NotificationCenter.default.removeObserver(token) }
         observers = []
+    }
+}
+
+extension CloudSyncController {
+    /// Demo mode's Already Use Vela?: another device's networks are in the
+    /// stand-in iCloud.
+    func showSharedNetworksForDemo() {
+        looked = true
+        isAvailable = true
+        sharedNetworksFound = true
+    }
+
+    /// Demo mode's Already Use Vela?: the demo's networks came "from
+    /// iCloud".
+    func noteNetworksBroughtForDemo() {
+        broughtNetworks = true
     }
 }
 
