@@ -59,6 +59,10 @@
 #
 # Output: each run's JSON and summary (runs/), and summary.json with the
 # medians, in the output folder. Logs of the build: build/benchmark/build.log.
+# A scenario another app's accessibility client changed (it turned SwiftUI's
+# accessibility on, which makes scrolling cost more than twice as much, or
+# asked for the window's elements during it) is left out of the medians, and
+# the summary lists it; the comparison says how many runs each number has.
 #
 # Exits 0 when the runs worked (and, with --check, everything is within
 # budget), 1 when a run failed or a number is over budget, 2 for an unknown
@@ -150,9 +154,11 @@ fi
 [[ $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist") == $bundle_id ]] \
   || { print -u2 "$app isn't the benchmark build ($bundle_id); run without --no-build."; exit 1; }
 # Xcode registers what it builds with LaunchServices. Unregistered, the copy
-# usually goes unnoticed by accessibility clients (window managers and the
-# like), so runs start with SwiftUI's accessibility off; each scenario says
-# whether it was, and sweep-a11y measures it on.
+# usually goes unnoticed by other apps' accessibility clients (window managers
+# and the like), so runs start with SwiftUI's accessibility off. sweep-a11y
+# turns it on itself, as such a client does (see ScrollBenchmark.swift). Each
+# scenario says whether it was on, who turned it on and how often another app
+# asked, and the summary leaves out the scenarios another app changed.
 "$lsregister" -u "$app" 2>/dev/null || true
 
 total=$(( runs * ${#modes} ))
