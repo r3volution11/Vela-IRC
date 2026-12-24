@@ -541,9 +541,7 @@ struct MessageListView: View {
     /// once, after a live resize, never on every frame.
     private func sizeRestyled() {
         guard !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
-        #if os(iOS)
-        let row = controller.readingRow ?? controller.topVisibleID
-        #else
+        #if os(macOS)
         if let held = controller.dragHeldRow {
             // Held by its id through the drag (`dragChanged`): the restyle
             // laid the rows out around it.
@@ -551,8 +549,11 @@ struct MessageListView: View {
             measureHeldRow(held)
             return
         }
-        let row = controller.topVisibleID
         #endif
+        // The row being read: the one a change of width holds, which on
+        // macOS 26 can slip from the top meanwhile
+        // (`holdPlaceThroughWidthChange`), or else the top row in view.
+        let row = controller.readingRow ?? controller.topVisibleID
         controller.restyleKeptRow = row
         if let row { keepPlace(at: row) }
     }
@@ -574,15 +575,22 @@ struct MessageListView: View {
     /// median of 34 ms (12 to 17 ms held), a restyle with the frame after
     /// it 290 to 430 ms (60 to 95 ms held).
     ///
-    /// Once it's over, the row's frame says whether it's at the top
-    /// (`correctLanding`), and the position holds where the list is
-    /// rather than the row (`releaseJumpTarget`).
+    /// While it holds, a change of width's own hold gives way
+    /// (`holdPlaceThroughWidthChange`). Once it's over, the place settles as
+    /// after one (`settleHeldPlace`): the row's frame says whether it's at
+    /// the top (`correctLanding`), and the position holds where the list is
+    /// rather than the row (`releaseJumpTarget`), the list following the
+    /// newest line again if it's at it.
     ///
-    /// On macOS 27 and later (`holdsRowsThroughDrags`, which says why).
+    /// On macOS 27 and later (`holdsRowsThroughDrags`, which says why), with
+    /// the window sizes on.
     private func dragChanged(_ isDragging: Bool) {
         if isDragging {
-            guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.topVisibleID else { return }
+            guard !controller.isPinnedToBottom, !controller.isUserScrolling,
+                  let row = controller.readingRow ?? controller.topVisibleID else { return }
             placeTask?.cancel()
+            widthSettle?.cancel()
+            controller.readingRow = row
             controller.dragHeldRow = row
             controller.heldRowCorrections = 0
             controller.holdPlace()
@@ -593,17 +601,17 @@ struct MessageListView: View {
         } else if let row = controller.dragHeldRow {
             controller.dragHeldRow = nil
             placeTask?.cancel()
-            placeTask = Task { @MainActor in
+            widthSettle?.cancel()
+            widthSettle = Task { @MainActor in
                 // A frame on, once the end's own layout is in.
                 try? await Task.sleep(for: .milliseconds(17))
-                // Another landing took over (a restyle as it settled).
-                guard !Task.isCancelled else { return }
-                if stillHolds(row) {
-                    await correctLanding(on: row, at: 0, holdsPlace: true)
-                    guard !Task.isCancelled else { return }
-                    releaseJumpTarget(row)
-                }
+                // Its probe is done; a settle that measures the row puts
+                // one on it again.
                 controller.landingRowLanded(row)
+                // Another landing took over (a restyle as it settled), or
+                // another scroll did.
+                guard !Task.isCancelled, controller.isShown, controller.holdsPlace, stillHolds(row) else { return }
+                await settleHeldPlace(at: row)
             }
         }
     }
@@ -765,7 +773,9 @@ struct MessageListView: View {
     /// (issue #115). macOS 26 did the same, narrowing a conversation a page
     /// up. The jump back to the row puts the list back up the conversation.
     private func holdPlaceThroughWidthChange() {
-        guard !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
+        // A drag holds the row itself, and settles it once it's over
+        // (`dragChanged`).
+        guard controller.dragHeldRow == nil, !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
         controller.holdPlace()
         let row = controller.readingRow
         if let row, position.viewID(type: DisplayItemID.self) != row, controller.displayCache.items.contains(id: row) {
@@ -777,37 +787,45 @@ struct MessageListView: View {
             try? await Task.sleep(for: Self.widthSettleDelay)
             guard !Task.isCancelled, controller.isShown, controller.holdsPlace, !controller.isUserScrolling,
                   controller.programmaticScrollGeneration == begun else { return }
-            defer { updatePill() }
-            guard let row else {
-                if controller.widthSettled() { markAllSeen() }
+            await settleHeldPlace(at: row)
+        }
+    }
+
+    /// Settles the place held through a change of width once the width has
+    /// held still (`holdPlaceThroughWidthChange`), or through a drag once
+    /// it's over (`dragChanged`): `row`, the row being read, is put back at
+    /// the top or let go (`WidthSettle`).
+    private func settleHeldPlace(at row: DisplayItemID?) async {
+        defer { updatePill() }
+        guard let row else {
+            if controller.widthSettled() { markAllSeen() }
+            return
+        }
+        switch settling(of: row) {
+        case .measure:
+            let generation = controller.programmaticScrollGeneration
+            controller.landingRow = row
+            await correctLanding(on: row, at: 0, holdsPlace: true)
+            let laidOut = controller.landingRowFrame != nil
+            controller.landingRowLanded(row)
+            guard !Task.isCancelled, controller.holdsPlace, !controller.isUserScrolling else { return }
+            if !laidOut {
+                // Not laid out after all: SwiftUI's report was stale.
+                scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
                 return
             }
-            switch settling(of: row) {
-            case .measure:
-                let generation = controller.programmaticScrollGeneration
-                controller.landingRow = row
-                await correctLanding(on: row, at: 0, holdsPlace: true)
-                let laidOut = controller.landingRowFrame != nil
-                controller.landingRowLanded(row)
-                guard !Task.isCancelled, controller.holdsPlace, !controller.isUserScrolling else { return }
-                if !laidOut {
-                    // Not laid out after all: SwiftUI's report was stale.
-                    scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
-                    return
-                }
-                // Put back by its frame: the place is held from there, as
-                // after the jump. Let go, a row put back a page from the
-                // newest line could take the list for being near it, and
-                // follow it (`ScrollPinning.settle`).
-                guard controller.programmaticScrollGeneration == generation else { return }
-                releaseJumpTarget(row)
-                if controller.widthSettled() { markAllSeen() }
-            case .jump:
-                scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
-            case .letGo:
-                releaseJumpTarget(row)
-                if controller.widthSettled() { markAllSeen() }
-            }
+            // Put back by its frame: the place is held from there, as
+            // after the jump. Let go, a row put back a page from the
+            // newest line could take the list for being near it, and
+            // follow it (`ScrollPinning.settle`).
+            guard controller.programmaticScrollGeneration == generation else { return }
+            releaseJumpTarget(row)
+            if controller.widthSettled() { markAllSeen() }
+        case .jump:
+            scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
+        case .letGo:
+            releaseJumpTarget(row)
+            if controller.widthSettled() { markAllSeen() }
         }
     }
 
@@ -1384,14 +1402,14 @@ struct MessageListView: View {
     /// heights put the row, and SwiftUI keeps going there: on a Pro Max
     /// turned back upright, the row came back 357 points down, and neither
     /// the nudges nor another jump moved it. On the Mac, the row a live
-    /// resize held at the top (`holdPlaceThroughWidthChange`) came back six
-    /// rows down on macOS 26, and a jump to it left the list where it was;
-    /// a restyle by the window's size (`sizeRestyled`) lays the rows above
-    /// it out anew as well. The row's own frame, once it's laid out
-    /// (`ListLandingProbe`), says where it is: the list goes there by its
-    /// offset, as often as the frame moves, a few times at most. Only while
-    /// nothing else has moved the list: the position still holds the row,
-    /// or the offset this put there.
+    /// resize held at the top (`holdPlaceThroughWidthChange`, `dragChanged`)
+    /// came back six rows down on macOS 26, and a jump to it left the list
+    /// where it was; a restyle by the window's size (`sizeRestyled`) lays
+    /// the rows above it out anew as well. The row's own frame, once it's
+    /// laid out (`ListLandingProbe`), says where it is: the list goes there
+    /// by its offset, as often as the frame moves, a few times at most. Only
+    /// while nothing else has moved the list: the position still holds the
+    /// row, or the offset this put there.
     private func correctLanding(on id: DisplayItemID, at anchorY: CGFloat, holdsPlace: Bool) async {
         var lastGoal: CGFloat?
         for _ in 0..<6 {

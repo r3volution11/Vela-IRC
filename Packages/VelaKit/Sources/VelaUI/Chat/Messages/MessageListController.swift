@@ -67,7 +67,8 @@ final class MessageListController {
     /// The row at the top as the list's width last held, while the reader
     /// is up the conversation: where it goes back to when the width changes
     /// (`MessageListView.widthChanged`), and on the Mac what the position
-    /// holds through the change (`holdPlaceThroughWidthChange`).
+    /// holds through the change (`holdPlaceThroughWidthChange`) or a drag
+    /// (`dragChanged`).
     @ObservationIgnored var readingRow: DisplayItemID?
     /// The list's width at the last scroll geometry change.
     @ObservationIgnored var listWidth: CGFloat = 0
@@ -100,9 +101,10 @@ final class MessageListController {
     /// not the row SwiftUI was told to hold: held, the row slipped from the
     /// top in 29 to 35 of 46 frames of a drag, by up to 2,361 points, each
     /// time put back on the next turn, and a restyle that came on a slipped
-    /// frame lost it, 115 to 485 points off. Left to its offset there, as a
-    /// live resize is in 2.6, a restyle puts the row back (`keepPlace`), and
-    /// the place holds.
+    /// frame lost it, 115 to 485 points off. There, a change of width's own
+    /// hold (`MessageListView.holdPlaceThroughWidthChange`) holds it, a
+    /// restyle puts it back (`keepPlace`), and once the width holds still
+    /// its frame puts it back at the top.
     static var holdsRowsThroughDrags: Bool {
         if #available(macOS 27, *) { true } else { false }
     }
