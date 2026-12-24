@@ -67,6 +67,8 @@ struct PreviewFetcher: Sendable {
     /// playlist the shape and whether there's sound. Each is best effort:
     /// whatever fails (Reddit's rate limit, say) leaves the facade plainer,
     /// and the preview is kept in memory only, so it's tried again later.
+    /// Reddit refusing to name the post (`redditVideoDestination`) is its
+    /// answer, not a failure: that card is kept like any other.
     private func redditVideoPreview(_ url: URL, info: EmbedInfo, policy: MediaPolicy) async throws -> PreviewFetchResult {
         var embed = info
         var degraded = false
@@ -74,8 +76,9 @@ struct PreviewFetcher: Sendable {
         var declaresAdult: Bool?
 
         if let videoPage = info.canonicalPageURL, policy.allows(videoPage) {
-            switch try await attempt({ try await finalLocation(of: videoPage, policy: policy) }) {
-            case .success(let landed): finalURL = landed
+            switch try await attempt({ try await redditVideoDestination(of: videoPage, policy: policy) }) {
+            case .success(let landed?): finalURL = landed
+            case .success(nil): break
             case .refused, .failed: degraded = true
             }
         }
@@ -162,6 +165,25 @@ struct PreviewFetcher: Sendable {
             themeColor: EmbedProvider.reddit.brandColor,
             contentType: "text/html"
         ), degraded: degraded)
+    }
+
+    /// Where a video's address leads (its post, or Reddit's age check), or
+    /// nil when Reddit refuses to say.
+    ///
+    /// `v.redd.it/<id>` redirects to `reddit.com/video/<id>`, which redirected
+    /// to the post until December 2026. Now it answers HTTP 403 ("blocked by
+    /// network security") to apps, whatever their user agent, and Reddit has
+    /// no other public way from a video to its post: its oEmbed takes only a
+    /// post's address, and its JSON API needs an account. Asking again
+    /// wouldn't change that, so the card is built without the post and kept,
+    /// rather than asked for again at every launch; if Reddit names posts
+    /// again, cards fetched from then on have them.
+    private func redditVideoDestination(of url: URL, policy: MediaPolicy) async throws -> URL? {
+        do {
+            return try await finalLocation(of: url, policy: policy)
+        } catch MediaError.http(403) {
+            return nil
+        }
     }
 
     /// Where `url` redirects to, without reading the page there.
