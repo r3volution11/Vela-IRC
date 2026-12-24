@@ -493,6 +493,8 @@ struct MessageListView: View {
     /// so the list stays there as it changes size (someone starts typing, a
     /// preview loads). SwiftUI took the row at the top as the position
     /// during the gesture. The list is already there, so nothing moves.
+    /// Likewise once a scroll back from past the end, by offset, has
+    /// settled at the bottom (`settleAtBottom`).
     private func holdEndIfAtBottom() {
         guard controller.isPinnedToBottom, controller.metrics.map(ScrollPinning.isAtBottom) == true,
               position.viewID(type: DisplayItemID.self) != .end else { return }
@@ -869,6 +871,7 @@ struct MessageListView: View {
         let wholly = controller.showsNoRows && end.maxY < metrics.visibleMinY - 0.5
         guard partly || wholly else { return false }
         position.scrollTo(y: max(0, end.maxY - metrics.containerHeight))
+        controller.pastEndPosition = position
         return true
     }
 
@@ -912,7 +915,23 @@ struct MessageListView: View {
                     position.scrollTo(id: DisplayItemID.end, anchor: UnitPoint(x: 0.5, y: anchor))
                 }
             case .done(let settleBack):
-                if settleBack { position.scrollTo(id: DisplayItemID.end, anchor: .bottom) }
+                let pastEnd = controller.pastEndPosition
+                controller.pastEndPosition = nil
+                if settleBack {
+                    position.scrollTo(id: DisplayItemID.end, anchor: .bottom)
+                } else if pastEnd == position {
+                    // Brought back by offset (`scrollBackFromPastTheEnd`),
+                    // and nothing has moved the list since (Page Up, a
+                    // jump): held by the space after the last row again,
+                    // or the offset stays the position. Then the next
+                    // change of width, as the stack estimated the rows
+                    // above anew, left the list at that offset among rows
+                    // from hours up the conversation: in the macOS 27.0
+                    // VM, 100 to 150 ms of them as a window's edge went
+                    // back out after a card had docked above the message
+                    // box (and up to a second on macOS 26).
+                    holdEndIfAtBottom()
+                }
                 return
             }
         }

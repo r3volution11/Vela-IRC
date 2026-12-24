@@ -157,6 +157,10 @@ final class MessageListController {
     /// The checks that a scroll to the bottom got there
     /// (`MessageListView.scrollToBottom`).
     @ObservationIgnored var bottomCheck: Task<Void, Never>?
+    /// The position a scroll back from past the end left, by offset, until
+    /// its checks end at the bottom and hold the end by its id again, if
+    /// nothing has moved the list since (`MessageListView.settleAtBottom`).
+    @ObservationIgnored var pastEndPosition: ScrollPosition?
     #if os(macOS)
     /// The reader's place, handed to a list made anew, waiting for the
     /// list's first layout (`MessageListView.landOnceLaidOut`).
