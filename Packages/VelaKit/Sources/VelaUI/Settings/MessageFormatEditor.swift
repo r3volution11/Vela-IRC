@@ -429,6 +429,9 @@ struct NickWidthRow: View {
                 .accessibilityValue(value)
                 .accessibilityHint(field == nil ? "Add {nick} to the format to give it a width." : "")
             }
+            // Its room first, so the value stays on one line on an iPhone;
+            // the label has what's left.
+            .layoutPriority(1)
         }
         .disabled(field == nil)
         .opacity(field == nil ? ContrastStrength.secondaryOpacity(0.5, increasesContrast: increasesContrast) : 1)
@@ -464,6 +467,30 @@ struct NickWidthRow: View {
             editor.breakUndoCoalescing()
             return
         }
+        #else
+        // The same on iPhone and iPad, in the field as typing is. UIKit
+        // leaves the cursor after the change: it goes back to its place in
+        // the text around it (offsets in UTF-16, as UITextInput counts).
+        let start = text.utf16.distance(from: text.startIndex, to: edit.range.lowerBound)
+        let removed = text[edit.range].utf16.count, inserted = edit.replacement.utf16.count
+        if let field = Self.editingField(text),
+           let from = field.position(from: field.beginningOfDocument, offset: start),
+           let to = field.position(from: from, offset: removed),
+           let range = field.textRange(from: from, to: to) {
+            let cursor = field.selectedTextRange.map {
+                (field.offset(from: field.beginningOfDocument, to: $0.start), field.offset(from: field.beginningOfDocument, to: $0.end))
+            }
+            Self.undoGroup(field.undoManager) { field.replace(range, withText: edit.replacement) }
+            let moved = { (offset: Int) -> Int in
+                offset <= start ? offset : offset >= start + removed ? offset - removed + inserted : start + inserted
+            }
+            if let cursor,
+               let lower = field.position(from: field.beginningOfDocument, offset: moved(cursor.0)),
+               let upper = field.position(from: field.beginningOfDocument, offset: moved(cursor.1)) {
+                field.selectedTextRange = field.textRange(from: lower, to: upper)
+            }
+            return
+        }
         #endif
         let change = Change(
             start: text.distance(from: text.startIndex, to: edit.range.lowerBound),
@@ -471,6 +498,19 @@ struct NickWidthRow: View {
         )
         Self.apply(change, to: $text, selection: $selection, undoManager: undoManager, target: undoTarget)
     }
+
+    #if os(iOS)
+    /// The template's field while it's being typed in: the key window's
+    /// first responder, holding `text`.
+    private static func editingField(_ text: String) -> UITextField? {
+        func find(_ view: UIView) -> UITextField? {
+            if let field = view as? UITextField, field.isFirstResponder, field.text == text { return field }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        let windows = UIApplication.shared.connectedScenes.lazy.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.first(where: \.isKeyWindow).flatMap(find)
+    }
+    #endif
 
     /// One change to the template's text: at `start`, in characters,
     /// `removed` (`{nick}`) becomes `inserted` (`{nick:10}`).
