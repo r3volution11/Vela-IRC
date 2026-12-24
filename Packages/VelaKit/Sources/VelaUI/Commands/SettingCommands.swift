@@ -145,10 +145,12 @@ enum SettingCommands {
     static func offers(_ key: String) -> Bool {
         guard !covered.contains(key), !excluded.contains(key), summaries[key] != nil else { return false }
         #if os(macOS)
-        return !touchOnly.contains(key) && !padOnly.contains(key)
+        return !touchOnly.contains(key) && !padOnly.contains(key) && !phoneOnly.contains(key)
         #else
         // Not on iPhone: what a Mac and an iPad have of their own.
         if macAndPad.contains(key), !PaneDefaults.decidesByWidth { return false }
+        // Not on iPad: what only an iPhone has.
+        if phoneOnly.contains(key), !Platform.isPhone { return false }
         return !macOnly.contains(key)
         #endif
     }
@@ -209,6 +211,13 @@ enum SettingCommands {
     static let padOnly: Set<String> = [
     ]
 
+    /// Settings that only mean something on iPhone. The settings reference
+    /// marks them "iPhone".
+    static let phoneOnly: Set<String> = [
+        // An iPad window can't lock its rotation.
+        "navigation.rotation",
+    ]
+
     /// Settings that mean something on the Mac and iPad, not on iPhone,
     /// whose member list is a panel. The settings reference marks them
     /// "Mac & iPad".
@@ -258,6 +267,8 @@ enum SettingCommands {
         "themeAndShades": "Theme's Colors and Shades",
         // sidebar.compactStyle, as Settings → Layout calls it
         "drawer": "Hidden",
+        // navigation.rotation ("iPhone" keeps its small i)
+        "withDevice": "With the iPhone",
     ]
 
     /// The palette's sentence for each setting it offers (see
@@ -310,6 +321,7 @@ enum SettingCommands {
         "intelligence.spotlightMessages": "Lets Spotlight search your saved messages",
         "updates.checkAutomatically": "Checks velairc.app for a new version of Vela once a day",
         "updates.installAutomatically": "Installs new versions when you quit Vela, without asking",
+        "navigation.rotation": "Keeps Vela upright or sideways however you hold your iPhone",
         "sidebar.compactStyle": "Chooses how the sidebar shows on iPhone and in narrow windows",
         "sidebar.wideStyle": "Chooses how the sidebar shows beside the conversation on iPad",
         "navigation.panes": "Chooses whether the sidebar and member list float on iPad",

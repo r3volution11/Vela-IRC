@@ -119,7 +119,7 @@ Every setting that's a switch or a choice is among the commands (type <kbd>></kb
 
 **Settings → Accessibility**'s switches and choices are under **Accessibility:**, such as **Accessibility: Reduce Motion…** and **Accessibility: Underline Links**. See [Accessibility](/guide/accessibility#settings).
 
-Settings that only mean something on the Mac, such as the Dock's, aren't listed on iPhone and iPad, and those that only mean something on iPhone and iPad, such as **Layout: Sidebar on iPhone…**, aren't listed on the Mac. For text, numbers and lists, use **Settings: Search…** or [settings.json](/customize/settings-json).
+Settings that only mean something on the Mac, such as the Dock's, aren't listed on iPhone and iPad, and those that only mean something on iPhone and iPad, such as **Layout: Sidebar on iPhone…**, aren't listed on the Mac. **Layout: Rotate on iPhone…** is on iPhone alone. For text, numbers and lists, use **Settings: Search…** or [settings.json](/customize/settings-json).
 
 ## Choose a Model
 

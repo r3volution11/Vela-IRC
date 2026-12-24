@@ -135,7 +135,7 @@ Tap the sidebar button at the top of the sidebar and it collapses to [the rail](
 
 Vela arranges itself for the room it has, and rearranges as you turn your iPhone or iPad, or resize a window beside another app:
 
-- **iPhone** uses the iPhone layout upright: the conversation fills the screen, and the sidebar and members are panels. Most iPhones keep it when held sideways. The biggest ones, such as the Pro Max models, switch to the [wide layout](#ipad) sideways, with the sidebar, the conversation and the member list side by side, and switch back when upright.
+- **iPhone** uses the iPhone layout upright: the conversation fills the screen, and the sidebar and members are panels. Most iPhones keep it when held sideways. The biggest ones, such as the Pro Max models, switch to the [wide layout](#ipad) sideways, with the sidebar, the conversation and the member list side by side, and switch back when upright. To keep Vela one way round, see [Keep Vela Upright or Sideways](#rotate).
 - **iPad** uses the wide layout. In a narrow window, beside another app or in a small Stage Manager window, it uses the iPhone layout, with the same settings ([The Sidebar and Members on iPhone](#iphone-panels)).
 - **The member list** starts hidden where there's no room for both lists beside a conversation you can read, and showing it steps the sidebar back. See [When There's No Room for Both Lists](/guide/member-list#no-room).
 - **Tabs in the title bar** move under it, or wherever you choose, while fewer than three fit there, as on an iPhone held upright. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
@@ -144,6 +144,18 @@ Vela arranges itself for the room it has, and rearranges as you turn your iPhone
 Through all of it, each conversation keeps your place. One following the newest messages goes on following them. One you've scrolled up in keeps the message at the top where it is, with **Jump to Present** there to take you back down, and so does a tile folded away when it comes back.
 
 Turn back, or make the window wider, and the layout is back as it was. Message style, density and text size stay as you set them at any size.
+
+### Keep Vela Upright or Sideways <Badge text="iPhone" /> {#rotate}
+
+Some layouts suit a small iPhone better one way round. **Rotate**, first under **Settings → Layout → iPhone and Narrow Windows**, chooses whether Vela turns when your iPhone does:
+
+- **With the iPhone** (the default) turns Vela as you turn your iPhone: upright, or on either side.
+- **Upright Only** keeps Vela upright however you hold your iPhone.
+- **Sideways Only** keeps it on its side, either way round, however you hold your iPhone.
+
+Choose **Upright Only** or **Sideways Only** while Vela is the other way round and it turns at once. Choose **With the iPhone** again and it turns to the way you're holding your iPhone. Each iPhone keeps its own choice, as it keeps the rest of its layout unless you [sync the layout](/guide/icloud-sync#settings-that-sync). iPad has no **Rotate**, since an iPad window can't lock its rotation; to keep your whole iPhone or iPad one way round, use **Rotation Lock** in Control Center.
+
+In settings.json it's [`navigation.rotation`](/reference/settings#navigation.rotation) (`"withDevice"`, `"upright"` or `"sideways"`). In [Search or Commands](/guide/command-palette#change-a-setting), it's **Layout: Rotate on iPhone…**.
 
 ## Touch and Hold {#touch-and-hold}
 

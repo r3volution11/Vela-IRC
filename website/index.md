@@ -87,7 +87,7 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
 
 Your themes, layouts and channels, laid out for the screen in your hand.
 
-- **Touch layouts.** On iPhone, swipe for the sidebar and the member list. On iPad, they sit beside the conversation as in a Mac window, or as a Discord-style rail, with the Mac's menus and keyboard shortcuts.
+- **Touch layouts.** On iPhone, swipe for the sidebar and the member list, and [keep Vela upright or sideways](/guide/getting-around#rotate) however you hold it. On iPad, they sit beside the conversation as in a Mac window, or as a Discord-style rail, with the Mac's menus and keyboard shortcuts.
 - **[Discover](/guide/finding-channels) and [Quick Connect](/guide/first-launch#quick-connect).** Find channels about what you're into across IRC, and join one even on a network you haven't added yet.
 - **[iCloud sync](/guide/icloud-sync)** brings your networks, passwords, themes and settings from your Mac, through your own iCloud. Your messages stay on each device.
 - **[Siri and Shortcuts](/guide/siri-shortcuts)** catch you up, check your mentions or send a message.
