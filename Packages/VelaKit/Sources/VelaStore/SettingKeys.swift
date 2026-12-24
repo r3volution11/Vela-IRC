@@ -516,7 +516,7 @@ extension SettingKey where Value == String {
     /// written out for the website's generated reference.
     public static var chatMessageTemplate: SettingKey<String> {
         .init("chat.messageTemplate", default: "<{nick}> [{time}]<br>{text}",
-              summary: "Your own message format, for the custom layout with chat.customFormat custom. Fields: {nick}, {mode} (their status in the channel: @, + and the like), {account} (the account they're logged in to, when known), {time} (in the timestamp format), {time:HH:mm:ss} (a date pattern of its own) and {text}, once. Markdown: **bold**, *italic*, `code`. HTML: <br>, <b>, <i>, <u>, <small> and <span class=\"…\"> with a theme color (foreground, secondary, timestamp, nick, accent, link, highlight, action, notice, event). Anything else is text. A format with a problem draws nameAbove's instead.")
+              summary: "Your own message format, for the custom layout with chat.customFormat custom. Fields: {nick}, {nick:10} (the nick in a column 10 characters wide, from 1 to 40, so the text after it lines up; one per template, before {text} on its line), {mode} (their status in the channel: @, + and the like), {account} (the account they're logged in to, when known), {time} (in the timestamp format), {time:HH:mm:ss} (a date pattern of its own) and {text}, once. Markdown: **bold**, *italic*, `code`. HTML: <br>, <b>, <i>, <u>, <small> and <span class=\"…\"> with a theme color (foreground, secondary, timestamp, nick, accent, link, highlight, action, notice, event). Anything else is text. A format with a problem draws nameAbove's instead.")
     }
     public static var chatActionTemplate: SettingKey<String> {
         .init("chat.actionTemplate", default: "",

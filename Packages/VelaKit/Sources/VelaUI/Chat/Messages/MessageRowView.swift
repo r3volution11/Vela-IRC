@@ -656,7 +656,14 @@ struct CustomMessageContent: View {
                 if let header = parts.header {
                     formatLines(header, of: line, opensUserMenu: parts.headerHasNick)
                 }
-                MessageBodyText(line: line, rendered: rendered, prefix: parts.prefix, suffix: parts.suffix)
+                if let column = parts.column {
+                    // A nick width: the nick in a column, the text beside it.
+                    NickColumnLine(column: column, italic: line.kind == .action, menuNick: line.nick, userHost: line.userHost) {
+                        MessageBodyText(line: line, rendered: rendered, suffix: parts.suffix)
+                    }
+                } else {
+                    MessageBodyText(line: line, rendered: rendered, prefix: parts.prefix, suffix: parts.suffix)
+                }
                 if let footer = parts.footer {
                     formatLines(footer, of: line, opensUserMenu: false)
                 }
