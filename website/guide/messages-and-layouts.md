@@ -66,6 +66,7 @@ Choose **Write Your Own…** in the **Format** menu and the format editor opens.
 - **Message**, **Action** and **Notice**, to pick which template you're writing. Leave **Action** or **Notice** empty and they use the message's template.
 - the template's field, with buttons that insert each field and style where the cursor is (or around what you've selected): **Bold** (<kbd>⌘B</kbd>), **Italic** (<kbd>⌘I</kbd>), **Code**, **Underline** (<kbd>⌘U</kbd>), **Small**, **Line Break** (<kbd>⇧⌘Return</kbd>) and a **Color** menu. <Device touch>On iPhone and iPad the buttons sit above the keyboard.</Device>
 - a line under the field that says, in words, what's wrong with a template, such as "Add {text}, where the message goes." VoiceOver says it once you stop typing.
+- **Nick width**, under the field: the template's [nick width](#nick-width), **Off** or 1 to 40 characters, with a stepper that writes it in the template for you.
 - a **Preview** of a message, an action, a notice, a mention of you and a long nick with a message that wraps, in your theme, font and timestamp settings.
 - **Reset to**, which puts one of Vela's formats back in all three templates.
 
@@ -96,11 +97,13 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 
 Write a width after the nick, such as `<{nick:10}> {text}`, and the nick gets a column that many characters wide, so every message's text starts in the same place, as in irssi and WeeChat. It's how to line messages up on a small iPhone, such as an iPhone 12 mini or SE.
 
+The easy way is **Nick width**, under the template's field: its stepper writes the width in the template for you. Up from **Off** starts at 10 characters and goes one at a time to 40, and down from 1 turns it off, back to `{nick}`. It changes the template you're on (**Message**, **Action** or **Notice**) and nothing else in it, and **Undo** takes a step back. VoiceOver reads it as one control, "Nick width, 10 characters": <Device mac>press <kbd>VO</kbd>-<kbd>↑</kbd> or <kbd>VO</kbd>-<kbd>↓</kbd></Device><Device touch>swipe up or down on it</Device> to change it. In a template with no `{nick}` it's dimmed, and VoiceOver says to add one.
+
 - **The nick sits at the column's right edge,** next to the text, with what's touching it: `<{mode}{nick:10}>` keeps its brackets and status around the nick, as `<@alice>`. A nick too long for the column ends in "…", as in `<a_rather…>`.
 - **What comes before it on its line lines up too.** `[{time}] <{nick:10}> {text}` gives the time the room of its widest, so `[9:41]` and `[10:41]` put their nicks in the same place.
 - **A long message wraps under where its text starts,** not under the nick.
 - **A character is the width of a "0" in the chat font,** so the column grows with **Size**<Device touch> and your text size in the Settings app</Device>. Where it would leave too little room for the text, as at the largest text sizes on an iPhone, the nick goes on a line of its own, with the text under it.
-- **One `{nick}` in a template can have a width,** on the line with `{text}`, before it. The **Action** and **Notice** templates can each have one of their own. The line under the field says when a width can't work, such as "Give {nick:} a width from 1 to 40, such as {nick:10}."
+- **One `{nick}` in a template can have a width,** on the line with `{text}`, before it. The **Action** and **Notice** templates can each have one of their own. **Nick width** sets the first `{nick}`, or the one that already has a width. The line under the field says when a width can't work, such as "Give {nick:} a width from 1 to 40, such as {nick:10}."
 - **The nick is cut only on the screen.** VoiceOver reads the whole nick, and it opens the [person's menu](/guide/user-menu), and **Copy Nick** in the message's menu copies all of it. As in Columns, selecting a message's text selects the message, not the nick.
 
 ## Text and Spacing
