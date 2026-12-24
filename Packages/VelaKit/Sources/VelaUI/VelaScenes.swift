@@ -249,6 +249,9 @@ final class AppInstances {
             // --format-samples: a notice and a long nick in it, for the
             // custom layout's pictures.
             if arguments.contains("--format-samples") { app.addFormatSamplesForDemo() }
+            // --columns-samples: a long nick and a join near the end, for
+            // Columns' pictures on small screens.
+            if arguments.contains("--columns-samples") { app.addColumnsSamplesForDemo() }
             DemoArguments.applyTiles(from: arguments, to: app)
             // --icloud: iCloud sync available, with a temporary folder
             // standing in for iCloud Drive (the welcome screen's offer,

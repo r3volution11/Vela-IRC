@@ -1191,10 +1191,21 @@ enum TimestampMetrics {
     /// always for the same one; comparing is cheaper than hashing.
     private static var last: (key: Key, width: CGFloat)?
 
-    /// The widest time at `size` (default: `style.timestampFont`'s size).
-    static func columnWidth(style: ChatStyle, bracketed: Bool, size: Double? = nil) -> CGFloat {
-        let size = size ?? max(9, style.fontSize - 2)
-        let key = Key(localeIdentifier: style.timestampLocaleIdentifier, pattern: style.timestampPattern, size: size, bracketed: bracketed)
+    /// The widest time at `size` (default: `style.timestampFont`'s size),
+    /// in `pattern` (default: the timestamps', `style.timestampPattern`).
+    static func columnWidth(style: ChatStyle, bracketed: Bool, size: Double? = nil, pattern: String? = nil) -> CGFloat {
+        columnWidth(
+            pattern: pattern ?? style.timestampPattern,
+            localeIdentifier: style.timestampLocaleIdentifier,
+            size: size ?? max(9, style.fontSize - 2),
+            bracketed: bracketed
+        )
+    }
+
+    /// The widest time in `pattern`, written in `localeIdentifier`'s
+    /// language and region, at `size`.
+    static func columnWidth(pattern: String, localeIdentifier: String, size: Double, bracketed: Bool) -> CGFloat {
+        let key = Key(localeIdentifier: localeIdentifier, pattern: pattern, size: size, bracketed: bracketed)
         if let last, last.key == key { return last.width }
         if let cached = cache[key] {
             last = (key, cached)
@@ -1208,7 +1219,8 @@ enum TimestampMetrics {
             calendar.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: hour, minute: minute, second: second))
         }
         let widest = samples.map { date -> CGFloat in
-            let text = bracketed ? style.bracketedTimestamp(date) : style.timestamp(date)
+            let time = ChatStyle.timestamp(date, pattern: pattern, localeIdentifier: localeIdentifier)
+            let text = bracketed ? TimestampFormat.bracketed(time) : time
             return (text as NSString).size(withAttributes: [.font: font]).width
         }.max() ?? 36
         let width = ceil(widest) + 1

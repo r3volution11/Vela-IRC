@@ -6,16 +6,16 @@ import Vision
 import XCTest
 
 /// Vela at the largest text size (Larger Accessibility Sizes, all the way
-/// up): the conversation, the nickname sheet, the palette, Settings,
-/// Activity, Discover, the tab overview, a Recap, message search, the
-/// rail's channels, the emoji picker, What's New, the member list, tiles
-/// and the sidebar's card with no networks, each with a screenshot to look
-/// over for text that's cut off or overlapping; and Customize Appearance's
-/// pages, read off the screen whole, with their step ("2 of 4") at the
-/// standard sizes too. Written for iPhone, and they
-/// pass on an iPad too, where the sidebar is beside the conversation, wider
-/// by the member list's room: at this size the list starts hidden, and
-/// shown, the sidebar steps back to its rail (`PadSidebarTests`).
+/// up): the conversation, in Columns too, the nickname sheet, the palette,
+/// Settings, Activity, Discover, the tab overview, a Recap, message search,
+/// the rail's channels, the emoji picker, What's New, the member list,
+/// tiles and the sidebar's card with no networks, each with a screenshot to
+/// look over for text that's cut off or overlapping; and Customize
+/// Appearance's pages, read off the screen whole, with their step
+/// ("2 of 4") at the standard sizes too. Written for iPhone, and they pass
+/// on an iPad too, where the sidebar is beside the conversation, wider by
+/// the member list's room: at this size the list starts hidden, and shown,
+/// the sidebar steps back to its rail (`PadSidebarTests`).
 /// Run them with an iPhone Simulator:
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
@@ -72,6 +72,34 @@ final class LargeTextTests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5), "the channel's name in the header")
         XCTAssertTrue(title.isHittable)
         shot("conversation")
+    }
+
+    /// Columns (#114): its time and name columns were wider than an
+    /// iPhone at this size, and the conversation showed no messages. Its
+    /// columns give way and then stack, the name and time on a line above
+    /// each message, which gets the conversation's whole width.
+    func testColumns() {
+        checkColumns(position: "left")
+    }
+
+    /// The same with the time at the right edge.
+    func testColumnsWithTimesOnTheRight() {
+        checkColumns(position: "right")
+    }
+
+    private func checkColumns(position: String) {
+        launch(["--set", "chat.layout=columns", "--set", "chat.timestampPosition.columns=\(position)", "--demo-arrivals", "0"])
+        let message = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'the new concurrency defaults'"))
+            .firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 10), "theo's message, the latest")
+        let window = app.windows.firstMatch.frame
+        let frame = message.frame
+        shot("columns, times \(position)")
+        XCTAssertTrue(window.intersects(frame), "on the screen: \(frame) in \(window)")
+        // A row's insets are 20 points each side; on an iPad the sidebar
+        // or member list may share the window.
+        XCTAssertGreaterThan(frame.width, min(window.width, 700) * 0.6, "the message's width: \(frame) in \(window)")
     }
 
     /// Tiles: at the largest size two don't fit side by side on iPad, nor

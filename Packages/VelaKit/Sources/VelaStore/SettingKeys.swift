@@ -546,7 +546,7 @@ extension SettingKey where Value == Double {
               summary: "Messages from the same sender within this many seconds are grouped.")
     }
     public static var chatColumnsNickWidth: SettingKey<Double> {
-        .init("chat.columnsNickWidth", default: 120, summary: "Nick column width in the columns layout, in points.")
+        .init("chat.columnsNickWidth", default: 120, summary: "The widest the nick column gets in the Columns layout, in points. In a narrow conversation it gives way to make room for the messages: first down to 9 characters, then down to 6.")
     }
 }
 

@@ -426,4 +426,25 @@ extension AppModel {
             ),
         ])
     }
+
+    /// Demo mode's `--columns-samples`: oskar_away saying something and
+    /// felix joining, near the end of the selected conversation, so Columns
+    /// on a small screen shows a nick cut short ("oskar…") and an event's
+    /// time (#113's pictures).
+    public func addColumnsSamplesForDemo() {
+        guard isDemo, let buffer = selectedBuffer else { return }
+        let now = DemoClock.now
+        buffer.insertSorted([
+            ChatLine(
+                msgid: "demo-columns-long-nick", time: now.addingTimeInterval(-4 * 60), kind: .message,
+                nick: "oskar_away", userHost: "oskar_away@user/oskar_away",
+                text: "back. the Columns layout fits my phone now", isHistory: true
+            ),
+            ChatLine(
+                time: now.addingTimeInterval(-1 * 60), kind: .join,
+                nick: "felix", userHost: "felix@user/felix",
+                text: "felix (felix@user/felix) joined \(buffer.name)", isHistory: true
+            ),
+        ])
+    }
 }

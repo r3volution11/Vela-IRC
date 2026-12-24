@@ -132,7 +132,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 - **Message layouts:**
   - **Modern** — one name header per run of messages
   - **Classic** — `[12:01] <nick> text`
-  - **Columns** — time, right-aligned nick, then text
+  - **Columns** — time, right-aligned nick, then text; on a small screen or in a narrow window, the names and the time make room for the messages, and at the largest text sizes go on a line above them
   - **Custom** — each message in a format: `<nick> [time]` above the message (the default), an instant messenger's, the time after the text, a log file's, or one you write with `{nick}`, `{mode}`, `{account}`, `{time}`, `{text}`, a little Markdown and a few HTML tags
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.

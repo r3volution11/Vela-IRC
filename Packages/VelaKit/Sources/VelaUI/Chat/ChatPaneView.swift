@@ -185,6 +185,9 @@ struct TileView: View {
                 MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Columns' widths for the tile's width, read once here
+                    // and handed to the rows (`ColumnsFit`).
+                    .modifier(ColumnsFitting())
                     .tileDragShift(.list(buffer.id))
                     // The network connecting, offline or back, over the
                     // top of the messages (not a badge in the title bar);
