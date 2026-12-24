@@ -15,9 +15,10 @@ extension LinkSelectionTests {
     /// The custom layout (`chat.layout` custom) in the hosted main window:
     /// #vela's messages draw in their format, a format on one line keeps
     /// rows one line tall, a format with a problem still draws (Name
-    /// Above's), and the format editor's buttons edit the template and say
-    /// what's wrong. Nested in the serialized `LinkSelectionTests` with the
-    /// other suites that use offscreen windows.
+    /// Above's), the format editor's buttons edit the template and say
+    /// what's wrong, and its Nick width stepper sets the nick's width.
+    /// Nested in the serialized `LinkSelectionTests` with the other suites
+    /// that use offscreen windows.
     @MainActor
     @Suite("Custom layout, hosted", .serialized)
     struct CustomLayoutHostedTests {
@@ -308,6 +309,252 @@ extension LinkSelectionTests {
             #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
                 spoken(in: hosted).contains { $0.contains("Give {nick:} a width from 1 to 40, such as {nick:10}.") }
             }, "\(spoken(in: hosted).sorted())")
+        }
+
+        // MARK: The nick width
+
+        /// The Nick width stepper, as VoiceOver finds it: the one
+        /// incrementor in the editor.
+        private func nickWidth(in hosted: KeyboardHostedWindow) -> AnyObject? {
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            func find(_ object: AnyObject, depth: Int) -> AnyObject? {
+                guard depth < 60 else { return nil }
+                if (object.accessibilityRole?() ?? nil) == .incrementor { return object }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] {
+                    if let found = find(child as AnyObject, depth: depth + 1) { return found }
+                }
+                return nil
+            }
+            return find(hosted.window, depth: 0)
+        }
+
+        /// What VoiceOver reads for it: its label, value, hint, and whether
+        /// it can be changed.
+        private struct Spoken: Equatable {
+            var label: String?
+            var value: String?
+            var hint: String?
+            var enabled: Bool
+        }
+
+        private func spokenNickWidth(in hosted: KeyboardHostedWindow) -> Spoken? {
+            guard let stepper = nickWidth(in: hosted) else { return nil }
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            let value = (stepper as? NSObject)?.perform(NSSelectorFromString("accessibilityValue"))?.takeUnretainedValue()
+            return Spoken(
+                label: stepper.accessibilityLabel?() ?? nil,
+                value: (value as? NSAttributedString)?.string ?? value as? String,
+                hint: stepper.accessibilityHelp?() ?? nil,
+                enabled: stepper.isAccessibilityEnabled?() ?? false
+            )
+        }
+
+        /// Every label in the window, each time it's there.
+        private func labels(in hosted: KeyboardHostedWindow) -> [String] {
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            var labels: [String] = []
+            func visit(_ object: AnyObject, depth: Int) {
+                guard depth < 60 else { return }
+                if let label = object.accessibilityLabel?() ?? nil, !label.isEmpty { labels.append(label) }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject, depth: depth + 1) }
+            }
+            visit(hosted.window, depth: 0)
+            return labels
+        }
+
+        /// Steps it as a click on one of its arrows does, through its action
+        /// (nothing when it's off, or that way is), and waits for `key`'s
+        /// template to be `expected`; with no `expected`, lets it settle.
+        ///
+        /// Not as VoiceOver does: its increment leaves SwiftUI's stepper
+        /// editing until a text field next takes the focus, which then
+        /// stops the main run loop. An app's event loop carries on from
+        /// that, but a test process ends there, passing, with every test
+        /// after it unrun. Vela Dev's live check covers VoiceOver's.
+        @discardableResult
+        private func step(_ up: Bool, to expected: String? = nil, _ key: SettingKey<String> = .chatMessageTemplate, in hosted: KeyboardHostedWindow) async throws -> Bool {
+            let stepper = try #require(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is NSStepper }.first as? NSStepper)
+            if stepper.isEnabled {
+                // The stepper keeps to its range, so a way it can't go
+                // changes nothing, as a click there doesn't.
+                stepper.doubleValue += up ? stepper.increment : -stepper.increment
+                stepper.sendAction(stepper.action, to: stepper.target)
+            }
+            guard let expected else {
+                try await hosted.settle()
+                return true
+            }
+            return await RunningDeadline.wait(timeout: .seconds(5)) { hosted.app.settings[key] == expected }
+        }
+
+        private func reads(_ value: String, enabled: Bool = true, in hosted: KeyboardHostedWindow) async -> Bool {
+            await RunningDeadline.wait(timeout: .seconds(5)) {
+                let spoken = spokenNickWidth(in: hosted)
+                return spoken?.value == value && spoken?.enabled == enabled
+            }
+        }
+
+        /// The template's field.
+        private func templateField(in hosted: KeyboardHostedWindow) -> NSTextField? {
+            let fields = KeyboardHostedWindow.findAll(in: hosted.host) { view in
+                guard let field = view as? NSTextField else { return false }
+                return field.isEditable
+            }
+            return fields.first as? NSTextField
+        }
+
+        /// The long nick's sample in the preview: as tall as its message's
+        /// lines, more of them beside a wider column.
+        private func longSampleHeight(in hosted: KeyboardHostedWindow) -> CGFloat? {
+            hosted.accessibilityFrames().first { $0.key.contains("a longer message, so you can see") }?.value.height
+        }
+
+        /// The editor with `message` and `action` for templates.
+        private func showEditor(message: String, action: String = "", actsAsKey: Bool = false) async throws -> KeyboardHostedWindow {
+            try await KeyboardHostedWindow.show(
+                size: CGSize(width: 640, height: 760),
+                configure: { app in
+                    app.settings[.chatLayout] = .custom
+                    app.settings[.chatCustomFormat] = .custom
+                    app.settings[.chatMessageTemplate] = message
+                    app.settings[.chatActionTemplate] = action
+                },
+                actsAsKey: actsAsKey,
+                content: { AnyView(MessageFormatEditor()) }
+            )
+        }
+
+        /// The Nick width row: one adjustable element for VoiceOver, named
+        /// once, that Tab reaches, and that steps the width in the
+        /// template's text (Off, then 10, one at a time to 40, and from 1
+        /// to Off), which the preview draws.
+        @Test func theNickWidthStepperSetsTheTemplatesWidth() async throws {
+            let hosted = try await showEditor(message: "[{time}] <{nick}> {text}")
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+
+            // One adjustable element, its name read once, and Off.
+            let spoken = try #require(spokenNickWidth(in: hosted), "\(labels(in: hosted))")
+            #expect(spoken == Spoken(label: "Nick width", value: "Off", hint: "", enabled: true))
+            // Adjustable: VoiceOver's swipes up and down are its increment and decrement.
+            let element = try #require(nickWidth(in: hosted))
+            #expect(element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformIncrement)))
+            #expect(element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformDecrement)))
+            #expect(labels(in: hosted).filter { $0.localizedCaseInsensitiveContains("nick width") } == ["Nick width"], "\(labels(in: hosted))")
+            #expect(!labels(in: hosted).contains("Off"), "the value is the stepper's, not a text of its own")
+            let plainHeight = try #require(longSampleHeight(in: hosted), "the long nick's sample")
+
+            // With keyboard navigation on, Tab from the template reaches it.
+            // (Not ↑ and ↓: AppKit sends them on as moveUp(_:) and
+            // moveDown(_:) only in the active app's key window.)
+            if NSApp.isFullKeyboardAccessEnabled {
+                let stepper = try #require(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is NSStepper }.first)
+                let field = try #require(templateField(in: hosted))
+                hosted.window.makeFirstResponder(field)
+                try await hosted.settle()
+                try await hosted.press(.tab)
+                #expect(hosted.window.firstResponder === stepper, "\(String(describing: hosted.window.firstResponder))")
+            }
+
+            // Up from Off starts at 10, then goes one at a time.
+            #expect(try await step(true, to: "[{time}] <{nick:10}> {text}", in: hosted), "\(settings[.chatMessageTemplate])")
+            #expect(await reads("10 characters", in: hosted), "\(String(describing: spokenNickWidth(in: hosted)))")
+            #expect(try await step(true, to: "[{time}] <{nick:11}> {text}", in: hosted), "\(settings[.chatMessageTemplate])")
+            #expect(await reads("11 characters", in: hosted))
+
+            // To 40 and no further; the preview's column is that wide, so
+            // the long message wraps beside it in more lines.
+            settings[.chatMessageTemplate] = "[{time}] <{nick:39}> {text}"
+            #expect(await reads("39 characters", in: hosted))
+            #expect(try await step(true, to: "[{time}] <{nick:40}> {text}", in: hosted), "\(settings[.chatMessageTemplate])")
+            #expect(await reads("40 characters", in: hosted))
+            try await step(true, in: hosted)
+            #expect(settings[.chatMessageTemplate] == "[{time}] <{nick:40}> {text}", "no further than 40")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { (longSampleHeight(in: hosted) ?? 0) > plainHeight * 1.5 },
+                    "\(String(describing: longSampleHeight(in: hosted))) against \(plainHeight) without a width")
+
+            // Down from 1 is Off, and no further.
+            settings[.chatMessageTemplate] = "[{time}] <{nick:1}> {text}"
+            #expect(await reads("1 character", in: hosted))
+            #expect(try await step(false, to: "[{time}] <{nick}> {text}", in: hosted), "\(settings[.chatMessageTemplate])")
+            #expect(await reads("Off", in: hosted))
+            try await step(false, in: hosted)
+            #expect(settings[.chatMessageTemplate] == "[{time}] <{nick}> {text}", "no further than Off")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { longSampleHeight(in: hosted) == plainHeight }, "the column's gone")
+        }
+
+        /// Without a nick the row stays, Off, can't be changed and says
+        /// why; and it edits only the format that's shown, here the
+        /// action's.
+        @Test func theNickWidthIsTheShownFormatsAndNeedsANick() async throws {
+            let hosted = try await showEditor(message: "[{time}] {text}", action: "* {nick} {text}")
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+            #expect(await reads("Off", enabled: false, in: hosted), "\(String(describing: spokenNickWidth(in: hosted)))")
+            #expect(spokenNickWidth(in: hosted)?.hint == "Add {nick} to the format to give it a width.")
+            let stepper = try #require(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is NSStepper }.first as? NSControl)
+            #expect(!stepper.isEnabled)
+
+            // The action's format, picked above it (which focuses its field).
+            let formats = try #require(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is NSSegmentedControl }.first as? NSSegmentedControl)
+            formats.selectedSegment = 1
+            formats.sendAction(formats.action, to: formats.target)
+            #expect(await reads("Off", in: hosted), "the action's: \(String(describing: spokenNickWidth(in: hosted)))")
+            #expect(spokenNickWidth(in: hosted)?.hint == "")
+            #expect(try await step(true, to: "* {nick:10} {text}", .chatActionTemplate, in: hosted), "\(settings[.chatActionTemplate])")
+            #expect(settings[.chatMessageTemplate] == "[{time}] {text}", "the message's is as it was")
+
+            // Its nick gone: it can't be stepped.
+            settings[.chatActionTemplate] = "* {text}"
+            #expect(await reads("Off", enabled: false, in: hosted))
+            try await step(true, in: hosted)
+            #expect(settings[.chatActionTemplate] == "* {text}")
+        }
+
+        /// A step while the template is being typed in is the field's own
+        /// edit: what's typed next goes where the cursor was, and the
+        /// field's Undo takes the step back in turn with the typing. With
+        /// the stepper focused (Tab), the window's Undo takes it back.
+        @Test func aNickWidthStepUndoesWithTheTyping() async throws {
+            let hosted = try await showEditor(message: "<{nick}> {text}", actsAsKey: true)
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+            let field = try #require(templateField(in: hosted))
+            hosted.window.makeFirstResponder(field)
+            try await hosted.settle()
+            // The field selects all of it as it takes the focus: → goes to its end.
+            try await hosted.press(.right)
+            try await hosted.press(.text("ab"))
+            #expect(settings[.chatMessageTemplate] == "<{nick}> {text}ab")
+            #expect(try await step(true, to: "<{nick:10}> {text}ab", in: hosted), "\(settings[.chatMessageTemplate])")
+            try await hosted.press(.text("cd"))
+            #expect(settings[.chatMessageTemplate] == "<{nick:10}> {text}abcd", "typed where the cursor was")
+
+            let editor = try #require(hosted.window.firstResponder as? NSTextView)
+            let undo = try #require(editor.undoManager)
+            #expect(undo.undoActionName == "Typing")
+            undo.undo()
+            #expect(editor.string == "<{nick:10}> {text}ab")
+            #expect(undo.undoActionName == "Nick Width")
+            undo.undo()
+            #expect(editor.string == "<{nick}> {text}ab")
+            undo.redo()
+            #expect(editor.string == "<{nick:10}> {text}ab")
+
+            // The stepper focused: the window's Undo.
+            let stepper = try #require(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is NSStepper }.first)
+            hosted.window.makeFirstResponder(stepper)
+            settings[.chatMessageTemplate] = "<{nick}> {text}"
+            try await hosted.settle()
+            #expect(try await step(true, to: "<{nick:10}> {text}", in: hosted))
+            #expect(hosted.window.undoManager?.undoActionName == "Nick Width")
+            _ = stepper.tryToPerform(Selector(("undo:")), with: nil)
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { settings[.chatMessageTemplate] == "<{nick}> {text}" }, "\(settings[.chatMessageTemplate])")
+            _ = stepper.tryToPerform(Selector(("redo:")), with: nil)
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { settings[.chatMessageTemplate] == "<{nick:10}> {text}" }, "\(settings[.chatMessageTemplate])")
         }
     }
 }

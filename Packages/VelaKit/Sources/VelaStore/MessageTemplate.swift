@@ -942,13 +942,21 @@ extension MessageTemplate {
     /// A width out of ``nickWidths`` is the nearest end of it. nil when
     /// `source` has no nick field.
     public static func settingNickWidth(_ width: Int?, in source: String) -> String? {
+        guard let edit = nickWidthEdit(width, in: source) else { return nil }
+        var result = source
+        result.replaceSubrange(edit.range, with: edit.replacement)
+        return result
+    }
+
+    /// The edit ``settingNickWidth(_:in:)`` makes: the nick field's place
+    /// in `source`, and what's written there instead (`{nick:10}`), for a
+    /// text field to make it as its own edit, which Undo takes back.
+    public static func nickWidthEdit(_ width: Int?, in source: String) -> (range: Range<String.Index>, replacement: String)? {
         guard let field = nickField(in: source) else { return nil }
         let written = width.map { "{nick:\(min(max($0, nickWidths.lowerBound), nickWidths.upperBound))}" } ?? "{nick}"
         let start = source.index(source.startIndex, offsetBy: field.range.lowerBound)
         let end = source.index(start, offsetBy: field.range.count)
-        var result = source
-        result.replaceSubrange(start..<end, with: written)
-        return result
+        return (start..<end, written)
     }
 
     /// Where the format editor's Nick width starts from none: the room of

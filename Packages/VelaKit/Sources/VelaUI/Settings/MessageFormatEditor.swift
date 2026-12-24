@@ -103,7 +103,8 @@ struct MessageFormatEditor: View {
     // MARK: The template
 
     /// One template at a time (Message, Action, Notice), picked above it,
-    /// the insert buttons under it, and the preview below.
+    /// its nick width and the insert buttons under it, and the preview
+    /// below.
     private var editor: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Format for", selection: $kind) {
@@ -116,6 +117,7 @@ struct MessageFormatEditor: View {
             .onChange(of: kind) { _, kind in focused = kind }
             TemplateTextField(kind: kind, text: source(kind), selection: selection(kind), focused: $focused)
             TemplateProblemLine(kind: kind, source: app.settings[kind.settingKey])
+            NickWidthRow(text: source(kind), selection: selection(kind), undoTarget: app.settings)
             // On an iPhone they're above the keyboard instead.
             if !isCompactWidth {
                 ChipFlowLayout(spacing: 6, lineSpacing: 6, centered: false) { insertButtons(compact: false) }
@@ -372,6 +374,184 @@ private struct TemplateTextField: View {
             "Template field",
             tokens: [ThemeKey.settingsBackground, ThemeKey.settingsForeground, isFocused ? ThemeKey.focusBorder : ThemeKey.settingsBorder]
         )
+    }
+}
+
+// MARK: - The nick width
+
+/// Under the template: its nick width (`{nick:N}`), Off or 1 to 40
+/// characters, with a stepper that writes it in the template's text, on
+/// its first nick (or the one with a width). Up from Off starts at 10, and
+/// down from 1 is Off. Without a nick it stays where it is, so typing
+/// doesn't move it, and can't be changed. One adjustable element for
+/// VoiceOver, the stepper's own.
+struct NickWidthRow: View {
+    @Environment(\.theme) private var theme
+    @Environment(\.increasesContrast) private var increasesContrast
+    @Environment(\.undoManager) private var undoManager
+    @LargeText private var isLargeText
+    @Binding var text: String
+    /// The field's cursor, kept in place in the text around a change.
+    @Binding var selection: TextSelection?
+    /// What a change is registered with the window's undo under.
+    let undoTarget: AnyObject
+
+    var body: some View {
+        let field = MessageTemplate.nickField(in: text)
+        let width = field?.width
+        let value = Self.describe(width)
+        // At the accessibility text sizes on iPhone and iPad the label goes
+        // above the value and the stepper, as a settings row's does.
+        let layout = isLargeText
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+        layout {
+            Text("Nick width")
+                .font(.ui(size: 13))
+                .foregroundStyle(theme[ThemeKey.settingsForeground])
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
+            HStack(spacing: 8) {
+                Text(value)
+                    .font(.ui(size: 13).monospacedDigit())
+                    .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
+                    .accessibilityHidden(true)
+                // Its title is VoiceOver's label, once: another label as
+                // well is read after it on the Mac ("Nick width, Nick width").
+                Stepper(
+                    "Nick width",
+                    onIncrement: field != nil && width != MessageTemplate.nickWidths.upperBound
+                        ? { set(MessageTemplate.nickWidth(steppingUpFrom: width)) } : nil,
+                    onDecrement: width != nil
+                        ? { set(MessageTemplate.nickWidth(steppingDownFrom: width)) } : nil
+                )
+                .labelsHidden()
+                .accessibilityValue(value)
+                .accessibilityHint(field == nil ? "Add {nick} to the format to give it a width." : "")
+            }
+        }
+        .disabled(field == nil)
+        .opacity(field == nil ? ContrastStrength.secondaryOpacity(0.5, increasesContrast: increasesContrast) : 1)
+        .devTag("Nick width", tokens: [ThemeKey.settingsForeground, ThemeKey.settingsSecondaryForeground])
+    }
+
+    /// "Off", "1 character", "8 characters".
+    static func describe(_ width: Int?) -> String {
+        guard let width else { return "Off" }
+        return width == 1 ? "1 character" : "\(width) characters"
+    }
+
+    /// The template with `width` on its nick, as one change that Undo
+    /// takes back, with the cursor where it was in the text around it.
+    private func set(_ width: Int?) {
+        guard let edit = MessageTemplate.nickWidthEdit(width, in: text) else { return }
+        #if os(macOS)
+        // While the field is being typed in, through its editor: the change
+        // is the field's own, which its Undo takes back in turn with the
+        // typing, and the cursor moves with the text after it.
+        let editing = { (window: NSWindow?) -> NSTextView? in
+            guard let editor = window?.firstResponder as? NSTextView, editor.isFieldEditor, editor.string == text else { return nil }
+            return editor
+        }
+        if let editor = editing(NSApp.keyWindow) ?? NSApp.windows.lazy.compactMap(editing).first {
+            let range = NSRange(edit.range, in: text)
+            editor.breakUndoCoalescing()
+            Self.undoGroup(editor.undoManager) {
+                guard editor.shouldChangeText(in: range, replacementString: edit.replacement) else { return }
+                editor.textStorage?.replaceCharacters(in: range, with: edit.replacement)
+                editor.didChangeText()
+            }
+            editor.breakUndoCoalescing()
+            return
+        }
+        #endif
+        let change = Change(
+            start: text.distance(from: text.startIndex, to: edit.range.lowerBound),
+            removed: String(text[edit.range]), inserted: edit.replacement
+        )
+        Self.apply(change, to: $text, selection: $selection, undoManager: undoManager, target: undoTarget)
+    }
+
+    /// One change to the template's text: at `start`, in characters,
+    /// `removed` (`{nick}`) becomes `inserted` (`{nick:10}`).
+    struct Change: Equatable {
+        let start: Int
+        let removed: String
+        let inserted: String
+
+        /// The change that undoes this one.
+        var reversed: Change { Change(start: start, removed: inserted, inserted: removed) }
+
+        /// The text with the change made, or nil when it isn't the text
+        /// the change was for (it's been typed in since).
+        func applied(to text: String) -> String? {
+            guard start >= 0, start + removed.count <= text.count else { return nil }
+            let lower = text.index(text.startIndex, offsetBy: start)
+            let upper = text.index(lower, offsetBy: removed.count)
+            guard text[lower..<upper] == removed else { return nil }
+            var changed = text
+            changed.replaceSubrange(lower..<upper, with: inserted)
+            return changed
+        }
+
+        /// Where a cursor at `offset` before the change is after it: the
+        /// text around it is the same, so it keeps its place there, and
+        /// goes to the end of what changed when it was inside it.
+        func moving(_ offset: Int) -> Int {
+            if offset <= start { return offset }
+            if offset >= start + removed.count { return offset - removed.count + inserted.count }
+            return start + inserted.count
+        }
+
+        /// `selection` in `old`, where it is once the change is made.
+        func moving(_ selection: TextSelection?, in old: String, to new: String) -> TextSelection? {
+            guard case .selection(let range)? = selection?.indices,
+                  range.lowerBound >= old.startIndex, range.upperBound <= old.endIndex
+            else { return selection }
+            func place(_ index: String.Index) -> String.Index {
+                let offset = moving(old.distance(from: old.startIndex, to: index))
+                return new.index(new.startIndex, offsetBy: min(max(offset, 0), new.count))
+            }
+            return TextSelection(range: place(range.lowerBound)..<place(range.upperBound))
+        }
+    }
+
+    /// `change` made to the template's text, registered with `undoManager`
+    /// (whose undo makes the change back), with the cursor kept in the
+    /// text around it.
+    private static func apply(
+        _ change: Change, to text: Binding<String>, selection: Binding<TextSelection?>,
+        undoManager: UndoManager?, target: AnyObject
+    ) {
+        let old = text.wrappedValue
+        guard let new = change.applied(to: old), new != old else { return }
+        let cursor = change.moving(selection.wrappedValue, in: old, to: new)
+        text.wrappedValue = new
+        selection.wrappedValue = cursor
+        undoGroup(undoManager) {
+            undoManager?.registerUndo(withTarget: target) { _ in
+                MainActor.assumeIsolated {
+                    apply(change.reversed, to: text, selection: selection, undoManager: undoManager, target: target)
+                }
+            }
+        }
+    }
+
+    /// `body`'s undo as a step of its own, Nick Width. A click's is in the
+    /// group AppKit makes for its event; VoiceOver's increment isn't an
+    /// event, so without one of its own it would take in what's typed
+    /// next, and one Undo would take back both.
+    private static func undoGroup(_ undoManager: UndoManager?, _ body: () -> Void) {
+        // Undoing or redoing, what's registered is the way back, in the
+        // group the undo manager has open for it.
+        guard let undoManager, !undoManager.isUndoing, !undoManager.isRedoing else { return body() }
+        let ownGroup = undoManager.groupsByEvent && undoManager.groupingLevel == 0
+        if ownGroup { undoManager.groupsByEvent = false }
+        undoManager.beginUndoGrouping()
+        body()
+        undoManager.setActionName("Nick Width")
+        undoManager.endUndoGrouping()
+        if ownGroup { undoManager.groupsByEvent = true }
     }
 }
 
