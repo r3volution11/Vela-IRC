@@ -5,6 +5,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 ## 2.6.1 - Unreleased
 
 - **Resizing the window keeps your place up the conversation on the Mac.** Scrolled up to read older messages, making the window narrower by dragging its edge took you down to the newest messages on macOS 27.0, and on macOS 26 when you were a page or so up, and the conversation followed them from then on: **Jump to Present** went, and new messages kept you at the bottom. On macOS 27.0, making it wider could leave you at the newest messages too, and the same went for a conversation in a tile. Now you stay up the conversation through a resize, narrower or wider, and **Jump to Present** stays: where the resize took the list down to the newest messages, the message you were reading comes back to the top once the window holds still. macOS 27.3 already kept you up the conversation, and still does.
+- **Resizing the window keeps the message you were reading at the top on the Mac.** After Page Up, or a jump to a reply, a search result or the New line, dragging the window's edge on macOS 27.3 moved the conversation by hours: narrower, the top of the list showed messages from much earlier, and wider again you landed somewhere else, minutes or an hour from where you were, alone or in a tile. (macOS 26 and 27.0 took you down to the newest messages instead, as above.) Now the list holds on to the message you were reading as you drag, and once you let go it's at the top again, narrower or wider, on macOS 26 and 27.
 
 ## 2.6 - Unreleased
 

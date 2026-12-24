@@ -62,15 +62,15 @@ final class MessageListController {
     /// list appears (`trackLines()`), not in `init`: SwiftUI makes a
     /// controller every time the list's parent runs and keeps only the first.
     @ObservationIgnored var lineTracker: LineTracker?
-    @ObservationIgnored var topVisibleID: DisplayItemID?
+    /// The row at the top of those at least half in view (`rowsInView`).
+    @ObservationIgnored private(set) var topVisibleID: DisplayItemID?
     /// The row at the top as the list's width last held, while the reader
     /// is up the conversation: where it goes back to when the width changes
-    /// (`MessageListView.widthChanged`), and on the Mac when the change took
-    /// the list to the newest line (`holdPlaceThroughWidthChange`).
+    /// (`MessageListView.widthChanged`), and on the Mac what the position
+    /// holds through the change (`holdPlaceThroughWidthChange`).
     @ObservationIgnored var readingRow: DisplayItemID?
     /// The list's width at the last scroll geometry change.
     @ObservationIgnored var listWidth: CGFloat = 0
-    #if os(iOS)
     /// The row a landing is going to, which measures itself meanwhile
     /// (`MessageListView.correctLanding`). Observed by the list's body, so
     /// that row alone gets its probe.
@@ -89,7 +89,6 @@ final class MessageListController {
     func landingRowLanded(_ row: DisplayItemID) {
         if landingRow == row { landingRow = nil }
     }
-    #endif
     /// Where the space after the last row is (`ListEnd`).
     @ObservationIgnored var end = ListEnd()
     /// Every row laid out, or only those near what's shown
@@ -599,7 +598,20 @@ final class MessageListController {
 
     /// Rows at least half in view, top to bottom, with `.end` while the
     /// space after the last row is (`onScrollTargetVisibilityChange`).
-    @ObservationIgnored var visibleIDs: [DisplayItemID] = []
+    @ObservationIgnored private(set) var visibleIDs: [DisplayItemID] = []
+    /// Where `topVisibleID` is in the rows, to find it near next time.
+    @ObservationIgnored private var topVisibleIndex: Int?
+
+    /// SwiftUI's report of the rows in view: put in the rows' order, as it
+    /// comes in none (`DisplayItems.inOrder`). A report with no rows in it,
+    /// as transient layouts give, keeps the last rows.
+    func rowsInView(_ visible: [DisplayItemID]) {
+        guard let (ids, top) = displayCache.items.inOrder(visible, near: topVisibleIndex) else { return }
+        topVisibleIndex = top
+        topVisibleID = ids.first
+        visibleIDs = ids
+    }
+
     /// SwiftUI's latest report shows no rows in view (`visibleIDs` keeps the
     /// last rows seen instead).
     @ObservationIgnored var showsNoRows = false
