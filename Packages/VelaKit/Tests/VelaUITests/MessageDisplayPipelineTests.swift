@@ -130,6 +130,37 @@ struct MessageDisplayPipelineTests {
         #expect(withDivider.firstItem(after: at(-60)) == .line(nextDay[1].id))
     }
 
+    /// SwiftUI's report of the rows in view comes in no particular order:
+    /// put in the rows' order, it says which row is at the top, wherever
+    /// the last top row was, with `.end` kept last.
+    @Test func rowsInViewInTheirOrder() {
+        let lines = (0..<200).map { message(["a", "b"][$0 % 2], "\($0)", Double($0) * 10) }
+        let items = DisplayItems(head: build(lines))
+        let ids = items.map(\.id)
+        let shown = Array(ids[120..<140])
+        var shuffled = shown
+        shuffled.swapAt(0, 9)
+        shuffled.swapAt(3, 17)
+        shuffled.reverse()
+        for hint in [nil, 120, 125, 141, 160, 0, 500] {
+            let ordered = items.inOrder(shuffled, near: hint)
+            #expect(ordered?.ids == shown, "near \(String(describing: hint))")
+            #expect(ordered?.top == 120, "near \(String(describing: hint))")
+        }
+        // At the newest line: the space after the last row, last.
+        let atEnd = Array(ids.suffix(10))
+        #expect(items.inOrder([DisplayItemID.end] + atEnd.reversed(), near: 190)?.ids == atEnd + [.end])
+        // Rows left out of the report between those in view (too short to
+        // be half in view) don't cut it short; ids not in the rows are
+        // dropped; a report with no rows here has no order.
+        let gappy = [ids[50], ids[54], ids[52], ids[51]]
+        #expect(items.inOrder(gappy, near: 53)?.ids == [ids[50], ids[51], ids[52], ids[54]])
+        #expect(items.inOrder(shown + [.catchUpCard], near: 130)?.ids == shown)
+        #expect(items.inOrder([.end], near: 10) == nil)
+        #expect(items.inOrder([.catchUpCard], near: 10) == nil)
+        #expect(items.inOrder([], near: nil) == nil)
+    }
+
     // MARK: Membership events
 
     @Test func membershipRunsCollapse() {

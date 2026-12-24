@@ -13,21 +13,23 @@ import VelaTheme
 @testable import VelaUI
 
 extension LinkSelectionTests {
-    /// A conversation you've scrolled up in stays up through a live resize
-    /// of the window, narrower and then wider again: it doesn't follow the
-    /// newest line, and Jump to Present stays. Alone in the window, and in
-    /// one of two tiles, side by side or one above the other.
+    /// A conversation you've scrolled up in stays where you were through a
+    /// live resize of the window, narrower and then wider again: the row at
+    /// the top stays the same, the list doesn't follow the newest line, and
+    /// Jump to Present stays. Alone in the window, and in one of two tiles,
+    /// side by side or one above the other.
     ///
     /// Issue #115: on macOS 27.0, and on 26 a page up, laid out at a new
     /// width, the list found itself at the newest line for a pass, took that
     /// for the reader having gone back down, and followed the newest line
-    /// from then on (`MessageListView.holdPlaceThroughWidthChange`).
+    /// from then on. Issue #118: after Page Up, SwiftUI kept the offset
+    /// rather than the row at it, and narrower, three pages up, the top went
+    /// from message 928 to 421 (`MessageListView.holdPlaceThroughWidthChange`).
     ///
-    /// The row at the top isn't checked: on the Mac it's put back only when
-    /// the change took the list to the newest line, not after every change
-    /// as on iOS. Otherwise the list stays where SwiftUI leaves it as the
-    /// rows are laid out anew: up the conversation, not always at the same
-    /// row.
+    /// Where the row is comes from the row itself, as the list lands on a
+    /// row (`ListLandingProbe`): SwiftUI's report of the rows in view, in
+    /// an offscreen window, can keep the rows of a passing layout of the
+    /// resize.
     ///
     /// The main window is hosted in an offscreen window it fills, resized by
     /// its edge a frame at a time. Nested in the serialized
@@ -51,6 +53,8 @@ extension LinkSelectionTests {
         }
 
         static let rows = 1_000
+        /// Numbered messages after the demo's lines.
+        static let newest = 40
 
         private final class Hosted {
             let app: AppModel
@@ -119,6 +123,17 @@ extension LinkSelectionTests {
                     msgid: "resize-\(index)", time: first.addingTimeInterval(Double(index - count - 1) * 30),
                     kind: .message, nick: ["ann", "bob", "cy", "dee"][index % 4], userHost: "x@y",
                     text: "message \(index): " + String(repeating: "a message that wraps once the window is narrow, ", count: index % 4),
+                    isHistory: true
+                )
+            })
+            // And after the demo's lines, so a page or two up from the newest
+            // is numbered messages too.
+            let last = try #require(vela.lines.last?.time)
+            vela.insertSorted((0..<Self.newest).map { index in
+                ChatLine(
+                    msgid: "resize-new-\(index)", time: last.addingTimeInterval(Double(index + 1) * 30),
+                    kind: .message, nick: ["ann", "bob", "cy", "dee"][index % 4], userHost: "x@y",
+                    text: "message \(count + index): " + String(repeating: "a message that wraps once the window is narrow, ", count: index % 4),
                     isHistory: true
                 )
             })
@@ -201,6 +216,51 @@ extension LinkSelectionTests {
             #expect(list.showsJumpToPresent, "\(what): Jump to Present went: \(describe(list))")
         }
 
+        /// The number of a numbered message's row (`host`).
+        private static func number(of row: DisplayItemID?, in list: MessageListController) -> Int? {
+            guard let row, let item = list.displayCache.items.first(where: { $0.id == row }),
+                  case .line(let line) = item else { return nil }
+            return number(in: line.line.text)
+        }
+
+        private static func number(in text: String) -> Int? {
+            text.firstMatch(of: #/message (\d+):/#).flatMap { Int($0.1) }
+        }
+
+        /// `row`'s frame in the list's content, from the row itself (the
+        /// probe a landing puts on it), and how much of it is in view. Nil
+        /// when it isn't laid out, as a row far from view isn't.
+        private static func place(of row: DisplayItemID, in list: MessageListController) async -> (frame: CGRect, inView: CGFloat)? {
+            list.landingRow = row
+            defer { list.landingRowLanded(row) }
+            _ = await RunningDeadline.wait(timeout: .seconds(1), every: .milliseconds(20)) { list.landingRowFrame != nil }
+            guard let frame = list.landingRowFrame, let metrics = list.metrics else { return nil }
+            return (frame, max(0, min(frame.maxY, metrics.visibleMaxY) - max(frame.minY, metrics.visibleMinY)))
+        }
+
+        /// Once nothing moves the list, the row the reader was reading is
+        /// at its top.
+        private func expectTop(_ row: DisplayItemID, of list: MessageListController, _ what: String) async throws {
+            var miss: CGFloat?
+            // Tries, not a deadline: a row that isn't laid out takes a second
+            // to find so, which a running deadline counts as a moment.
+            for _ in 0..<40 {
+                // Not while the list lands somewhere itself.
+                if list.scrollDriver == .idle, list.landingRow == nil {
+                    if let place = await Self.place(of: row, in: list), let metrics = list.metrics {
+                        miss = place.frame.minY - metrics.visibleMinY
+                        if abs(place.frame.minY - metrics.visibleMinY) <= 1 { break }
+                    } else {
+                        miss = nil
+                    }
+                }
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            let message = Self.number(of: row, in: list).map { "message \($0)" } ?? "the row"
+            #expect(miss.map { abs($0) <= 1 } == true,
+                    "\(what): \(message) is \(miss.map { "\(Int($0)) points from" } ?? "nowhere near") the top: \(describe(list))")
+        }
+
         @Test(arguments: [
             Setup(tiles: .none, pages: 1), Setup(tiles: .none, pages: 3),
             Setup(tiles: .sideBySide, pages: 1), Setup(tiles: .stacked, pages: 1),
@@ -225,13 +285,25 @@ extension LinkSelectionTests {
             }, "\(setup): Page Up took #vela up from its newest lines")
             try await hosted.settle()
             await expectUp(list, "\(setup), before the resize")
+            // The row the list keeps is the top one of those at least half in
+            // view: the one above it, if any, is less than half in view.
+            let reading = try #require(list.readingRow, "\(setup): no row at the top: \(describe(list))")
+            let index = try #require(list.displayCache.items.firstIndex { $0.id == reading })
+            #expect(Self.number(of: reading, in: list) != nil, "\(setup): no numbered message at the top: \(describe(list))")
+            let top = try #require(await Self.place(of: reading, in: list), "\(setup): the row at the top isn't laid out")
+            #expect(top.inView >= top.frame.height / 2 - 1, "\(setup): the row the list keeps is \(Int(top.inView)) of \(Int(top.frame.height)) points in view")
+            if index > 0, let above = await Self.place(of: list.displayCache.items[index - 1].id, in: list) {
+                #expect(above.inView < above.frame.height / 2 + 1, "\(setup): the row above the one the list keeps is \(Int(above.inView)) of \(Int(above.frame.height)) points in view")
+            }
 
             try await liveResize(hosted, to: sizes.narrow)
             if setup.tiles != .none { #expect(!hosted.app.tilesFolded, "\(setup): the tiles folded") }
             await expectUp(list, "\(setup), narrower")
+            try await expectTop(reading, of: list, "\(setup), narrower")
 
             try await liveResize(hosted, to: sizes.wide)
             await expectUp(list, "\(setup), wider again")
+            try await expectTop(reading, of: list, "\(setup), wider again")
         }
     }
 }

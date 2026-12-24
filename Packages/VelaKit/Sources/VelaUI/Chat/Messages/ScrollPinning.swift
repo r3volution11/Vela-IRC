@@ -341,9 +341,10 @@ nonisolated struct ScrollPinning: Sendable {
     /// newest line, until the reader scrolls, sends or jumps. Turned back,
     /// it's at the same row again rather than following the newest line.
     ///
-    /// On the Mac (the window resized), the row is put back only when the
-    /// change took the list to the newest line; otherwise the place is let
-    /// go once the width holds still (`widthSettled()`).
+    /// On the Mac (the window resized), the row is held at the top as the
+    /// width changes. Once the width holds still, a row that isn't at the
+    /// top is put back there, and the place is held from there; one that
+    /// is lets the place go (`widthSettled()`).
     mutating func holdPlace() {
         guard !isPinned else { return }
         holdsPlace = true

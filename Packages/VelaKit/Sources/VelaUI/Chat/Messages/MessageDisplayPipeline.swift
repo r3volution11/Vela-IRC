@@ -299,6 +299,70 @@ nonisolated struct DisplayItems: RandomAccessCollection, Sendable {
 
     var lastID: DisplayItemID? { last?.id }
 
+    /// How many rows in a row the rows in view can skip, for `inOrder`:
+    /// those too short to be half in view (a hidden line's), and those
+    /// whose ids SwiftUI's report leaves out.
+    static let rowsInViewGap = 32
+
+    /// SwiftUI's report of the rows in view (`onScrollTargetVisibilityChange`)
+    /// in the rows' order, top to bottom, with `.end` last if it's there,
+    /// and where the top one is. Nil when none of its rows is here.
+    ///
+    /// The report comes in no particular order: laid out anew, the rows
+    /// come top to bottom, but as the list moves, the report is reshuffled
+    /// (on macOS 27.3, a page up from the newest lines reported rows 983,
+    /// 978, 976, 984, 974 and so on). Taken as it came, the row "at the
+    /// top" was any row in view, and a place kept from it moved by as much
+    /// as a screen.
+    ///
+    /// Without searching the rows for each id: one row in view is found
+    /// near `hint` (where the top row was last time), or else looked for
+    /// from the end, and the rows in view are the ones next to it.
+    func inOrder(_ visible: [DisplayItemID], near hint: Int?) -> (ids: [DisplayItemID], top: Int)? {
+        var rows = Set(visible)
+        let hasEnd = rows.remove(.end) != nil
+        guard !rows.isEmpty else { return nil }
+        let gap = Self.rowsInViewGap
+        var start: Int?
+        if let hint {
+            search: for distance in 0...(rows.count + gap) {
+                for index in [hint - distance, hint + distance] where indices.contains(index) && rows.contains(self[index].id) {
+                    start = index
+                    break search
+                }
+            }
+        }
+        guard let start = start ?? lastIndex(where: { rows.contains($0.id) }) else { return nil }
+        var top = start
+        var index = start - 1
+        var misses = 0
+        while index >= startIndex, misses <= gap {
+            if rows.contains(self[index].id) {
+                top = index
+                misses = 0
+            } else {
+                misses += 1
+            }
+            index -= 1
+        }
+        var ids: [DisplayItemID] = []
+        ids.reserveCapacity(rows.count + 1)
+        index = top
+        misses = 0
+        while index < endIndex, ids.count < rows.count, misses <= gap {
+            let id = self[index].id
+            if rows.contains(id) {
+                ids.append(id)
+                misses = 0
+            } else {
+                misses += 1
+            }
+            index += 1
+        }
+        if hasEnd { ids.append(.end) }
+        return (ids, top)
+    }
+
     /// The first row holding a line newer than `date`: a line, or a
     /// collapsed run that ends after it. Where the unread lines start when
     /// the New line isn't drawn. Searches back from the end, since unread
