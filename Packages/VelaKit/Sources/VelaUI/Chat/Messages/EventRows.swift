@@ -147,21 +147,59 @@ struct EventRowLayout<Content: View>: View {
         }
     }
 
+    /// The time, the symbol in the name column, then the text. In a narrow
+    /// conversation, as Columns gives way (`ColumnsFit`): a time on the
+    /// left goes under the symbol, and stacked, under the text.
+    @ViewBuilder
     private func columns(_ placement: TimestampPlacement) -> some View {
         let metrics = ColumnsMetrics(style: style)
-        return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if metrics.timeWidth > 0 {
-                Text(style.timestamp(time))
-                    .font(style.timestampFont)
-                    .foregroundStyle(theme[ThemeKey.chatTimestamp])
-                    .frame(width: metrics.timeWidth, alignment: .leading)
-                    .padding(.trailing, metrics.timeGap)
+        if metrics.isStacked {
+            // The symbol, then the text across the row, with a time from
+            // the left or the right edge under it.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                icon
+                if placement.slot == .leadingColumn || placement.slot == .trailingColumn {
+                    VStack(alignment: .leading, spacing: 1) {
+                        content()
+                        InlineTimestamp(time: time)
+                    }
+                } else {
+                    textAndTime(placement)
+                }
             }
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                if metrics.timeWidth > 0 {
+                    Text(style.columnsTimestamp(time))
+                        .font(style.timestampFont)
+                        .foregroundStyle(theme[ThemeKey.chatTimestamp])
+                        .frame(width: metrics.timeWidth, alignment: .leading)
+                        .padding(.trailing, metrics.timeGap)
+                }
+                symbolColumn(showsTime: metrics.timeUnderName && placement.slot == .leadingColumn)
+                    .frame(width: metrics.nickWidth, alignment: .trailing)
+                    .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
+                textAndTime(placement)
+                    .trailingTimestamp(time, placement)
+            }
+        }
+    }
+
+    /// The symbol, and once the time has left its column, the time under
+    /// it, small, as a message's goes under its name.
+    @ViewBuilder
+    private func symbolColumn(showsTime: Bool) -> some View {
+        if showsTime {
+            VStack(alignment: .trailing, spacing: 0) {
+                icon
+                Text(style.columnsTimestamp(time))
+                    .font(style.gutterTimestampFont)
+                    .foregroundStyle(theme[ThemeKey.chatTimestamp])
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        } else {
             icon
-                .frame(width: metrics.nickWidth, alignment: .trailing)
-                .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
-            textAndTime(placement)
-                .trailingTimestamp(time, placement)
         }
     }
 

@@ -43,7 +43,13 @@ public struct ChatStyle: Equatable {
     public var colorNicksInText = true
     public var showAvatars = false
     public var groupingInterval: TimeInterval = 300
+    /// The widest Columns' name column gets (`chat.columnsNickWidth`).
     public var columnsNickWidth: Double = 120
+    /// What Columns has given up to fit the conversation's width, worked
+    /// out once for the list (`ColumnsFitting`, from `ColumnsFit.layout`)
+    /// and read by its rows; nil while nothing has. Rows read it through
+    /// `activeColumnsFit`, which is nil in the other layouts.
+    var columnsFit: ColumnsFit?
     public var renderFormatting = true
     public var largeEmoji = true
     public var maxImageHeight: Double = 320
@@ -286,6 +292,18 @@ public struct ChatStyle: Equatable {
 
     public func timestamp(_ date: Date) -> String {
         Self.formatter(pattern: timestampPattern, localeIdentifier: timestampLocaleIdentifier).string(from: date)
+    }
+
+    /// `date` in another `pattern` (Columns' shorter time), in the
+    /// timestamps' language and region.
+    func timestamp(_ date: Date, pattern: String) -> String {
+        Self.timestamp(date, pattern: pattern, localeIdentifier: timestampLocaleIdentifier)
+    }
+
+    /// `date` in `pattern`, in `localeIdentifier`'s language and region.
+    @MainActor
+    static func timestamp(_ date: Date, pattern: String, localeIdentifier: String) -> String {
+        formatter(pattern: pattern, localeIdentifier: localeIdentifier).string(from: date)
     }
 
     /// The time as Classic writes it, in square brackets (`[14:47]`),

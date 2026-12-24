@@ -221,7 +221,9 @@ struct MessageRow: View {
     /// With times at the right edge, the hover toolbar sits just left of
     /// them, so hovering a message shows its time rather than covering it.
     private var toolbarTimeInset: CGFloat {
-        timePlacement.slot == .trailingColumn ? TimestampMetrics.toolbarInset(style: style) : 0
+        // Columns stacked (`ColumnsFit`): the time is above the message.
+        guard timePlacement.slot == .trailingColumn, style.activeColumnsFit?.isStacked != true else { return 0 }
+        return TimestampMetrics.toolbarInset(style: style)
     }
 
     @ViewBuilder
@@ -522,6 +524,12 @@ struct GroupedMessageContent: View {
 /// irssi/weechat style: time, right-aligned nick, then text, in columns.
 /// `chat.timestampPosition.columns` can move the time column to the right
 /// edge, or put the time on a small line above or below the text.
+///
+/// In a narrow conversation the columns give way (`ColumnsFit`): the names
+/// and the time get shorter, a time on the left goes under the name, and at
+/// the narrowest the name and time go on a line above the message. Only
+/// the drawing changes: VoiceOver, the person's menu and Copy always have
+/// the whole nick and time.
 struct ColumnsMessageContent: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
@@ -550,31 +558,85 @@ struct ColumnsMessageContent: View {
                 TimestampLine(time: line.time, edge: .top)
                     .padding(.leading, metrics.textX)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if metrics.timeWidth > 0 {
-                    Text(style.timestamp(line.time))
-                        .font(style.timestampFont)
-                        .foregroundStyle(theme[ThemeKey.chatTimestamp])
-                        .frame(width: metrics.timeWidth, alignment: .leading)
-                        .padding(.trailing, metrics.timeGap)
+            if metrics.isStacked {
+                stacked(line, placement: placement)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    if metrics.timeWidth > 0 {
+                        Text(style.columnsTimestamp(line.time))
+                            .font(style.timestampFont)
+                            .foregroundStyle(theme[ThemeKey.chatTimestamp])
+                            .frame(width: metrics.timeWidth, alignment: .leading)
+                            .padding(.trailing, metrics.timeGap)
+                            .accessibilityHidden(true)
+                    }
+                    nameColumn(for: line, showsTime: metrics.timeUnderName && placement.slot == .leadingColumn)
+                        .frame(width: metrics.nickWidth, alignment: .trailing)
+                        .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
                         .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        MessageBodyText(line: line, rendered: rendered, prefix: actionPrefix(for: line))
+                            .messageAccessibility(item: item, rendered: rendered)
+                        MessageTranslationView(line: line)
+                        if placement.slot == .below {
+                            TimestampLine(time: line.time, edge: .bottom)
+                        }
+                        MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
+                    }
+                    .trailingTimestamp(line.time, placement)
                 }
+            }
+        }
+    }
+
+    /// The nick, and once the time has left its column (`ColumnsFit`,
+    /// step 5), the time under it, small.
+    @ViewBuilder
+    private func nameColumn(for line: ChatLine, showsTime: Bool) -> some View {
+        if showsTime {
+            VStack(alignment: .trailing, spacing: 0) {
                 nickCell(for: line)
                     .nickContextMenu(line.nick, userHost: line.userHost)
-                    .frame(width: metrics.nickWidth, alignment: .trailing)
-                    .padding(.trailing, metrics.textX - metrics.nickX - metrics.nickWidth)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    MessageBodyText(line: line, rendered: rendered, prefix: actionPrefix(for: line))
-                        .messageAccessibility(item: item, rendered: rendered)
-                    MessageTranslationView(line: line)
-                    if placement.slot == .below {
-                        TimestampLine(time: line.time, edge: .bottom)
-                    }
-                    MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
-                }
-                .trailingTimestamp(line.time, placement)
+                Text(style.columnsTimestamp(line.time))
+                    .font(style.gutterTimestampFont)
+                    .foregroundStyle(theme[ThemeKey.chatTimestamp])
+                    .lineLimit(1)
+                    .fixedSize()
             }
+        } else {
+            nickCell(for: line)
+                .nickContextMenu(line.nick, userHost: line.userHost)
+        }
+    }
+
+    /// The columns stacked (`ColumnsFit`, the last step): the name and the
+    /// time on a line of their own, the message under them across the
+    /// whole row.
+    private func stacked(_ line: ChatLine, placement: TimestampPlacement) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    nickCell(for: line)
+                        .nickContextMenu(line.nick, userHost: line.userHost)
+                    // A time on the left or at the right edge; Top and
+                    // Bottom keep their own lines.
+                    if placement.slot == .leadingColumn || placement.slot == .trailingColumn {
+                        Text(style.timestamp(line.time))
+                            .font(style.timestampFont)
+                            .foregroundStyle(theme[ThemeKey.chatTimestamp])
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
+                }
+                .accessibilityHidden(true)
+                MessageBodyText(line: line, rendered: rendered, prefix: actionPrefix(for: line))
+            }
+            .messageAccessibility(item: item, rendered: rendered)
+            MessageTranslationView(line: line)
+            if placement.slot == .below {
+                TimestampLine(time: line.time, edge: .bottom)
+            }
+            MessageExtras(line: line, bufferID: controller.buffer.id, isHovered: isHovered, showsMedia: !item.isHidden)
         }
     }
 
@@ -686,42 +748,66 @@ struct CustomMessageContent: View {
     }
 }
 
-/// Column positions for the columns layout, measured from the row's content edge.
+/// Column positions for the columns layout, measured from the row's content
+/// edge. In a narrow conversation, what Columns gave way to fit it
+/// (`ChatStyle.columnsFit`, worked out once for the list).
 struct ColumnsMetrics {
-    /// The time column before the nicks; 0 unless times are on the left.
+    /// The time column before the nicks; 0 unless times are on the left,
+    /// in their column.
     let timeWidth: CGFloat
-    let timeGap: CGFloat = 10
+    let timeGap: CGFloat
     let nickWidth: CGFloat
-    let separatorGap: CGFloat = 9
+    let separatorGap: CGFloat
+    /// A time on the left is small, under the name (`ColumnsFit`, step 5).
+    let timeUnderName: Bool
+    /// No columns: the name and time above the message, which gets the
+    /// whole row (`ColumnsFit`, the last step).
+    let isStacked: Bool
 
     @MainActor
     init(style: ChatStyle) {
         let leftTimes = style.showTimestamps && style.columnsTimestampPosition == .left
-        timeWidth = leftTimes ? TimestampMetrics.columnWidth(style: style, bracketed: false) : 0
-        nickWidth = max(40, style.columnsNickWidth)
+        if let fit = style.activeColumnsFit {
+            timeWidth = leftTimes && fit.timeMode == .column ? fit.timeWidth : 0
+            timeGap = fit.timeGap
+            nickWidth = fit.nickWidth
+            separatorGap = fit.separatorGap
+            timeUnderName = leftTimes && fit.timeMode == .underName
+            isStacked = fit.isStacked
+        } else {
+            timeWidth = leftTimes ? TimestampMetrics.columnWidth(style: style, bracketed: false) : 0
+            timeGap = ColumnsFit.timeGap
+            nickWidth = max(40, style.columnsNickWidth)
+            separatorGap = ColumnsFit.separatorGap
+            timeUnderName = false
+            isStacked = false
+        }
     }
 
     var nickX: CGFloat { timeWidth > 0 ? timeWidth + timeGap : 0 }
     var separatorX: CGFloat { nickX + nickWidth + separatorGap }
-    var textX: CGFloat { separatorX + 1 + separatorGap }
+    var textX: CGFloat { isStacked ? 0 : separatorX + 1 + separatorGap }
 }
 
 /// The hairline between the nick and text columns. Drawn full-height in
 /// each row's background so consecutive rows form one continuous rule.
+/// None once the columns are stacked.
 struct ColumnsSeparator: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
 
     var body: some View {
         let metrics = ColumnsMetrics(style: style)
-        HStack(spacing: 0) {
-            Rectangle()
-                .fill(theme[ThemeKey.chatDayDivider])
-                .frame(width: 1)
-                .padding(.leading, style.rowHorizontalPadding + metrics.separatorX)
-            Spacer(minLength: 0)
+        if !metrics.isStacked {
+            HStack(spacing: 0) {
+                Rectangle()
+                    .fill(theme[ThemeKey.chatDayDivider])
+                    .frame(width: 1)
+                    .padding(.leading, style.rowHorizontalPadding + metrics.separatorX)
+                Spacer(minLength: 0)
+            }
+            .accessibilityHidden(true)
         }
-        .accessibilityHidden(true)
     }
 }
 
