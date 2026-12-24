@@ -93,6 +93,18 @@ final class MessageListController {
     /// the row back.
     @ObservationIgnored var heldRowCheckQueued = false
     @ObservationIgnored var heldRowCorrections = 0
+
+    /// Whether a drag holds the row being read (`dragChanged`): on macOS 27
+    /// and later. macOS 26 keeps the offset through each change of width,
+    /// not the row SwiftUI was told to hold: held, the row slipped from the
+    /// top in 29 to 35 of 46 frames of a drag, by up to 2,361 points, each
+    /// time put back on the next turn, and a restyle that came on a slipped
+    /// frame lost it, 115 to 485 points off. Left to its offset there, as a
+    /// live resize is in 2.6, a restyle puts the row back (`keepPlace`), and
+    /// the place holds.
+    static var holdsRowsThroughDrags: Bool {
+        if #available(macOS 27, *) { true } else { false }
+    }
     #endif
 
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {

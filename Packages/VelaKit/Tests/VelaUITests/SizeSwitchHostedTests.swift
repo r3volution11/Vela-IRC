@@ -306,8 +306,15 @@ extension LinkSelectionTests {
                 watch()
                 window.contentView?.layoutSubtreeIfNeeded()
                 if pinned {
-                    let atBottom = list.isPinnedToBottom && list.metrics.map(ScrollPinning.isAtBottom) == true
-                    places.append("\(Int(width)) pt: \(atBottom ? "newest line kept" : "LEFT the newest line")")
+                    // Where the clip view shows the list, as the reader
+                    // sees it (`shownMetrics`). On macOS 27.0 SwiftUI's
+                    // report can stay behind after a restyle mid-drag:
+                    // 72 pt above the clip view, which showed the end, with
+                    // a content height 1,961 pt past the document's, and
+                    // nothing new reported while the list didn't move.
+                    let atBottom = list.isPinnedToBottom && list.shownMetrics.map(ScrollPinning.isAtBottom) == true
+                    let behind = list.metrics.map(ScrollPinning.isAtBottom) == true ? "" : " (SwiftUI's report behind)"
+                    places.append("\(Int(width)) pt: \(atBottom ? "newest line kept\(behind)" : "LEFT the newest line")")
                 } else {
                     // The row the restyle held (the one at the top as it
                     // came) is at the top; and was it the row at the top a
@@ -470,7 +477,8 @@ extension LinkSelectionTests {
         /// being read at the top, frame after frame, and lets go of it once
         /// it's over: the row is still there, and the list holds where it
         /// is (`MessageListView.dragChanged`). At the newest line, a drag
-        /// holds no row.
+        /// holds no row, nor on macOS 26
+        /// (`MessageListController.holdsRowsThroughDrags`).
         @Test func aDragHoldsTheRowBeingRead() async throws {
             let hosted = try await host(sizesOn: true)
             defer { hosted.close() }
@@ -501,6 +509,11 @@ extension LinkSelectionTests {
                 if abs(frame.minY - metrics.visibleMinY) > 1 { slips += 1 }
             }
             #expect(drag.frames.allSatisfy { $0.style == .columns }, "nothing restyled")
+            guard MessageListController.holdsRowsThroughDrags else {
+                // macOS 26: the drag keeps its offset, as in 2.6.
+                #expect(held == nil, "no row held on macOS 26")
+                return
+            }
             #expect(held == reading, "the drag held the row being read")
             // SwiftUI misplaces a held row now and then; the list holds it
             // again on the next turn.

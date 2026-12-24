@@ -360,7 +360,7 @@ struct MessageListView: View {
             listOpened(items, handedOver: handover.place)
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
             #if os(macOS)
-            if uiState.windowSizes.isActive {
+            if uiState.windowSizes.isActive, MessageListController.holdsRowsThroughDrags {
                 dragWatchToken = uiState.windowSizes.watchDrags { isDragging in dragChanged(isDragging) }
             }
             #endif
@@ -592,6 +592,8 @@ struct MessageListView: View {
     /// Once it's over, the row's frame says whether it's at the top
     /// (`correctLanding`), and the position holds where the list is
     /// rather than the row (`releaseJumpTarget`).
+    ///
+    /// On macOS 27 and later (`holdsRowsThroughDrags`, which says why).
     private func dragChanged(_ isDragging: Bool) {
         if isDragging {
             guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.topVisibleID,
