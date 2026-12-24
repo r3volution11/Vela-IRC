@@ -1,6 +1,7 @@
 ---
 title: Install
 description: Get Vela for Mac as a download or from the Mac App Store, and for iPhone and iPad from the App Store, and keep it up to date. Vela needs macOS 26, iOS 26 or iPadOS 26 or later.
+covers: [updates]
 ---
 
 <script setup>

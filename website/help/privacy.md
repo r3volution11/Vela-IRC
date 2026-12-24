@@ -1,6 +1,7 @@
 ---
 title: Privacy
 description: Vela has no analytics, tracking or accounts on Mac, iPhone or iPad. Who it talks to, AI, iCloud sync, permissions, what stays on your device, and this site.
+covers: [inline-media, emoji-gifs, finding-channels, apple-intelligence, siri-shortcuts, ai-providers, sync, report-and-hide, themes, automation, integrations, updates, background, history-and-logs]
 ---
 
 # Privacy

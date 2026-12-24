@@ -3,6 +3,7 @@ import { buildPageHead, MASTODON_URL, REPO_URL, SITE, SUPPORT_EMAIL, X_URL } fro
 import { repoLinks } from './repoLinks.mts'
 import { readFileSync } from 'node:fs'
 import { checkPageDevices, DEVICE_HEAD_SCRIPT, deviceBlocks, pageDeviceHead, withDeviceBadges } from './devices.mts'
+import { checkPageCovers } from '../scripts/features.mjs'
 
 // One sidebar for the whole site, grouped by what a page is for. seo.mts
 // walks it for each page's breadcrumbs and takes the first entry that links
@@ -127,8 +128,12 @@ export default defineConfig({
   // and for a page about some devices, which device it shows (devices.mts).
   transformHead: (context) => [...buildPageHead(context, sidebar), ...pageDeviceHead(context.pageData)],
 
-  // A misspelled device in a page's `devices:` or `alternatives:` fails the build.
-  transformPageData: (pageData) => checkPageDevices(pageData),
+  // A misspelled device in a page's `devices:` or `alternatives:`, or a
+  // `covers:` id that isn't a feature (scripts/features.mjs), fails the build.
+  transformPageData: (pageData) => {
+    checkPageDevices(pageData)
+    checkPageCovers(pageData.frontmatter, pageData.relativePath)
+  },
 
   head: [
     // Which device's steps to show, set before the page paints (devices.mts).

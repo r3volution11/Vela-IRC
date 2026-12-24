@@ -5,6 +5,7 @@ devices: [iphone, ipad]
 alternative:
   text: The Window
   link: /guide/the-window
+covers: [member-list, tab-stacks, tiles, presets, app-icon, keyboard-shortcuts]
 ---
 
 # Getting Around on iPhone and iPad {#getting-around}

@@ -1,6 +1,7 @@
 ---
 title: AI Privacy
 description: What Vela sends to Apple Intelligence and to the AI providers you add, what it never sends, where it goes, and how to allow a provider or take your OK back, in Settings → AI Privacy.
+covers: [apple-intelligence, ai-providers, recap, siri-shortcuts]
 ---
 
 # AI Privacy

@@ -1,6 +1,7 @@
 ---
 title: Recap
 description: A report of what was said in an IRC channel, on a network or everywhere, by anyone or one person, over any span, written by Apple Intelligence on your device or shown as a log.
+covers: [ai-providers, ai-privacy]
 ---
 
 # Recap

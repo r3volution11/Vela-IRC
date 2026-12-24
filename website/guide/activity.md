@@ -1,6 +1,7 @@
 ---
 title: Activity
 description: Activity lists every time someone in a channel said your nick or a highlight word, or replied to you, so you can jump to the message behind a notification.
+covers: [notifications, history-and-logs]
 ---
 
 # Activity

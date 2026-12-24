@@ -1,6 +1,7 @@
 ---
 title: Links & AppleScript
 description: Open channels, drafts, Catch Me Up, Recap and search with vela:// links, share channel links, open irc:// links, and script Vela from Alfred, Raycast or the terminal with AppleScript.
+covers: [integrations]
 ---
 
 # Links & AppleScript

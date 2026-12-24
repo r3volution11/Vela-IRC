@@ -1,6 +1,7 @@
 ---
 title: settings.json
 description: Configure Vela with a VS Code-style settings.json that keeps your comments and applies as soon as you save, and override theme colors and accents with appearance.colorCustomizations.
+covers: [themes, networks]
 ---
 
 # settings.json

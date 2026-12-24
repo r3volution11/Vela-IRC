@@ -1,6 +1,7 @@
 ---
 title: Presets
 description: Pick Vela's window layout, message style (Modern, Classic IRC, Columns or Custom) and density, each on its own. Presets never change your theme.
+covers: [window, tab-stacks, messages]
 ---
 
 # Presets

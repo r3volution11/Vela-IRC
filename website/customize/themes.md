@@ -1,6 +1,7 @@
 ---
 title: Choosing a Theme
 description: Pick one of Vela's 29 built-in themes or your own on a Mac, iPhone or iPad, preview them live, switch between day and night themes at sunrise and sunset or set times, and change accents.
+covers: [accessibility]
 ---
 
 # Choosing a Theme

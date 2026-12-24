@@ -1,6 +1,7 @@
 ---
 title: Sending Messages
 description: Vela's message field, with the send button, emoji and GIF picker, Tab completion, history and drafts, replies, paste confirmation, slash commands, and IRC-safe spelling, autocorrect and Writing Tools.
+covers: [slash-commands, reactions-replies-typing, apple-intelligence]
 ---
 
 # Sending Messages
