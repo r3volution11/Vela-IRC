@@ -17,12 +17,20 @@ enum NoticeDemo {
     /// `--history-kept`: Vela kept this device's history as it updated, so
     /// its card comes (the demo has no history to keep).
     static var historyKept: Bool { ProcessInfo.processInfo.arguments.contains("--history-kept") }
+
+    /// `--size-card-stays`: the window size's card stays until it's
+    /// answered, as with VoiceOver on, for UI tests and shots that take
+    /// longer than its few moments.
+    static var sizeCardStays: Bool {
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("--demo") && arguments.contains("--size-card-stays")
+    }
 }
 
 /// The cards that could show in the main window now, status first.
 @MainActor
 enum WindowNoticeCandidates {
-    static func current(app: AppModel) -> [WindowNotice] {
+    static func current(app: AppModel, uiState: UIState) -> [WindowNotice] {
         var notices: [WindowNotice] = []
         if WindowNotices.historyKeptApplies(record: app.launchRecord, historySaved: app.settings[.historySave], version: AppModel.appVersion) {
             notices.append(.historyKept)
@@ -30,7 +38,40 @@ enum WindowNoticeCandidates {
         if app.setupGuide.showsUpgradeOffer {
             notices.append(.setupOffer)
         }
+        if let offer = sizeSwitch(app: app, sizes: uiState.windowSizes) {
+            notices.append(.sizeSwitch(offer))
+        }
         return notices
+    }
+
+    /// The window size's card, while a conversation on screen shows another
+    /// message style than the person's because of its size: Vela's pick
+    /// (Modern for Columns in a Narrow tile, or a Medium one its text
+    /// doesn't fit), not one they chose for the size. About the active
+    /// tile when it's one of them (the card goes there), otherwise the
+    /// first in reading order. Nothing while the window sizes are off, or
+    /// for anyone not in Columns (the only style Vela switches). By the
+    /// tiles' sizes once they've settled (`WindowSizes.settledTiles`), so
+    /// the card never comes or goes during a drag, nor in the pass that
+    /// restyles.
+    static func sizeSwitch(app: AppModel, sizes: WindowSizes) -> SizeSwitchOffer? {
+        guard sizes.isActive else { return nil }
+        let own = app.settings[.chatLayout]
+        guard own == .columns else { return nil }
+        let chosen = BySizeChoices(settings: app.settings).messageStyle
+        func offer(for tile: Tile) -> SizeSwitchOffer? {
+            guard tile.bufferID != nil, let size = sizes.settledTiles[tile.id], chosen.choice(at: size.size) == nil else { return nil }
+            let shown = WindowSizeRules.messageStyle(own: own, at: size, chosen: chosen)
+            return shown == own ? nil : SizeSwitchOffer(size: size.size.width, own: own, shown: shown, tile: tile.id)
+        }
+        let tiles = app.screenTiles
+        let active = app.activeTileID
+        if let tile = tiles.first(where: { $0.id == active }), let offer = offer(for: tile) {
+            return offer
+        }
+        guard var first = tiles.lazy.compactMap(offer(for:)).first else { return nil }
+        first.tile = nil
+        return first
     }
 
     /// Nobody's typing, and nothing is over the conversation: no sheet, no
@@ -38,6 +79,8 @@ enum WindowNoticeCandidates {
     /// and iPad no panel and no keyboard.
     static func isCalm(app: AppModel, uiState: UIState, now: Date = Date()) -> Bool {
         if let typed = uiState.lastTypedAt, now.timeIntervalSince(typed) < WindowNotices.settleDelay { return false }
+        // A resize or a turn still going.
+        if uiState.windowSizes.isLive { return false }
         if app.setupGuide.isShowing || NickQuestion.asking(app: app, uiState: uiState) != nil { return false }
         if uiState.commandPalette != nil || uiState.commandField != nil || uiState.isActivityShown { return false }
         if uiState.isShowingSheetWithWork || uiState.joinChannelNetwork != nil || uiState.channelConfirmation != nil
@@ -71,12 +114,12 @@ private struct WindowNoticeDriver: ViewModifier {
 
     func body(content: Content) -> some View {
         let notices = app.notices
-        let candidates = WindowNoticeCandidates.current(app: app)
+        let candidates = WindowNoticeCandidates.current(app: app, uiState: uiState)
         content
             .onAppear { notices.windowAppeared() }
             // Waits for a calm moment, checking about once a second while
             // something could still show this launch.
-            .task(id: DriverKey(candidates: candidates, shown: notices.shown, answers: notices.answers)) {
+            .task(id: DriverKey(candidates: candidates, shown: notices.shown, answers: notices.answers, sizeCardTile: Self.sizeCardTile(in: candidates))) {
                 notices.update(candidates: candidates, isCalm: WindowNoticeCandidates.isCalm(app: app, uiState: uiState))
                 while !Task.isCancelled, notices.shown == nil, notices.mayShow(candidates) {
                     try? await Task.sleep(for: .seconds(1))
@@ -137,6 +180,14 @@ private struct WindowNoticeDriver: ViewModifier {
         var candidates: [WindowNotice]
         var shown: WindowNotice?
         var answers: Int
+        /// The tile the size card is about, which its offer's equality
+        /// leaves out: so the card follows the active tile.
+        var sizeCardTile: TileID?
+    }
+
+    private static func sizeCardTile(in candidates: [WindowNotice]) -> TileID? {
+        for case .sizeSwitch(let offer) in candidates { return offer.tile }
+        return nil
     }
 }
 
@@ -151,14 +202,31 @@ struct WindowNoticeActions {
     #endif
 
     /// The card went without a button (a sheet swiped away): as Not Now,
-    /// or OK for status.
+    /// or OK for status, or the size card's ×.
     func dismissed(_ notice: WindowNotice) {
         if notice == .setupOffer { app.setupGuide.dismissUpgradeOffer() }
         app.notices.answer(notice)
     }
 
+    /// The size card went by itself, unanswered (`SizeSwitchCardTimer`).
+    func timedOut(_ notice: WindowNotice) {
+        app.notices.timedOut(notice)
+    }
+
     func primary(_ notice: WindowNotice) -> NoticeButton {
         switch notice {
+        case .sizeSwitch(let offer):
+            let own = TimestampPositionRows.name(of: offer.own)
+            return NoticeButton("Keep \(own)", hint: "Goes back to \(own) in windows this size, and remembers it.") {
+                // Back at once, in one commit: a size's switch never
+                // animates.
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) {
+                    app.settings[.chatLayoutBySize(offer.size)] = MessageStyleBySize(rawValue: offer.own.rawValue) ?? .automatic
+                }
+                app.notices.answer(notice)
+            }
         case .historyKept:
             return NoticeButton("OK") { app.notices.answer(notice) }
         case .setupOffer:
@@ -171,6 +239,11 @@ struct WindowNoticeActions {
 
     func secondary(_ notice: WindowNotice) -> NoticeButton {
         switch notice {
+        case .sizeSwitch:
+            return NoticeButton("Layout Settings…", hint: "Opens Settings → Messages.") {
+                app.notices.answer(notice)
+                open(.messagesBySize)
+            }
         case .historyKept:
             return NoticeButton("Open History Settings", hint: "Opens Settings → Messages → History.") {
                 app.notices.answer(notice)
@@ -184,10 +257,21 @@ struct WindowNoticeActions {
         }
     }
 
+    /// The size card's ×: keeps what Vela picked, and puts the card away
+    /// for good for this size and style.
+    func close(_ notice: WindowNotice) -> NoticeButton? {
+        guard case .sizeSwitch(let offer) = notice else { return nil }
+        return NoticeButton("Close", hint: "Keeps \(TimestampPositionRows.name(of: offer.shown)) in windows this size.") {
+            app.notices.answer(notice)
+        }
+    }
+
     /// The choice that changes nothing, for the VoiceOver escape gesture on
-    /// a card: OK for status, Not Now for an offer.
+    /// a card (and Esc on the size card): OK for status, Not Now for an
+    /// offer, × on the size card.
     func safeChoice(_ notice: WindowNotice) -> NoticeButton {
-        notice == .historyKept ? primary(notice) : secondary(notice)
+        if let close = close(notice) { return close }
+        return notice == .historyKept ? primary(notice) : secondary(notice)
     }
 
     private func open(_ reveal: SettingsReveal) {
@@ -204,6 +288,11 @@ struct WindowNoticeActions {
     /// What `notice` says.
     func words(_ notice: WindowNotice) -> NoticeWords {
         switch notice {
+        case .sizeSwitch(let offer):
+            .line(
+                symbol: "aspectratio",
+                "Messages are in \(TimestampPositionRows.name(of: offer.shown)) here: \(TimestampPositionRows.name(of: offer.own)) needs a wider window."
+            )
         case .historyKept:
             NoticeWords(
                 symbol: "clock.arrow.circlepath",
@@ -224,23 +313,67 @@ struct WindowNoticeActions {
 }
 
 /// A card in the main window, in the corner or docked.
+///
+/// The size card goes by itself after a few moments if nobody answers it
+/// (`SizeSwitchCardTimer`), keeping what Vela picked; never while the
+/// pointer or the keyboard's focus is on it, nor while VoiceOver or Switch
+/// Control is on, nor during a resize or a drag. Esc in it is its ×.
 struct WindowNoticeCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     #endif
     let notice: WindowNotice
     var docked = false
+    @State private var isHovered = false
+    @State private var focusedButtons = 0
+    @State private var wasHeld = false
+
+    private struct TimerKey: Equatable {
+        var notice: WindowNotice
+        var isHeld: Bool
+        var assistive: Bool
+    }
 
     var body: some View {
         let actions = self.actions
-        NoticeCard(words: actions.words(notice), docked: docked, arrives: uiState.arrivedNotice != notice) {
+        let isHeld = isHovered || focusedButtons > 0
+        let assistive = SizeSwitchCardTimer.isAssistive(voiceOver: voiceOver, switchControl: switchControl)
+        NoticeCard(words: actions.words(notice), docked: docked, arrives: uiState.arrivedNotice != notice, close: actions.close(notice)) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: docked ? .dock : .card)
         }
+        .environment(\.noticeFocusChanged) { focused in
+            focusedButtons = max(0, focusedButtons + (focused ? 1 : -1))
+        }
+        .onHover { isHovered = $0 }
         // VoiceOver's escape, in the card: the choice that changes nothing.
         .accessibilityAction(.escape) { actions.safeChoice(notice).action() }
+        .onKeyPress(.escape) {
+            guard let close = actions.close(notice) else { return .ignored }
+            close.action()
+            return .handled
+        }
         .onAppear { uiState.arrivedNotice = notice }
+        .task(id: TimerKey(notice: notice, isHeld: isHeld, assistive: assistive)) {
+            guard notice.isSizeSwitch else { return }
+            guard let wait = SizeSwitchCardTimer.wait(isHeld: isHeld, wasHeld: wasHeld, assistive: assistive) else {
+                if isHeld { wasHeld = true }
+                return
+            }
+            try? await Task.sleep(for: wait)
+            // Never during a resize or a drag, nor as it settles: as when
+            // it's held, a moment after.
+            let sizes = uiState.windowSizes
+            while !Task.isCancelled, !sizes.isSettled {
+                try? await Task.sleep(for: .milliseconds(100))
+                if sizes.isSettled { try? await Task.sleep(for: SizeSwitchCardTimer.afterDrag) }
+            }
+            guard !Task.isCancelled, app.notices.shown == notice else { return }
+            actions.timedOut(notice)
+        }
     }
 
     private var actions: WindowNoticeActions {
@@ -262,12 +395,62 @@ private struct WindowNoticeTouchSheet: View {
 
     var body: some View {
         let actions = WindowNoticeActions(app: app, uiState: uiState)
+        // The size card's sheet has no timer and no ×: a swipe down is its
+        // ×, as `dismissed(_:)` has it.
         NoticeTouchSheet(words: actions.words(notice)) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: .sheet)
         }
     }
 }
 #endif
+
+/// How long the window size's card waits before going by itself, keeping
+/// what Vela picked: long enough to read its line and reach its buttons.
+@MainActor
+enum SizeSwitchCardTimer {
+    static let duration: Duration = .seconds(8)
+    /// Once the pointer or the keyboard's focus leaves it: a moment more,
+    /// rather than going the instant they do.
+    static let afterHold: Duration = .seconds(3)
+    /// Its time up during a resize or a drag: once the layout settles, a
+    /// moment more, as after a hold.
+    static var afterDrag: Duration {
+        #if DEBUG
+        return afterHold * scale
+        #else
+        return afterHold
+        #endif
+    }
+    #if DEBUG
+    /// Tests: as if VoiceOver were on.
+    static var assumesAssistive = false
+    /// Tests: how much shorter the waits are.
+    static var scale: Double = 1
+    #endif
+
+    /// How long the card waits before going: never while it's held (the
+    /// pointer or the keyboard's focus on it) or while VoiceOver or Switch
+    /// Control is on (nil), a little after it was held, and otherwise its
+    /// full time.
+    static func wait(isHeld: Bool, wasHeld: Bool, assistive: Bool) -> Duration? {
+        if assistive || isHeld { return nil }
+        let wait = wasHeld ? afterHold : duration
+        #if DEBUG
+        return wait * scale
+        #else
+        return wait
+        #endif
+    }
+
+    /// VoiceOver or Switch Control is on: finding the card and its buttons
+    /// takes as long as it takes, so it stays until it's answered.
+    static func isAssistive(voiceOver: Bool, switchControl: Bool) -> Bool {
+        #if DEBUG
+        if assumesAssistive { return true }
+        #endif
+        return voiceOver || switchControl || Platform.isVoiceOverRunning || Platform.isSwitchControlRunning || NoticeDemo.sizeCardStays
+    }
+}
 
 // MARK: - In the conversation
 
@@ -288,8 +471,16 @@ extension EnvironmentValues {
 enum WindowNoticePlacement {
     case corner, docked
 
-    static func notice(app: AppModel, largeText: Bool) -> WindowNotice? {
-        largeText ? nil : app.notices.shown
+    /// The card in tile `tile`, if it's there. The cards about Vela go in
+    /// the tile at the window's bottom-trailing corner (`holdsWindowCard`);
+    /// the size card in the tile it's about when that's the active tile,
+    /// and otherwise there too.
+    static func notice(app: AppModel, tile: TileID?, holdsWindowCard: Bool, largeText: Bool) -> WindowNotice? {
+        guard !largeText, let shown = app.notices.shown else { return nil }
+        if shown.isSizeSwitch, let host = app.notices.sizeCardTile {
+            return host == tile ? shown : nil
+        }
+        return holdsWindowCard ? shown : nil
     }
 
     static func placement(isNarrow: Bool, isCompactLayout: Bool) -> WindowNoticePlacement {

@@ -257,6 +257,17 @@ final class AppInstances {
             // standing in for iCloud Drive (the welcome screen's offer,
             // Settings → iCloud Sync).
             if arguments.contains("--icloud") { app.enableDemoCloudSync() }
+            #if DEBUG
+            // --demo-history 1000 (Vela Dev only): #vela with that many
+            // older lines, for clips and measures of what a restyle costs
+            // in a channel with history (the window sizes').
+            if let index = arguments.firstIndex(of: "--demo-history"), arguments.indices.contains(index + 1),
+               let count = Int(arguments[index + 1]), count > 0,
+               let session = app.sessions.first(where: { $0.displayName == "Libera.Chat" }),
+               let vela = session.buffer(named: "#vela") {
+                ScrollBenchmarkContent.addHistory(count, to: vela, selfNick: session.nick)
+            }
+            #endif
         }
         if ScrollBenchmark.isActive { ScrollBenchmark.prepare(app) }
         // Demo runs (screenshots, UI work) get their own temporary Themes
@@ -511,9 +522,14 @@ private struct VelaEnvironmentModifier: ViewModifier {
         #else
         let style = ChatStyle(settings: app.settings, textScale: ChatStyle.touchTextScale(for: dynamicTypeSize))
         #endif
-        // Where tabs in the title bar don't fit, the layout they give way
-        // to (`TitleBarFallback`), for every view in the window.
-        return style.applyingTitleBarFallback(app.settings[.tabsTitleBarFallback], isActive: uiState.titleBarFit.isActive)
+        // The main window's layout for its size, where one is chosen for
+        // it (`ShownWindowLayout`); Settings and the other windows show the
+        // person's own. Then, where tabs in the title bar don't fit, the
+        // layout they give way to (`TitleBarFallback`), for every view in
+        // the window.
+        let sizes = uiState.windowSizes
+        let sized = isPrimary && sizes.isActive ? style.applyingWindowLayout(sizes.window) : style
+        return sized.applyingTitleBarFallback(app.settings[.tabsTitleBarFallback], isActive: uiState.titleBarFit.isActive)
     }
 
     /// The current theme, with shades for people sharing a nick color in a

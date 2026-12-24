@@ -51,12 +51,17 @@ Anything Vela brings up on its own follows one formula: **a sheet asks, a card o
 | --- | --- | --- |
 | Decide, one conversation | A pane sheet (`NoticePaneSheet`): drops from the top of that conversation's pane and dims only it. The sidebar, other networks and other panes keep working. | A taken nickname |
 | Decide, the whole app | A window sheet (`noticeWindowSheet`) | — |
-| Offer, or lasting app status | A card (`NoticeCard`, `WindowNotices`): 340 pt in the bottom-trailing corner just above the message box, the list making room for it | Message history kept, Set Up Vela for upgraders |
+| Offer, or lasting app status | A card (`NoticeCard`, `WindowNotices`): 340 pt in the bottom-trailing corner just above the message box, the list making room for it | Message history kept, Set Up Vela for upgraders, a window size's message style |
 | Status that passes | A capsule (`NoticeCapsule`, `ConnectionBubble`, `NickRequestTop`) | Connection, links, Undo, networks brought from iCloud at first launch |
 
 - **One breakpoint.** Where the conversation is narrower than 560 pt, a card docks above the message box instead of floating in the corner.
 - **Cards wait their turn.** Status cards come first. At most one offer shows a launch, never in the first seconds, while you type, or over a sheet, the palette or another question. A card that no longer applies goes by itself.
 - **Dismissal.** A question always has a safe choice (Not Now, Cancel) that Esc, ⌘. and the VoiceOver escape gesture pick. An answered card stays answered on that device (`LaunchRecord`, never synced); an offer shows once ever.
+- **An offer that comes of what you just did** (the one so far: Vela showing Modern in place of Columns in a window too narrow for it) is a card of one line with a × (`NoticeWords.line`), and the exceptions are its own:
+  - It doesn't count as the launch's offer, and it comes a second after the change settles (never during a resize or a turn) rather than after the launch's few seconds.
+  - It shows once ever for each size and style; Keep Columns, Layout Settings… and × all answer it, and × (with Esc and the VoiceOver escape gesture) is its safe choice, keeping what Vela picked.
+  - Unanswered, it goes by itself after about 8 seconds (3 after the pointer or the keyboard's focus leaves it), keeping what Vela picked: a choice that undoes itself if you don't confirm it, as a TV's or a Mac's display resolution does. Gone by itself once, it can come at a later launch; a second time counts as an answer. It never goes by itself while VoiceOver or Switch Control is on (`SizeSwitchCardTimer`).
+  - With tiles, it shows in the tile it's about when that's the active one, otherwise where the window's cards go. At the largest text on iPhone and iPad it's a sheet like any other card's, with no timer; swiping it away is its ×.
 - **Never stop the whole window for one conversation's question.** A pane sheet keeps the rest of the app working.
 - **Accessibility.** A sheet takes the VoiceOver focus and keeps the keyboard inside it; a card is announced and reachable in the window's order. At the largest text on iPhone and iPad, anything that asks becomes a real sheet whose words scroll above buttons pinned at its foot, and capsules stack and wrap by word. Notice text uses the theme's foreground colors, never a shadow behind text (a shadow goes on the background shape only), and nothing is told by color alone.
 

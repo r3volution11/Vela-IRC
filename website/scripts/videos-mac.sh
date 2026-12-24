@@ -13,7 +13,10 @@
 # catch-up, recap, command-palette, themes, activity, What's New's for
 # 2.5, tiles, find-in-conversation and search-or-commands, and 2.6's,
 # custom-formats and narrow-window (each is a function in
-# video-tools/mac-flows.zsh, which runs in the VM). What's New's show the
+# video-tools/mac-flows.zsh, which runs in the VM). Only when named, and
+# with VELA_VIDEOS_DIR somewhere else: size-commit-live,
+# size-commit-live-pause and size-commit-members, the window sizes'
+# (Vela 2.7). What's New's show the
 # input: Vela Dev's marks at the pointer and its caption of the keys
 # (--show-touches), with macOS's inline predictions off for that launch.
 #
@@ -46,7 +49,8 @@ zmodload zsh/mathfunc
 
 root="${0:A:h:h:h}"
 tools="$root/website/scripts/video-tools"
-export VELA_VIDEOS_DIR="$root/website/public/videos"
+# VELA_VIDEOS_DIR=<folder>: the clips go there instead (a trial's, kept out of the site).
+export VELA_VIDEOS_DIR="${VELA_VIDEOS_DIR:-$root/website/public/videos}"
 vm=${VELA_VIDEO_VM:-vela-27.0}
 # Every flow's theme. Built-in themes come from the app, so a changed
 # vela-night.json shows once Vela Dev is built again (no --app).
@@ -57,12 +61,15 @@ source "$root/website/scripts/video-encode.zsh"
 
 all=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
   tiles find-in-conversation search-or-commands custom-formats narrow-window)
+# The window sizes' (Vela 2.7): only when named, not for the site yet.
+trial=(size-commit-live size-commit-live-pause size-commit-members)
 # A frame for each poster, in seconds into the clip.
 typeset -A poster=(
   quick-connect 6.8 discover 6.0 navigation 4.6 tabs 0.5 image-viewer 3.2
   catch-up 7.0 recap 4.5 command-palette 5.0 themes 2.6 activity 3.0
   tiles 13.5 find-in-conversation 4.0 search-or-commands 4.0
   custom-formats 17.0 narrow-window 9.0
+  size-commit-live 4.5 size-commit-live-pause 4.5 size-commit-members 2.0
 )
 
 app=""
@@ -76,7 +83,7 @@ while (( $# )); do
 done
 (( ${#flows} )) || flows=("${all[@]}")
 for flow in "${flows[@]}"; do
-  (( ${all[(Ie)$flow]} )) || { echo "No Mac flow named $flow. The flows: ${all[*]}" >&2; exit 2 }
+  (( ${all[(Ie)$flow]} || ${trial[(Ie)$flow]} )) || { echo "No Mac flow named $flow. The flows: ${all[*]}" >&2; exit 2 }
 done
 for tool in tart ffmpeg ffprobe cwebp; do
   command -v $tool >/dev/null || { echo "$tool not found (brew install ${${tool:#ffprobe}:-ffmpeg})" >&2; exit 1 }

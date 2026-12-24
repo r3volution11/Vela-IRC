@@ -41,13 +41,18 @@ final class KeyboardHostedWindow {
     }
 
     /// `MainWindowView`, or `content`, with the app's environment, after
-    /// `configure` has set up the demo app.
+    /// `configure` has set up the demo app. `resizable`: it fills the
+    /// window, which a test can resize, rather than being `size` big.
+    /// `windowSizes`: the window's own (`UIState.windowSizes`), to turn them
+    /// on.
     static func show(
         size: CGSize = CGSize(width: 1100, height: 700),
         configure: (AppModel) -> Void = { _ in },
         reduceMotion: Bool? = nil,
         reduceTransparency: Bool? = nil,
         actsAsKey: Bool = false,
+        resizable: Bool = false,
+        windowSizes: WindowSizes? = nil,
         content: (() -> AnyView)? = nil
     ) async throws -> KeyboardHostedWindow {
         let defaults = UserDefaults.standard
@@ -57,15 +62,17 @@ final class KeyboardHostedWindow {
         app.settings[.mediaShowLinkCards] = false
         app.settings[.mediaAutoLoad] = false
         configure(app)
-        let uiState = UIState()
+        let uiState = windowSizes.map(UIState.init(windowSizes:)) ?? UIState()
         let themeStore = ThemeStore(
             userThemesDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("VelaKeyboard-\(UUID().uuidString)"),
             settings: ThemeSettings(settings: app.settings)
         )
         let root = content?() ?? AnyView(MainWindowView())
-        var view = AnyView(root
+        let environment = root
             .velaEnvironment(app: app, themeStore: themeStore, uiState: uiState, services: SceneServices(intelligence: .demo()), isPrimary: false)
-            .frame(width: size.width, height: size.height))
+        var view = resizable
+            ? AnyView(environment.frame(maxWidth: .infinity, maxHeight: .infinity))
+            : AnyView(environment.frame(width: size.width, height: size.height))
         // System accessibility settings, for this window only. Unset, the
         // Mac's own apply: CI machines (GitHub's images) turn on Reduce
         // Motion and Reduce Transparency.

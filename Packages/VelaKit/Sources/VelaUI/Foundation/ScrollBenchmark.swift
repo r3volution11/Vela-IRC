@@ -893,6 +893,13 @@ final class ScrollBenchmarkRunner: NSObject {
             "elapsedS": CACurrentMediaTime() - launchedAt,
         ]
         if let error { report["error"] = error }
+        // While the window sizes are on, the size the run had and the
+        // style the key tile showed at it.
+        let sizes = uiState.windowSizes.benchmarkConfig(app: app)
+        if !sizes.isEmpty, var config = report["config"] as? [String: Any] {
+            config.merge(sizes) { _, new in new }
+            report["config"] = config
+        }
         return report
     }
 

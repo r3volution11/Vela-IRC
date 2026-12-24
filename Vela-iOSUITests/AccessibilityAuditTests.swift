@@ -450,6 +450,18 @@ final class AccessibilityAuditTests: XCTestCase {
         audit("history card")
     }
 
+    /// The window size's card: Columns in a Narrow window shows Modern,
+    /// and a moment later the card says so, docked above the message box
+    /// (the window sizes on, the size forced to Narrow on any device). It
+    /// stays for the audit, as it does with VoiceOver on.
+    func testTheWindowSizeCard() {
+        launch(["--window-sizes", "on", "--window-size", "narrow", "--message-style", "columns", "--size-card-stays", "--select", "Libera.Chat/#vela"])
+        XCTAssertTrue(element(beginningWith: "Messages are in Modern here").waitForExistence(timeout: 20), "the card")
+        XCTAssertTrue(app.buttons["Keep Columns"].exists, "Keep Columns")
+        XCTAssertTrue(app.buttons["Close"].exists, "its ×")
+        audit("window size card")
+    }
+
     // MARK: Community Terms
 
     /// The first thing on a fresh install of an App Store build. Demo runs

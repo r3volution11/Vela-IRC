@@ -16,6 +16,11 @@ import VelaStore
 /// the top. So **Settings → Layout → Placement** shows the change. With the
 /// sidebar the title bar always shows, and there's nothing to offer.
 ///
+/// It goes by the layout the window shows (`ShownWindowLayout`). Where
+/// that's one chosen for the window's size (Settings → Layout → By Window
+/// Size), it's that size's choice that changes, between Tabs on Top and
+/// Tabs in Title Bar.
+///
 /// Offered by right-clicking the title bar (`channelTitleBarMenu()`), the
 /// empty space in the title bar with tabs in it (`titleBarTabStripArea()`),
 /// and **View → Show Channel Title Bar**.
@@ -29,7 +34,14 @@ enum ChannelTitleBar {
     /// bar where they don't fit and another layout shows
     /// (`TitleBarFallback`).
     static func isShown(_ settings: SettingsStore, uiState: UIState? = nil) -> Bool {
-        !(settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .titleBar) || showsFallback(settings, uiState: uiState)
+        let shown = shown(settings, uiState: uiState)
+        return !(shown.navigation == .tabs && shown.tabPlacement == .titleBar) || showsFallback(settings, uiState: uiState)
+    }
+
+    /// The window's layout as it shows: the person's own without a
+    /// `uiState` to say the window's size.
+    private static func shown(_ settings: SettingsStore, uiState: UIState?) -> ShownWindowLayout {
+        uiState?.shownWindowLayout(settings: settings) ?? ShownWindowLayout(settings: settings, window: nil)
     }
 
     /// The layout tabs in the title bar give way to is showing.
@@ -39,14 +51,16 @@ enum ChannelTitleBar {
     }
 
     /// Hide Channel Title Bar applies: tabs at the top or the bottom.
-    static func canHide(_ settings: SettingsStore) -> Bool {
-        settings[.navigationStyle] == .tabs && settings[.tabsPlacement] != .titleBar
+    static func canHide(_ settings: SettingsStore, uiState: UIState? = nil) -> Bool {
+        let shown = shown(settings, uiState: uiState)
+        return shown.navigation == .tabs && shown.tabPlacement != .titleBar
     }
 
     /// Show Channel Title Bar applies: tabs in the title bar, and showing
     /// there (not given way to another layout).
     static func canShow(_ settings: SettingsStore, uiState: UIState? = nil) -> Bool {
-        settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .titleBar && !showsFallback(settings, uiState: uiState)
+        let shown = shown(settings, uiState: uiState)
+        return shown.navigation == .tabs && shown.tabPlacement == .titleBar && !showsFallback(settings, uiState: uiState)
     }
 
     /// Where showing the title bar puts the tabs: back where they were, or
@@ -58,8 +72,8 @@ enum ChannelTitleBar {
 
     /// Moves the tabs into the title bar, remembering where they were.
     static func hide(settings: SettingsStore, uiState: UIState) {
-        guard canHide(settings) else { return }
-        uiState.noteStripTabPlacement(settings[.tabsPlacement])
+        guard canHide(settings, uiState: uiState) else { return }
+        uiState.noteStripTabPlacement(shown(settings, uiState: uiState).tabPlacement)
         move(to: .titleBar, settings: settings, uiState: uiState)
     }
 
@@ -85,7 +99,19 @@ enum ChannelTitleBar {
         // The tabs are drawn anew in their new place. The keyboard goes
         // with them if it was on them; anywhere else, nothing it's on moves.
         let keyboardOnTabs = uiState.focusedArea == .navigation
-        settings[.tabsPlacement] = placement
+        let shown = shown(settings, uiState: uiState)
+        if let size = shown.chosenFor {
+            // The size's own choice: Tabs on Top or Tabs in Title Bar (it
+            // has no tabs at the bottom).
+            let choice: WindowLayoutBySize = placement == .titleBar ? .tabsInTitleBar : .tabsOnTop
+            if size.isShort, settings[.navigationLayoutBySizeShort] != .automatic {
+                settings[.navigationLayoutBySizeShort] = choice
+            } else {
+                settings[.navigationLayoutBySize(size.width)] = choice
+            }
+        } else {
+            settings[.tabsPlacement] = placement
+        }
         if keyboardOnTabs { uiState.focus(.navigation) }
     }
 }

@@ -58,6 +58,10 @@
 #            --history-kept (the card saying chat history is still saved,
 #              as after an upgrade that kept it; the cards come once the
 #              launch settles, so give --snapshot-delay 6),
+#            --size-card-stays (the window size's card, which comes a
+#              second after Vela shows Modern for Columns in a narrow
+#              window, stays until it's answered rather than going after
+#              a few moments),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --whats-new (the What's New window, 560x640 unless --size is
 #              given; --whats-new-frame poster|<seconds> shows a still of
@@ -68,6 +72,8 @@
 #              aiPrivacy, integrations, updates, advanced; renders the
 #              Settings window instead, 820x600 unless --size is given),
 #            --settings-scroll <points> (scroll the pane down first),
+#            --settings-section <id> (scroll the pane to that section,
+#              e.g. bySize, which opens By Window Size),
 #            --ai-providers (AI providers set up, for Settings → AI
 #              Providers and AI Privacy: OpenAI, Anthropic, Google Gemini
 #              and Ollama, with LM Studio found running; never online),

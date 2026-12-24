@@ -67,7 +67,10 @@ final class WebsiteVideoTests: XCTestCase {
     private func launch(_ arguments: [String] = []) {
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--theme", environment["VELA_VIDEO_THEME"] ?? "Vela Night"] + arguments
+        app.launchArguments = [
+            "--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--window-sizes", "off",
+            "--theme", environment["VELA_VIDEO_THEME"] ?? "Vela Night",
+        ] + arguments
         app.launch()
         self.app = app
     }

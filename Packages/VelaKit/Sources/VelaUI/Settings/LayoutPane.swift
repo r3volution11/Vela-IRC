@@ -42,6 +42,12 @@ struct LayoutPane: View {
                 }
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardsWidth = $0 }
+                // The window layout for each size of window, Automatic
+                // until chosen (Vela 2.7's window sizes).
+                if WindowSizeFeature.isActive {
+                    BySizeSection(axis: .windowLayout)
+                        .padding(.top, 4)
+                }
             }
 
             #if !os(macOS)

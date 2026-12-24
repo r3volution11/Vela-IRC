@@ -124,8 +124,9 @@ private struct TitleBarFallbackTracking: ViewModifier {
     /// longer says what fits.
     private var contents: [String] {
         let settings = app.settings
+        let shown = uiState.shownWindowLayout(settings: settings)
         return [
-            settings[.navigationStyle].rawValue, settings[.tabsPlacement].rawValue,
+            shown.navigation.rawValue, shown.tabPlacement.rawValue,
             settings[.tabsTitleBarFallback].rawValue, settings[.tabsServerRow].rawValue,
             "\(settings[.tabsHeight])", "\(app.sessions.count)", "\(dynamicTypeSize)",
             "\(uiState.isCompactLayout)",

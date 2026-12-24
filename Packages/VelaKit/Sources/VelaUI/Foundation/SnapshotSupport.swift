@@ -38,7 +38,9 @@ import VelaTheme
 /// opening More detail on its first topic) is hosted in a transparent
 /// offscreen window (independent of SwiftUI's scene restoration), rendered
 /// to a PNG after the delay, and the app quits. `--settings-scroll <points>`
-/// scrolls the pane down before the capture, and `--accent <name>` picks
+/// scrolls the pane down before the capture, `--settings-section <id>`
+/// scrolls it to a section (`bySize` opens By Window Size), and
+/// `--accent <name>` picks
 /// one of the theme's accent swatches, as Settings → Appearance would.
 /// `--no-networks` starts the demo without networks, so the main window
 /// shows the welcome screen of a first launch (`--topic <id>` starts it on
@@ -162,6 +164,11 @@ enum SnapshotSupport {
                 FileHandle.standardError.write(Data("snapshot failed: unknown settings pane \"\(id)\" (use one of: \(ids))\n".utf8))
                 DemoScratch.removeOwn()
                 exit(1)
+            }
+            // --settings-section <id>: scrolled to that section (and By
+            // Window Size, `bySize`, opened), as on iPhone and iPad.
+            if let section = DemoArguments.settingsSection(from: arguments) {
+                uiState.settingsSectionReveal = SettingsReveal(pane: pane, section: section)
             }
             content = AnyView(
                 SettingsRootView(initialPane: pane)

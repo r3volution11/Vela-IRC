@@ -202,6 +202,23 @@ final class LargeTextTests: XCTestCase {
         }
     }
 
+    /// The window size's card, at this size a sheet like the other
+    /// cards, with no timer: its words above Keep Columns and Layout
+    /// Settings…, both in reach. Swiping it away keeps Modern, as its × does.
+    func testTheWindowSizeSheet() {
+        launch(["--window-sizes", "on", "--window-size", "narrow", "--message-style", "columns"], waitForComposer: false)
+        let words = element(beginningWith: "Messages are in Modern here")
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "the sheet")
+        shot("window size sheet")
+        for name in ["Keep Columns", "Layout Settings…"] {
+            XCTAssertTrue(app.buttons[name].isHittable, "\(name), in reach")
+        }
+        // Longer than a card would stay: a sheet doesn't go by itself.
+        XCTAssertFalse(words.waitForNonExistence(timeout: 12), "still there")
+        app.buttons["Keep Columns"].tap()
+        XCTAssertTrue(words.waitForNonExistence(timeout: 10), "answered")
+    }
+
     /// No networks yet: the sidebar's card (in its panel on iPhone, beside
     /// the welcome screen on iPad), its words wrapped whole, smaller where
     /// a word needs it, never broken inside.

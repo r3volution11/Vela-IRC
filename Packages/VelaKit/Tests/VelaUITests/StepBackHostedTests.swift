@@ -95,6 +95,74 @@ extension LinkSelectionTests {
             #expect(!has(hosted, "Show Sidebar"))
         }
 
+        // MARK: Vela's pick for the window's size (2.7)
+
+        /// A 740-point window with the window sizes on is Medium (57 em):
+        /// the sidebar is at its rail beside the member list, though the
+        /// Mac keeps both by default; Show Sidebar brings it back and hides
+        /// the list, as ever; showing the list again steps it back. Those
+        /// slide, as the person's own changes do. Made 1180 points wide
+        /// (Wide), the whole sidebar is back with the list, at once.
+        @Test func aMediumWindowHasTheRailByTheMemberList() async throws {
+            let hosted = try await KeyboardHostedWindow.show(
+                size: CGSize(width: 740, height: 560), reduceMotion: false, resizable: true, windowSizes: WindowSizes(isActive: true)
+            )
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+            let sizes = hosted.uiState.windowSizes
+            #expect(await shows(hosted) { sizes.window?.width == .medium })
+            #expect(await shows(hosted) {
+                has(hosted, "Member list width") && has(hosted, "Show Sidebar") && !has(hosted, "Sidebar width")
+            }, "the rail by the member list")
+            #expect(settings[.navigationWhenNoRoom] == .keepBoth && !settings.isSet(.navigationWhenNoRoom), "the Mac's default")
+            #expect(PaneRoom.shared.sidebarSteppedBack)
+            #expect(StepBackMotion.lastStepAnimated == false, "the first commit lays it out at once")
+
+            try await hosted.click("Show Sidebar")
+            #expect(await shows(hosted) {
+                has(hosted, "Sidebar width") && !has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
+            }, "the sidebar forward, the list hidden")
+            #expect(StepBackMotion.lastStepAnimated == true, "the person's own change slides")
+            settings.memberListShown = true
+            #expect(await shows(hosted) { has(hosted, "Show Sidebar") && has(hosted, "Member list width") })
+            #expect(StepBackMotion.lastStepAnimated == true)
+
+            // Wide: the whole sidebar, at once.
+            let commits = sizes.commitID
+            hosted.window.setFrame(CGRect(origin: hosted.window.frame.origin, size: CGSize(width: 1180, height: 560)), display: true)
+            #expect(await shows(hosted) {
+                sizes.commitID > commits && has(hosted, "Sidebar width") && has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
+            }, "the sidebar and the list")
+            #expect(sizes.window?.width == .wide)
+            #expect(StepBackMotion.lastStepAnimated == false, "a size's commit never slides")
+            #expect(!PaneRoom.shared.sidebarSteppedBack)
+        }
+
+        /// Keep Both Lists Open on the rail's menu sets `navigation.whenNoRoom`,
+        /// which then wins over Vela's pick: both lists, the conversation
+        /// narrower.
+        @Test func keepBothListsOpenWinsOverTheRail() async throws {
+            let hosted = try await KeyboardHostedWindow.show(
+                size: CGSize(width: 740, height: 560), reduceMotion: true, windowSizes: WindowSizes(isActive: true)
+            )
+            defer { hosted.close() }
+            #expect(await shows(hosted) { has(hosted, "Show Sidebar") && has(hosted, "Member list width") })
+            SidebarStepBack.keepBoth(hosted.app.settings)
+            #expect(await shows(hosted) {
+                has(hosted, "Sidebar width") && has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
+            }, "both lists")
+        }
+
+        /// Off, a 740-point window keeps both lists, as 2.6 does.
+        @Test func offAMediumWindowKeepsBoth() async throws {
+            let hosted = try await KeyboardHostedWindow.show(
+                size: CGSize(width: 740, height: 560), reduceMotion: true, windowSizes: WindowSizes(isActive: false)
+            )
+            defer { hosted.close() }
+            #expect(await shows(hosted) { has(hosted, "Sidebar width") && has(hosted, "Member list width") })
+            #expect(!has(hosted, "Show Sidebar"))
+        }
+
         @Test func withRoomNothingChanges() async throws {
             let hosted = try await KeyboardHostedWindow.show(configure: { app in
                 app.settings[.navigationWhenNoRoom] = .makeRoom

@@ -1,7 +1,7 @@
 // Generates the reference partials the site includes, straight from the
 // app's sources, so the website can't drift from the code:
 //
-//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, TileSettings.swift, SyncSettings.swift), badged for the Mac or iPhone and iPad (SettingCommands.swift)
+//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, TileSettings.swift, SyncSettings.swift, and WindowSizeSettings.swift once its switch is on), badged for the Mac or iPhone and iPad (SettingCommands.swift)
 //   _generated/presets.md        what each preset choice sets (Presets.swift)
 //   _generated/theme-tokens.md   the token reference (docs/THEMES.md, between its TOKEN TABLE markers)
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
@@ -89,9 +89,26 @@ const navigationSwift = read('Packages/VelaKit/Sources/VelaStore/NavigationSetti
 // (and listed by the app only while it's on): documented with the rest.
 const tileSwift = read('Packages/VelaKit/Sources/VelaStore/TileSettings.swift')
 const syncSwift = read('Packages/VelaKit/Sources/VelaStore/Sync/SyncSettings.swift')
+// The window sizes' settings (Vela 2.7), in a file of their own while
+// they're built: documented only once their switch is on.
+const windowSizeSwift = read('Packages/VelaKit/Sources/VelaStore/WindowSizeSettings.swift')
 // The Custom layout's formats (chat.customFormat's values).
 const customFormatSwift = read('Packages/VelaKit/Sources/VelaStore/CustomMessageFormat.swift')
-const settingsSwift = settingKeysSwift + '\n' + navigationSwift + '\n' + tileSwift + '\n' + syncSwift + '\n' + customFormatSwift
+const settingsSwift = [settingKeysSwift, navigationSwift, tileSwift, syncSwift, windowSizeSwift, customFormatSwift].join('\n')
+
+/**
+ * Whether a feature's switch is on in its Swift file: `enum TilingFeature {
+ * public static let isEnabled = true`. A feature's settings are listed by
+ * the app only while it is (`SettingsCatalog.all`), and documented here
+ * only then, so the site never names settings a release doesn't have.
+ */
+function featureIsEnabled(swift, feature) {
+  const value = swift.match(new RegExp(`enum ${feature}\\b[^{]*\\{[\\s\\S]*?public static let isEnabled(?::\\s*Bool)?\\s*=\\s*(true|false)\\b`))?.[1]
+  if (value === undefined) fail(`couldn't find ${feature}.isEnabled; has its file changed shape?`)
+  return value === 'true'
+}
+const tilingIsEnabled = featureIsEnabled(tileSwift, 'TilingFeature')
+const windowSizesAreEnabled = featureIsEnabled(windowSizeSwift, 'WindowSizeFeature')
 
 // Enums stored as strings: `public enum ChatLayout: String, … { case classic … }`.
 // `enums` holds each one's values as written in settings.json; `enumCases`
@@ -112,7 +129,8 @@ for (const [, property, type, key, rawDefault, summary] of settingsSwift.matchAl
 }
 
 // Display order: SettingsCatalog.all, then NavigationSettingsCatalog.descriptors,
-// TileSettingsCatalog.descriptors and SyncSettingsCatalog.descriptors.
+// TileSettingsCatalog.descriptors, SyncSettingsCatalog.descriptors and
+// WindowSizeSettingsCatalog.descriptors (the features' only while they're on).
 const catalogBody = (swift, marker) => {
   const start = swift.indexOf(marker)
   if (start < 0) fail(`couldn't find ${marker}`)
@@ -125,13 +143,21 @@ function tileCatalogBody() {
   if (start < 0 || end < 0) fail("couldn't find TileSettingsCatalog.descriptors; has TileSettings.swift changed shape?")
   return tileSwift.slice(start, end)
 }
+function windowSizeCatalogBody() {
+  // Its list starts with a guard too; it ends at `allDescriptors`.
+  const start = windowSizeSwift.indexOf('public static var descriptors: [SettingDescriptor]')
+  const end = windowSizeSwift.indexOf('static var allDescriptors', start)
+  if (start < 0 || end < 0) fail("couldn't find WindowSizeSettingsCatalog.descriptors; has WindowSizeSettings.swift changed shape?")
+  return windowSizeSwift.slice(start, end)
+}
 const order = [
   ...catalogBody(settingKeysSwift, 'public static var all: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
   ...catalogBody(navigationSwift, 'static var descriptors: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
   // Its list starts with `guard TilingFeature.isEnabled else { return [] }`,
   // whose `]` would end catalogBody's: read up to its number ranges instead.
-  ...tileCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g),
+  ...(tilingIsEnabled ? tileCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g) : []),
   ...catalogBody(syncSwift, 'static var descriptors: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
+  ...(windowSizesAreEnabled ? windowSizeCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g) : []),
 ].map((m) => m[1])
 
 if (order.length < 40) fail(`only ${order.length} settings found in the catalog; has SettingKeys.swift changed shape?`)
@@ -215,7 +241,7 @@ const tileRangesStart = tileSwift.indexOf('static let numberRanges')
 if (tileRangesStart < 0) fail("couldn't find TileSettingsCatalog.numberRanges")
 const tileRangesBody = tileSwift.slice(tileRangesStart, tileSwift.indexOf(']', tileSwift.indexOf('= [', tileRangesStart) + 3))
 const numberRanges = new Map(
-  [...(rangesBody + '\n' + tileRangesBody).matchAll(/"([^"]+)":\s*(-?[\d_.]+)\.\.\.(-?[\d_.]+)/g)].map(([, key, low, high]) => [
+  [...(rangesBody + '\n' + (tilingIsEnabled ? tileRangesBody : '')).matchAll(/"([^"]+)":\s*(-?[\d_.]+)\.\.\.(-?[\d_.]+)/g)].map(([, key, low, high]) => [
     key,
     [low, high].map((n) => Number(n.replace(/_/g, '')).toLocaleString('en-US')),
   ]),

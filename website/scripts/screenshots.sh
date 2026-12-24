@@ -48,8 +48,10 @@ mkdir -p "$out"
 # however long the run takes, and #vela never crosses midnight into a Today
 # divider, whatever the time of day. They're dated a day with no holiday
 # touches too (--holiday-date), so the welcome scene looks as it does most
-# of the year, with no December snow or Santa, whatever the month.
-clock=(--demo-clock 9:41 --holiday-date 2026-05-12)
+# of the year, with no December snow or Santa, whatever the month. And the
+# layouts don't fit the window's size (--window-sizes off): each shot shows
+# the window layout, message style and density it names, at any size.
+clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off)
 
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none

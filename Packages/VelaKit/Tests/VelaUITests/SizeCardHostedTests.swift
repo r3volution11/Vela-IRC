@@ -1,0 +1,330 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import AppKit
+import SwiftUI
+import Testing
+@testable import VelaCore
+import VelaStore
+import VelaTestKit
+@testable import VelaUI
+
+extension LinkSelectionTests {
+    /// The window size's card, in the hosted main window with the window
+    /// sizes on: Columns in a conversation too narrow for it shows Modern,
+    /// and a moment later the card says so, docked above the message box.
+    /// Keep Columns brings Columns back at once and remembers it for the
+    /// size; × keeps Modern; unanswered it goes by itself, except while
+    /// VoiceOver is on, and never during a drag. It never comes or goes
+    /// during a drag either, nor in the turn the layout changes. With
+    /// tiles, it goes in the tile it's about when that's the active one.
+    ///
+    /// Nested in the serialized `LinkSelectionTests` with the other suites
+    /// that use offscreen windows.
+    @MainActor
+    @Suite("The window size's card, hosted", .serialized)
+    struct SizeCardHostedTests {
+        static let line = "Messages are in Modern here: Columns needs a wider window."
+        /// A Narrow conversation beside the sidebar.
+        static let narrow = CGSize(width: 680, height: 700)
+
+        private func host(
+            size: CGSize = Self.narrow, reduceMotion: Bool? = true, configure: @escaping (AppModel) -> Void = { _ in }
+        ) async throws -> KeyboardHostedWindow {
+            try await KeyboardHostedWindow.show(size: size, configure: { app in
+                app.settings[.chatLayout] = .columns
+                app.settings[.memberListVisible] = false
+                app.notices.windowAppeared(at: .distantPast)
+                configure(app)
+            }, reduceMotion: reduceMotion, resizable: true, windowSizes: WindowSizes(isActive: true))
+        }
+
+        /// Each element's frame by what VoiceOver reads: its label, or a
+        /// text's value (the Mac's static texts carry their words there).
+        private func frames(_ hosted: KeyboardHostedWindow) -> [String: CGRect] {
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            var frames: [String: CGRect] = [:]
+            func visit(_ object: AnyObject, depth: Int) {
+                guard depth < 60 else { return }
+                let frame = hosted.window.convertFromScreen(object.accessibilityFrame?() ?? .zero)
+                if let label = object.accessibilityLabel?() ?? nil, !label.isEmpty, frames[label] == nil { frames[label] = frame }
+                if let element = object as? NSObject, let value = element.value(forKey: "accessibilityValue") as? String, !value.isEmpty, frames[value] == nil {
+                    frames[value] = frame
+                }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] { visit(child as AnyObject, depth: depth + 1) }
+            }
+            visit(hosted.window, depth: 0)
+            return frames
+        }
+
+        private func showsCard(_ hosted: KeyboardHostedWindow) -> Bool {
+            frames(hosted)[Self.line] != nil
+        }
+
+        private func composerFrame(_ hosted: KeyboardHostedWindow) throws -> CGRect {
+            let composer = try #require(KeyboardHostedWindow.findAll(in: hosted.host) { $0 is ComposerNSTextView }.first)
+            return composer.convert(composer.bounds, to: nil)
+        }
+
+        private func shownLayout(_ hosted: KeyboardHostedWindow) -> ChatLayout? {
+            hosted.uiState.windowSizes.shownLayout(in: hosted.app.activeTileID, settings: hosted.app.settings)
+        }
+
+        private static let offer = WindowNotice.sizeSwitch(SizeSwitchOffer(size: .narrow, own: .columns, shown: .grouped))
+
+        /// Docked above the message box (the conversation is under 560
+        /// points), a second after the switch. Keep Columns brings Columns
+        /// back in the same moment, and remembers it for Narrow windows.
+        @Test func keepColumnsBringsColumnsBack() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            #expect(shownLayout(hosted) == .grouped)
+            #expect(hosted.app.notices.shown == Self.offer)
+            let frames = frames(hosted)
+            let line = try #require(frames[Self.line])
+            let keep = try #require(frames["Keep Columns"], "\(frames.keys.sorted())")
+            #expect(frames["Layout Settings…"] != nil)
+            #expect(frames["Close"] != nil)
+            let composer = try composerFrame(hosted)
+            #expect(keep.minY > composer.maxY, "above the message box: \(keep), \(composer)")
+            #expect(line.minX < composer.minX + 50, "docked, from the conversation's leading edge: \(line), \(composer)")
+
+            try await hosted.click("Keep Columns")
+            #expect(hosted.app.settings[.chatLayoutBySize(.narrow)] == .columns)
+            #expect(shownLayout(hosted) == .columns, "Columns, at once")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !showsCard(hosted) }, "answered")
+            #expect(hosted.app.notices.isAnswered(Self.offer))
+            // Answered for this size: it doesn't come back.
+            #expect(WindowNoticeCandidates.sizeSwitch(app: hosted.app, sizes: hosted.uiState.windowSizes) == nil)
+        }
+
+        /// × keeps Modern, and the card for good for this size.
+        @Test func closeKeepsModern() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            try await hosted.click("Close")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !showsCard(hosted) }, "closed")
+            #expect(hosted.app.notices.isAnswered(Self.offer))
+            #expect(hosted.app.settings[.chatLayoutBySize(.narrow)] == .automatic)
+            #expect(shownLayout(hosted) == .grouped)
+        }
+
+        /// Unanswered, it goes by itself, keeping Modern: the first time
+        /// nothing is answered, only noted.
+        @Test func theCardGoesByItself() async throws {
+            SizeSwitchCardTimer.scale = 0.1
+            defer { SizeSwitchCardTimer.scale = 1 }
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { hosted.app.notices.shown == nil && !showsCard(hosted) }, "gone by itself")
+            #expect(shownLayout(hosted) == .grouped)
+            #expect(!hosted.app.launchRecord.isNoticeAnswered(Self.offer.answerID))
+            #expect(hosted.app.launchRecord.event("windowSize.messageStyle.narrow.columns.timedOut") != nil)
+        }
+
+        /// With VoiceOver on, finding it takes as long as it takes: it
+        /// stays until it's answered.
+        @Test func theCardStaysWithVoiceOver() async throws {
+            SizeSwitchCardTimer.scale = 0.1
+            SizeSwitchCardTimer.assumesAssistive = true
+            defer {
+                SizeSwitchCardTimer.scale = 1
+                SizeSwitchCardTimer.assumesAssistive = false
+            }
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            // Three times as long as it would show without VoiceOver.
+            try await Task.sleep(for: SizeSwitchCardTimer.duration * 0.3)
+            #expect(hosted.app.notices.shown == Self.offer, "still there")
+            #expect(showsCard(hosted))
+        }
+
+        /// A size chosen for Narrow (here Modern) is the person's own
+        /// choice: no card.
+        @Test func noCardForAChoiceMadeForTheSize() async throws {
+            let hosted = try await host { app in app.settings[.chatLayoutBySize(.narrow)] = .grouped }
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { shownLayout(hosted) == .grouped })
+            #expect(WindowNoticeCandidates.sizeSwitch(app: hosted.app, sizes: hosted.uiState.windowSizes) == nil)
+        }
+
+        /// Two Narrow tiles: the card goes in the active one, and follows
+        /// it as another becomes active.
+        @Test func theCardGoesInTheActiveTile() async throws {
+            let hosted = try await host(size: CGSize(width: 1180, height: 760)) { app in
+                let session = app.sessions.first { $0.displayName == "Libera.Chat" }!
+                app.select(session.buffer(named: "#vela")!)
+                app.split(.trailing, showing: session.buffer(named: "#swift")!)
+                app.activateTile(number: 1)
+            }
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            let middle = hosted.window.contentView!.bounds.midX
+            let first = try #require(frames(hosted)[Self.line])
+            #expect(first.maxX < middle, "in the first tile: \(first)")
+            #expect(hosted.app.notices.sizeCardTile == hosted.app.activeTileID)
+
+            hosted.app.activateTile(number: 2)
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                (frames(hosted)[Self.line]?.minX ?? 0) > middle
+            }, "moved to the second tile")
+            #expect(hosted.app.notices.shown == Self.offer, "the same card, not answered")
+        }
+
+        // MARK: Through a drag
+
+        /// The window's edge dragged to `width` points, `steps` frames, as a
+        /// hand's live resize that isn't let go; `watch` looks at each turn.
+        private func dragEdge(_ hosted: KeyboardHostedWindow, to width: Double, steps: Int = 30, watch: () -> Void = {}) async throws {
+            let window = hosted.window
+            let start = window.frame.width
+            for step in 1...steps {
+                let now = (start + (width - start) * Double(step) / Double(steps)).rounded()
+                window.setFrame(CGRect(origin: window.frame.origin, size: CGSize(width: now, height: window.frame.height)), display: true)
+                window.contentView?.layoutSubtreeIfNeeded()
+                let clock = ContinuousClock()
+                let end = clock.now + .milliseconds(16)
+                repeat {
+                    try await Task.sleep(for: .milliseconds(1))
+                    watch()
+                } while clock.now < end
+            }
+        }
+
+        /// What changed at each turn: the sizes' commits and the card shown,
+        /// with when each was first seen.
+        @MainActor
+        private final class Turns {
+            private(set) var commits: [(turn: Int, at: ContinuousClock.Instant)] = []
+            private(set) var cards: [(turn: Int, at: ContinuousClock.Instant, shown: WindowNotice?)] = []
+            private var turn = 0
+            private var commitID: Int
+            private var shown: WindowNotice?
+            private let hosted: KeyboardHostedWindow
+
+            init(_ hosted: KeyboardHostedWindow) {
+                self.hosted = hosted
+                commitID = hosted.uiState.windowSizes.commitID
+                shown = hosted.app.notices.shown
+            }
+
+            func look() {
+                turn += 1
+                let now = ContinuousClock.now
+                let sizes = hosted.uiState.windowSizes
+                if sizes.commitID != commitID {
+                    commitID = sizes.commitID
+                    commits.append((turn, now))
+                }
+                if hosted.app.notices.shown != shown {
+                    shown = hosted.app.notices.shown
+                    cards.append((turn, now, shown))
+                }
+            }
+
+            /// Each card's coming or going: never in a turn that committed
+            /// a size, and at least a frame after the last commit.
+            func cardsKeptApart() -> [String] {
+                cards.compactMap { card in
+                    guard let last = commits.last(where: { $0.turn <= card.turn }) else { return nil }
+                    let gap = card.at - last.at
+                    if last.turn == card.turn { return "the card \(card.shown == nil ? "went" : "came") in a commit's turn" }
+                    if gap < .milliseconds(15) { return "the card \(card.shown == nil ? "went" : "came") \(gap) after a commit" }
+                    return nil
+                }
+            }
+        }
+
+        /// Shown, then the window dragged wider without letting go: the
+        /// messages go back to Columns mid-drag, and the card stays, as
+        /// long as the drag goes on. Let go, it goes, a frame or more after
+        /// the layout's last commit, never in the same turn.
+        @Test func theCardStaysThroughADragAndGoesOnceItSettles() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            let turns = Turns(hosted)
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: 1180, watch: turns.look)
+            #expect(shownLayout(hosted) == .columns, "Columns again, mid-drag")
+            for _ in 0..<60 {
+                try await Task.sleep(for: .milliseconds(20))
+                turns.look()
+            }
+            #expect(hosted.app.notices.shown == Self.offer, "still there while the edge is held")
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(1)) {
+                turns.look()
+                return hosted.app.notices.shown == nil
+            }, "gone once it's let go")
+            #expect(turns.cards.count == 1)
+            #expect(turns.cardsKeptApart().isEmpty, "\(turns.cardsKeptApart())")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !showsCard(hosted) })
+            #expect(!hosted.app.notices.isAnswered(Self.offer), "gone, not answered")
+        }
+
+        /// Dragged narrower, from Columns to Modern mid-drag, and held there
+        /// longer than the card waits: no card until it's let go, and then
+        /// after its moment, never in a commit's turn.
+        @Test func noCardComesDuringADrag() async throws {
+            let hosted = try await host(size: CGSize(width: 1180, height: 700))
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { shownLayout(hosted) == .columns })
+            let turns = Turns(hosted)
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: Self.narrow.width, watch: turns.look)
+            #expect(shownLayout(hosted) == .grouped, "Modern, mid-drag")
+            let held = ContinuousClock.now
+            while ContinuousClock.now < held + .seconds(WindowNotices.sizeSwitchSettle * 2.5) {
+                try await Task.sleep(for: .milliseconds(20))
+                turns.look()
+            }
+            #expect(hosted.app.notices.shown == nil, "no card while the edge is held")
+            let letGo = ContinuousClock.now
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(1)) {
+                turns.look()
+                return hosted.app.notices.shown == Self.offer
+            }, "the card, once it's let go")
+            #expect(ContinuousClock.now - letGo >= .seconds(WindowNotices.sizeSwitchSettle), "after its moment")
+            #expect(turns.cardsKeptApart().isEmpty, "\(turns.cardsKeptApart())")
+        }
+
+        /// Its time up while the window's edge is held: it waits for the
+        /// drag to end, and a moment more, as after a hold.
+        @Test func theCardsTimeWaitsForADrag() async throws {
+            SizeSwitchCardTimer.scale = 0.05
+            defer { SizeSwitchCardTimer.scale = 1 }
+            let hosted = try await host()
+            defer { hosted.close() }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: Self.narrow.width + 12, steps: 4)
+            // Three times its time, held.
+            try await Task.sleep(for: SizeSwitchCardTimer.duration * 0.15)
+            #expect(hosted.app.notices.shown == Self.offer, "still there while the edge is held")
+            let letGo = ContinuousClock.now
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { hosted.app.notices.shown == nil }, "gone by itself, after")
+            #expect(ContinuousClock.now - letGo >= SizeSwitchCardTimer.afterDrag, "a moment after the drag")
+            #expect(hosted.app.launchRecord.event("windowSize.messageStyle.narrow.columns.timedOut") != nil)
+        }
+
+        /// Each card's safe choice, which VoiceOver's escape and Esc pick:
+        /// the size card's ×.
+        @Test func theSizeCardsSafeChoiceIsClose() {
+            let actions = WindowNoticeActions(app: .demo(), uiState: UIState())
+            #expect(actions.safeChoice(Self.offer).title == "Close")
+            #expect(actions.close(Self.offer)?.hint == "Keeps Modern in windows this size.")
+            #expect(actions.primary(Self.offer).title == "Keep Columns")
+            #expect(actions.secondary(Self.offer).title == "Layout Settings…")
+            #expect(actions.close(.setupOffer) == nil)
+        }
+    }
+}

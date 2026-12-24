@@ -26,6 +26,10 @@ import UIKit
 // the messages: anything that asks comes as a sheet, its words scrolling
 // and its buttons at its foot (`NoticeTouchSheet`). The Mac's text doesn't
 // grow, so its cards stay cards.
+//
+// A card can be a single line with no title, and a × beside it (the
+// window size's card, `NoticeWords.line`): one that comes of something
+// the person just did, and goes by itself.
 
 /// What a notice says: a symbol and a title (never color alone), why, and
 /// where the choice lives later.
@@ -41,6 +45,40 @@ struct NoticeWords {
     var footnote: String?
     /// How VoiceOver introduces a card: "An offer" or "A notice".
     var spokenKind = "A notice"
+    /// One line and no title (`line(symbol:_:)`): `title` is the line, as
+    /// running text beside the symbol. A sheet still has it as its title.
+    var isLine = false
+
+    /// A card of one line: the symbol and `line`, with no title.
+    static func line(symbol: String, _ line: String, spokenKind: String = "An offer") -> NoticeWords {
+        NoticeWords(symbol: symbol, title: line, message: "", spokenKind: spokenKind, isLine: true)
+    }
+
+    /// What VoiceOver says as a card comes: "Make Vela 2 Yours. An offer
+    /// below the messages."
+    var arrivalAnnouncement: String {
+        let said = title.hasSuffix(".") ? title : "\(title)."
+        return "\(said) \(spokenKind) below the messages."
+    }
+}
+
+extension EnvironmentValues {
+    /// Told when the keyboard's focus comes to one of a card's buttons, or
+    /// leaves it: a card that goes by itself waits while it's held.
+    @Entry var noticeFocusChanged: (@MainActor (Bool) -> Void)?
+}
+
+/// Tells the card (`noticeFocusChanged`) when the keyboard's focus comes to
+/// this button or leaves it.
+private struct ReportsNoticeFocus: ViewModifier {
+    @Environment(\.noticeFocusChanged) private var focusChanged
+    @FocusState private var isFocused: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focused($isFocused)
+            .onChange(of: isFocused) { _, focused in focusChanged?(focused) }
+    }
 }
 
 /// A button on a notice: its title, a hint for VoiceOver, what it does.
@@ -112,6 +150,8 @@ struct NoticeBody<Actions: View>: View {
     let words: NoticeWords
     let shape: NoticeShape
     var part: NoticePart = .all
+    /// A × beside a card's one line (`NoticeWords.isLine`).
+    var close: NoticeButton?
     @ViewBuilder let actions: Actions
     @AccessibilityFocusState private var titleFocused: Bool
 
@@ -169,7 +209,9 @@ struct NoticeBody<Actions: View>: View {
 
     @ViewBuilder
     private var header: some View {
-        if shape == .sheet && !phoneSheet {
+        if words.isLine && shape != .sheet {
+            line
+        } else if shape == .sheet && !phoneSheet {
             Image(systemName: words.symbol)
                 .font(.ui(size: 26))
                 .foregroundStyle(theme[words.symbolKey])
@@ -182,6 +224,36 @@ struct NoticeBody<Actions: View>: View {
                     .foregroundStyle(theme[words.symbolKey])
                     .accessibilityHidden(true)
                 title(size: shape == .sheet ? 16 : 13.5)
+            }
+        }
+    }
+
+    /// A card's one line: the symbol, the words, and the × if it has one.
+    private var line: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: words.symbol)
+                .font(.ui(size: 13, weight: .semibold))
+                .foregroundStyle(theme[words.symbolKey])
+                .accessibilityHidden(true)
+            Text(words.title)
+                .font(.ui(size: 13))
+                .foregroundStyle(theme[ThemeKey.popoverForeground])
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let close {
+                Button { close.action() } label: {
+                    Image(systemName: "xmark")
+                        .font(.ui(size: 10, weight: .bold))
+                        .foregroundStyle(theme[ThemeKey.popoverForeground])
+                        .frame(width: 16, height: 16)
+                        .touchTargetInset(14, edges: .all)
+                }
+                .buttonStyle(.plain)
+                .touchTargetOutset(14, edges: .all)
+                .help(close.title)
+                .accessibilityLabel(close.title)
+                .accessibilityHint(close.hint ?? "")
+                .modifier(ReportsNoticeFocus())
             }
         }
     }
@@ -267,10 +339,12 @@ struct NoticeButtons: View {
             }
             .buttonStyle(ThemedButtonStyle(prominent: prominent))
             .accessibilityHint(button.hint ?? "")
+            .modifier(ReportsNoticeFocus())
         } else {
             Button(button.title) { button.action() }
                 .buttonStyle(GuideProminentButtonStyle(prominent: prominent, fillsWidth: fills))
                 .accessibilityHint(button.hint ?? "")
+                .modifier(ReportsNoticeFocus())
         }
     }
 }
@@ -288,12 +362,14 @@ struct NoticeCard<Actions: View>: View {
     /// Rises in and is announced as it appears; not when it only moves
     /// (between the corner and the dock).
     var arrives = true
+    /// The × beside a one-line card's words.
+    var close: NoticeButton?
     @ViewBuilder let actions: Actions
 
     var body: some View {
         let shape: NoticeShape = docked ? .dock : .card
         let corner = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        NoticeBody(words: words, shape: shape) { actions }
+        NoticeBody(words: words, shape: shape, close: close) { actions }
             .padding(14)
             .frame(maxWidth: docked ? NoticeDevice.dockedMaxWidth : NoticeDevice.cardWidth, alignment: .leading)
             .background {
@@ -307,7 +383,7 @@ struct NoticeCard<Actions: View>: View {
             .accessibilityElement(children: .contain)
             .onAppear {
                 guard arrives else { return }
-                StatusAnnouncement.post("\(words.title). \(words.spokenKind) below the messages.")
+                StatusAnnouncement.post(words.arrivalAnnouncement)
             }
             .devTag(docked ? "Docked notice" : "Notice card", tokens: [ThemeKey.popoverBackground, ThemeKey.popoverForeground, ThemeKey.popoverBorder, words.symbolKey])
     }

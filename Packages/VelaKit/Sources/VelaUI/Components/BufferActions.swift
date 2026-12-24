@@ -154,6 +154,7 @@ struct ServerContextMenuItems: View {
 /// channel or conversation moves from its menu.
 private struct BufferMoveMenuItems: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
     let buffer: BufferModel
     let session: NetworkSession
@@ -161,7 +162,7 @@ private struct BufferMoveMenuItems: View {
     var body: some View {
         let siblings = session.bufferSiblings(of: buffer)
         if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == buffer.id }) {
-            let tabs = app.settings[.navigationStyle] == .tabs
+            let tabs = style.navigationStyle == .tabs
             Divider()
             Button(tabs ? "Move Left" : "Move Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
                 .disabled(index == 0)
@@ -180,13 +181,14 @@ private struct BufferMoveMenuItems: View {
 /// Move Network Up and Down (Left and Right with tabs), as for channels.
 private struct NetworkMoveMenuItems: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
     let session: NetworkSession
 
     var body: some View {
         let siblings = app.networkSiblings(of: session.id)
         if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == session.id }) {
-            let tabs = app.settings[.navigationStyle] == .tabs
+            let tabs = style.navigationStyle == .tabs
             Divider()
             Button(tabs ? "Move Network Left" : "Move Network Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
                 .disabled(index == 0)

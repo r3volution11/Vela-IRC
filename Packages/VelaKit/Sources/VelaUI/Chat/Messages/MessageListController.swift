@@ -79,6 +79,34 @@ final class MessageListController {
     }
     /// `landingRow`'s frame in the list's content, once it's laid out.
     @ObservationIgnored private(set) var landingRowFrame: CGRect?
+    /// How far the row was from where it was going when the last landing
+    /// that measured it last looked, in points: for tests.
+    @ObservationIgnored var landingMiss: CGFloat?
+    /// The row the last restyle by the window's size held at the top
+    /// (`MessageListView.sizeRestyled`): for tests.
+    @ObservationIgnored var restyleKeptRow: DisplayItemID?
+    #if os(macOS)
+    /// The row the list holds by its id through a drag that resizes it,
+    /// up the conversation (`MessageListView.dragChanged`).
+    @ObservationIgnored var dragHeldRow: DisplayItemID?
+    /// A check that the held row is still at the top is queued
+    /// (`MessageListView.checkHeldRow`), and how many times running it put
+    /// the row back.
+    @ObservationIgnored var heldRowCheckQueued = false
+    @ObservationIgnored var heldRowCorrections = 0
+
+    /// Whether a drag holds the row being read (`dragChanged`): on macOS 27
+    /// and later. macOS 26 keeps the offset through each change of width,
+    /// not the row SwiftUI was told to hold: held, the row slipped from the
+    /// top in 29 to 35 of 46 frames of a drag, by up to 2,361 points, each
+    /// time put back on the next turn, and a restyle that came on a slipped
+    /// frame lost it, 115 to 485 points off. Left to its offset there, as a
+    /// live resize is in 2.6, a restyle puts the row back (`keepPlace`), and
+    /// the place holds.
+    static var holdsRowsThroughDrags: Bool {
+        if #available(macOS 27, *) { true } else { false }
+    }
+    #endif
 
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
         guard row == landingRow else { return }
@@ -130,6 +158,10 @@ final class MessageListController {
     /// The checks that a scroll to the bottom got there
     /// (`MessageListView.scrollToBottom`).
     @ObservationIgnored var bottomCheck: Task<Void, Never>?
+    /// The position a scroll back from past the end left, by offset, until
+    /// its checks end at the bottom and hold the end by its id again, if
+    /// nothing has moved the list since (`MessageListView.settleAtBottom`).
+    @ObservationIgnored var pastEndPosition: ScrollPosition?
     #if os(macOS)
     /// The reader's place, handed to a list made anew, waiting for the
     /// list's first layout (`MessageListView.landOnceLaidOut`).

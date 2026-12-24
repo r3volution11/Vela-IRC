@@ -26,6 +26,7 @@ import VelaTheme
 final class ScrollBenchmarkRunner: NSObject {
     private let options: ScrollBenchmarkOptions
     private let app: AppModel
+    private let uiState: UIState
 
     private var window: UIWindow?
     private var scrollView: UIScrollView?
@@ -58,6 +59,7 @@ final class ScrollBenchmarkRunner: NSObject {
     init(options: ScrollBenchmarkOptions, app: AppModel, themeStore: ThemeStore, uiState: UIState, services: SceneServices) {
         self.options = options
         self.app = app
+        self.uiState = uiState
     }
 
     func start() {
@@ -497,6 +499,13 @@ final class ScrollBenchmarkRunner: NSObject {
             "elapsedS": CACurrentMediaTime() - launchedAt,
         ]
         if let error { report["error"] = error }
+        // While the window sizes are on, the size the run had and the
+        // style the key tile showed at it.
+        let sizes = uiState.windowSizes.benchmarkConfig(app: app)
+        if !sizes.isEmpty, var config = report["config"] as? [String: Any] {
+            config.merge(sizes) { _, new in new }
+            report["config"] = config
+        }
         return report
     }
 
