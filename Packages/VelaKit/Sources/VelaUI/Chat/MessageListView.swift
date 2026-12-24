@@ -557,7 +557,7 @@ struct MessageListView: View {
     private func sizeRestyled() {
         guard !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
         #if os(iOS)
-        let row = controller.readingRow ?? controller.topVisibleID
+        let row = controller.readingRow ?? controller.topRowInView()
         #else
         if let held = controller.dragHeldRow {
             // Held by its id through the drag (`dragChanged`): the restyle
@@ -566,7 +566,7 @@ struct MessageListView: View {
             measureHeldRow(held)
             return
         }
-        let row = controller.topVisibleID
+        let row = controller.topRowInView()
         #endif
         controller.restyleKeptRow = row
         if let row { keepPlace(at: row) }
@@ -596,8 +596,7 @@ struct MessageListView: View {
     /// On macOS 27 and later (`holdsRowsThroughDrags`, which says why).
     private func dragChanged(_ isDragging: Bool) {
         if isDragging {
-            guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.topVisibleID,
-                  controller.displayCache.items.contains(where: { $0.id == row }) else { return }
+            guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.topRowInView() else { return }
             placeTask?.cancel()
             controller.dragHeldRow = row
             controller.heldRowCorrections = 0

@@ -79,6 +79,25 @@ extension LinkSelectionTests {
             #expect(scrolled, "Page Up took #vela up from its newest lines")
         }
 
+        /// How far `row`'s top is below the list's, by the row's own frame
+        /// (the probe a landing puts on it), once nothing moves the list; nil
+        /// when it isn't laid out. The report of the rows in view can be out
+        /// of date.
+        private static func distanceFromTop(of row: DisplayItemID, in list: MessageListController, hosted: KeyboardHostedWindow) async -> CGFloat? {
+            _ = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(20)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return list.scrollDriver == .idle && list.landingRow == nil
+            }
+            list.landingRow = row
+            defer { list.landingRowLanded(row) }
+            _ = await RunningDeadline.wait(timeout: .seconds(2), every: .milliseconds(20)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return list.landingRowFrame != nil
+            }
+            guard let frame = list.landingRowFrame, let metrics = list.metrics else { return nil }
+            return frame.minY - metrics.visibleMinY
+        }
+
         /// The window resized by its edge to `size`, in `steps` frames, and
         /// held there a moment, longer than a change takes to settle; the
         /// end of the resize is left to the test.
@@ -270,7 +289,7 @@ extension LinkSelectionTests {
             }
             NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: window)
             for width in path {
-                let top = list.topVisibleID
+                let top = list.topRowInView()
                 let pinned = list.isPinnedToBottom
                 list.restyleKeptRow = nil
                 list.landingMiss = nil
@@ -317,13 +336,14 @@ extension LinkSelectionTests {
                     places.append("\(Int(width)) pt: \(atBottom ? "newest line kept\(behind)" : "LEFT the newest line")")
                 } else {
                     // The row the restyle held (the one at the top as it
-                    // came) is at the top; and was it the row at the top a
-                    // frame before, or had the drag itself moved it?
+                    // came) is at the top, by its own frame; and was it the
+                    // row at the top a frame before, or had the drag itself
+                    // moved it?
                     let kept = list.restyleKeptRow
-                    let held = kept != nil && (list.topVisibleID == kept || list.landingMiss.map { abs($0) <= 1 } == true)
+                    let held = kept != nil && list.landingMiss.map { abs($0) <= 1 } == true
                     let drift = kept == top ? "" : ", a frame's drag had moved the top row first"
                     let miss = list.landingMiss.map { String(format: "%.1f", $0) } ?? "-"
-                    let topNote = list.topVisibleID == kept ? "" : ", another row's edge at the top"
+                    let topNote = list.topRowInView() == kept ? "" : ", another row's edge at the top"
                     places.append("\(Int(width)) pt: \(held ? "reading row kept" : "LOST the reading row") (landing miss \(miss) pt\(drift)\(topNote))")
                 }
             }
@@ -498,7 +518,7 @@ extension LinkSelectionTests {
 
             try await scrollUp(list, in: hosted)
             try await Task.sleep(for: .milliseconds(500))
-            let reading = try #require(list.topVisibleID)
+            let reading = try #require(list.topRowInView())
             var held: DisplayItemID?
             var checks = 0
             var slips = 0
@@ -523,7 +543,8 @@ extension LinkSelectionTests {
                 return list.dragHeldRow == nil && list.landingRow == nil && list.scrollDriver == .idle
             }
             #expect(letGo, "the row let go once the drag was over")
-            #expect(list.topVisibleID == reading, "the row being read still at the top")
+            let fromTop = await Self.distanceFromTop(of: reading, in: list, hosted: hosted)
+            #expect(fromTop.map { abs($0) <= 1 } == true, "the row being read still at the top, by its frame: \(fromTop.map { "\(Int($0)) pt from it" } ?? "not laid out")")
             #expect(!list.isPinnedToBottom)
             print("SizeSwitchHostedTests: a drag up the conversation held the row being read; off the top in \(slips) of \(checks) looks")
         }

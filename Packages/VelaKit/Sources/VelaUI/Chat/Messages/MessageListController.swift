@@ -612,9 +612,18 @@ final class MessageListController {
 
     // MARK: Keyboard selection
 
-    /// Rows at least half in view, top to bottom, with `.end` while the
-    /// space after the last row is (`onScrollTargetVisibilityChange`).
+    /// Rows at least half in view, with `.end` while the space after the
+    /// last row is (`onScrollTargetVisibilityChange`), as SwiftUI reports
+    /// them: in no particular order (on macOS 27.3, 983, 978, 976, 984, 974).
     @ObservationIgnored var visibleIDs: [DisplayItemID] = []
+
+    /// The top row of those in view, in the rows' order, not the report's.
+    func topRowInView() -> DisplayItemID? {
+        let inView = Set(visibleIDs.filter { $0 != .end })
+        guard !inView.isEmpty else { return nil }
+        return displayCache.items.first { inView.contains($0.id) }?.id
+    }
+
     /// SwiftUI's latest report shows no rows in view (`visibleIDs` keeps the
     /// last rows seen instead).
     @ObservationIgnored var showsNoRows = false
