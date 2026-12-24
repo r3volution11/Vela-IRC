@@ -65,4 +65,32 @@ final class SettingsWidthTests: XCTestCase {
             app.terminate()
         }
     }
+
+    /// By Window Size, open (as the window size's card's Layout Settings…
+    /// opens it), in Messages and in Layout: the page and each size's menu,
+    /// its longest Automatic too ("Automatic (Sidebar, Rail by Members)"),
+    /// stay within Settings.
+    func testByWindowSizeFitsSettings() {
+        XCUIDevice.shared.orientation = .portrait
+        for (pane, title, menus) in [
+            ("messages", "Messages", ["Message Style in Narrow Windows", "Message Style in Medium Windows", "Message Style in Wide Windows", "Message Style in Short Windows", "Density in Short Windows"]),
+            ("layout", "Layout", ["Window Layout in Narrow Windows", "Window Layout in Medium Windows", "Window Layout in Wide Windows", "Window Layout in Short Windows"]),
+        ] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--demo", "--window-sizes", "on", "--message-style", "columns", "--settings-pane", pane, "--settings-section", "bySize"]
+            app.launch()
+            self.app = app
+            assertPageFits(title, "By Window Size in \(title)")
+            let sheet = app.navigationBars[title].firstMatch.frame
+            for name in menus {
+                let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+                if !menu.exists { app.swipeUp() }
+                XCTAssertTrue(menu.waitForExistence(timeout: 5), "\(name) in \(title)")
+                XCTAssertGreaterThanOrEqual(menu.frame.minX, sheet.minX - 0.5, "\(name) starts left of Settings: \(menu.frame)")
+                XCTAssertLessThanOrEqual(menu.frame.maxX, sheet.maxX + 0.5, "\(name) runs past Settings: \(menu.frame)")
+            }
+            shot("By Window Size in \(title)")
+            app.terminate()
+        }
+    }
 }

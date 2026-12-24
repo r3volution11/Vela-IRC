@@ -51,6 +51,10 @@ struct VelaCommandCatalog {
     private var app: AppModel { context.app }
     private var settings: SettingsStore { context.app.settings }
     private var uiState: UIState { context.uiState }
+    /// The main window's layout as it shows now, which can be one chosen
+    /// for its size (`ShownWindowLayout`): what the commands go by. They
+    /// still change the person's own.
+    private var shownLayout: ShownWindowLayout { uiState.shownWindowLayout(settings: settings) }
 
     // MARK: Shortcuts
 
@@ -243,13 +247,14 @@ struct VelaCommandCatalog {
                 .sidebar, id: "view.toggleSidebar", title: "Toggle Sidebar", name: "Sidebar",
                 summary: "Shows or hides your networks and channels over the conversation",
                 shortcut: Shortcuts.toggleSidebar, keywords: ["rail", "networks", "channels", "drawer", "panel"],
-                isEnabled: settings[.navigationStyle] == .sidebar
+                isEnabled: shownLayout.navigation == .sidebar
             )
         }
         let collapsed = settings[.sidebarCollapsed]
         // Stepped back for the member list (`PaneDefaults`), it comes
         // forward, as the rail's sidebar button brings it.
-        let steppedBack = PaneRoom.shared.sidebarSteppedBack && settings[.navigationStyle] == .sidebar
+        let navigation = shownLayout.navigation
+        let steppedBack = PaneRoom.shared.sidebarSteppedBack && navigation == .sidebar
         let settings = settings
         return VelaCommand(
             id: "view.toggleSidebar", category: .view, title: "Toggle Sidebar",
@@ -257,7 +262,7 @@ struct VelaCommandCatalog {
             menuTitle: steppedBack ? SidebarStepBack.showTitle : collapsed ? "Expand Sidebar" : "Collapse Sidebar",
             shortcut: Shortcuts.toggleSidebar,
             keywords: ["rail", "collapse", "expand"],
-            isEnabled: settings[.navigationStyle] == .sidebar
+            isEnabled: navigation == .sidebar
         ) {
             if steppedBack {
                 SidebarStepBack.bringForward(settings)
@@ -328,7 +333,7 @@ struct VelaCommandCatalog {
             id: "view.toggleChannelTitleBar", category: .view, title: ChannelTitleBar.showTitle,
             summary: "Shows the name and topic; off moves the tabs into the title bar",
             keywords: ["header", "topic", "title strip", "hide", "tabs in title bar"],
-            isEnabled: settings[.navigationStyle] == .tabs,
+            isEnabled: uiState.shownWindowLayout(settings: settings).navigation == .tabs,
             isChecked: ChannelTitleBar.isShown(settings, uiState: uiState)
         ) {
             ChannelTitleBar.toggle(settings: settings, uiState: uiState)
@@ -430,7 +435,8 @@ struct VelaCommandCatalog {
     /// Tabs at the bottom, above the message box: a placement of its own,
     /// so the window layout reads Customized.
     var tabsAtBottom: VelaCommand {
-        let isOn = settings[.navigationStyle] == .tabs && settings[.tabsPlacement] == .bottom
+        let shown = shownLayout
+        let isOn = shown.navigation == .tabs && shown.tabPlacement == .bottom
         let settings = settings
         return VelaCommand(
             id: "tabs.moveToBottom", category: .tabs, title: "Move to Bottom",
@@ -453,7 +459,7 @@ struct VelaCommandCatalog {
         return VelaCommand(
             id: "tabs.toggleServerRow", category: .tabs, title: "Always Show Server Row",
             summary: "Keeps the row of network tabs even with only one network",
-            keywords: ["networks"], isEnabled: settings[.navigationStyle] == .tabs, isChecked: always
+            keywords: ["networks"], isEnabled: shownLayout.navigation == .tabs, isChecked: always
         ) {
             settings[.tabsServerRow] = always ? .auto : .always
         }
@@ -901,7 +907,7 @@ struct VelaCommandCatalog {
     /// neither.
     var focusNavigation: VelaCommand {
         let uiState = uiState
-        let navigation = settings[.navigationStyle]
+        let navigation = shownLayout.navigation
         return VelaCommand(
             id: "go.focusNavigation", category: .go, title: navigation == .tabs ? "Focus Tabs" : "Focus Sidebar",
             summary: navigation == .tabs
@@ -1002,7 +1008,7 @@ struct VelaCommandCatalog {
     static func focusAdjacentArea(forward: Bool, app: AppModel, uiState: UIState, settings: SettingsStore) {
         let buffer = app.selectedBuffer
         let showsMembers = (uiState.isCompactLayout || settings.memberListShown) && buffer?.kind == .channel
-        let hasNavigation = settings[.navigationStyle] != .focus
+        let hasNavigation = uiState.shownWindowLayout(settings: settings).navigation != .focus
         // Several tiles on screen: each tile's messages and message box in
         // reading order, between the navigation and the members. Moving
         // into a tile makes it the active one.
@@ -1340,7 +1346,7 @@ struct VelaCommandCatalog {
     /// sidebar. Dimmed in Focus, which shows neither.
     func moveSelectedBuffer(forward: Bool) -> VelaCommand {
         let app = app
-        let navigation = settings[.navigationStyle]
+        let navigation = shownLayout.navigation
         let direction = navigation == .sidebar ? (forward ? "Down" : "Up") : (forward ? "Right" : "Left")
         let buffer = app.selectedBuffer
         var isEnabled = false
@@ -1371,7 +1377,7 @@ struct VelaCommandCatalog {
     /// shows no networks to move.
     func moveSelectedNetwork(forward: Bool) -> VelaCommand {
         let app = app
-        let navigation = settings[.navigationStyle]
+        let navigation = shownLayout.navigation
         let direction = navigation == .sidebar ? (forward ? "Down" : "Up") : (forward ? "Right" : "Left")
         var isEnabled = false
         if navigation != .focus, let session = app.selectedSession {

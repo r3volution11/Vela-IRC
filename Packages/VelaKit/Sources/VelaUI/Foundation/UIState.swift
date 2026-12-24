@@ -616,7 +616,7 @@ struct SettingsReveal: Equatable {
     /// Messages' Hidden Words (`chat.hiddenWords`).
     static let hiddenWords = SettingsReveal(pane: .messages, section: "hiddenWords")
     /// Messages' By Window Size (`chat.layoutBySize.*`).
-    static let messagesBySize = SettingsReveal(pane: .messages, section: "bySize")
+    static let messagesBySize = SettingsReveal(pane: .messages, section: BySizeSection.revealID)
 }
 
 /// Reporting a message or a person (Report Message…, Report wren…): the

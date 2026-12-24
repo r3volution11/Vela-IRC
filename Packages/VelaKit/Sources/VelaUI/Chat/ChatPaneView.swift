@@ -689,7 +689,7 @@ struct ChatHeaderView: View {
                     Button("Find in Conversation…") { uiState.showConversationFind(bufferID: buffer.id) }
                     Button("Settings…") { uiState.showsSettings = true }
                     #endif
-                    if ChannelTitleBar.canHide(app.settings) {
+                    if ChannelTitleBar.canHide(app.settings, uiState: uiState) {
                         Button(ChannelTitleBar.hideTitle) {
                             ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
                         }

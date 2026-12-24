@@ -505,9 +505,14 @@ private struct VelaEnvironmentModifier: ViewModifier {
         #else
         let style = ChatStyle(settings: app.settings, textScale: ChatStyle.touchTextScale(for: dynamicTypeSize))
         #endif
-        // Where tabs in the title bar don't fit, the layout they give way
-        // to (`TitleBarFallback`), for every view in the window.
-        return style.applyingTitleBarFallback(app.settings[.tabsTitleBarFallback], isActive: uiState.titleBarFit.isActive)
+        // The main window's layout for its size, where one is chosen for
+        // it (`ShownWindowLayout`); Settings and the other windows show the
+        // person's own. Then, where tabs in the title bar don't fit, the
+        // layout they give way to (`TitleBarFallback`), for every view in
+        // the window.
+        let sizes = uiState.windowSizes
+        let sized = isPrimary && sizes.isActive ? style.applyingWindowLayout(sizes.window) : style
+        return sized.applyingTitleBarFallback(app.settings[.tabsTitleBarFallback], isActive: uiState.titleBarFit.isActive)
     }
 
     /// The current theme, with shades for people sharing a nick color in a
