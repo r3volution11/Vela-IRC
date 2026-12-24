@@ -149,11 +149,23 @@ struct LiveResizeProbe: NSViewRepresentable {
 }
 #else
 /// An iPhone or iPad turning, or its window resized by Stage Manager or a
-/// split: UIKit says so before it lays the new size out. The sizes are
-/// predicted for it and committed at once (`WindowSizes.predict`), so the
-/// turn lays the new style out once, then it's live until the turn ends.
-/// Where no transition is reported, the window's sizes commit once it
-/// rests.
+/// split: UIKit says so before it lays the new size out, and the sizes are
+/// live until the turn ends, as a Mac window's are through a live resize.
+/// The turn lays the conversation out at its new size in the style it
+/// had, as with the window sizes off, and the new sizes commit once it's
+/// over. Where no transition is reported, the window's sizes commit once
+/// it rests.
+///
+/// Not committed before the turn, though that would lay the new style out
+/// once rather than twice: UIKit animates the turn's layout, the list's
+/// scroll offset with it, from where it was on screen. Rows in another
+/// message style are new views, laid out where they end up with nothing
+/// to animate from, so as the offset slid to the newest line the list
+/// showed whatever was there on the way: older messages, or nothing past
+/// the end (an iPhone turned sideways into Columns, for about 0.4 s). And
+/// the sizes before a turn are a guess: a Plus or Pro Max's counted the
+/// room its sideways safe area takes as the conversation's, so Columns
+/// showed as the turn began, then Modern again once it ended.
 struct SizeTransitionProbe: UIViewControllerRepresentable {
     let sizes: WindowSizes
 
@@ -187,11 +199,7 @@ struct SizeTransitionProbe: UIViewControllerRepresentable {
 
         override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
             super.viewWillTransition(to: size, with: coordinator)
-            // The window's whole size, before and after: the safe area and
-            // the tiles change by as much (near enough; the measures after
-            // the turn put it right).
             guard let old = view.window?.bounds.size, old != size else { return }
-            sizes.predict(windowDelta: CGSize(width: size.width - old.width, height: size.height - old.height))
             sizes.beginLive(.sizeTransition)
             coordinator.animate(alongsideTransition: nil) { [sizes] _ in
                 sizes.endLive(.sizeTransition)

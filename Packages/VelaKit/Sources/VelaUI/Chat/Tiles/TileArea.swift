@@ -186,7 +186,7 @@ struct TileArea: View {
 
     /// Where each tile rests in an area `size` big: every tile, or folded,
     /// the active one (`solo` without tiles) filling it. For the window's
-    /// sizes, predicted before an iPhone or iPad turns.
+    /// sizes, where a commit that changes the panes leaves the tiles.
     static func restingSizes(
         _ layout: TileLayout?, solo: Tile, size: CGSize, minimum: CGSize, spacing: CGFloat, foldsAlways: Bool, followsShape: Bool
     ) -> [TileID: CGSize] {

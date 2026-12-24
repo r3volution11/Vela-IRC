@@ -14,9 +14,8 @@ import VelaTestKit
 /// A window's sizes as they're measured and committed (`WindowSizes`):
 /// nothing observed changes while a resize is live, and one commit at its
 /// end; a change otherwise commits once it settles; the first measure, a
-/// new text size and a tile coming or going commit at once; a prediction
-/// for a turn commits the sizes the tiles will have; and while off,
-/// nothing at all.
+/// new text size and a tile coming or going commit at once; a turn
+/// commits once it ends; and while off, nothing at all.
 @MainActor
 @Suite("Window sizes")
 struct WindowSizesTests {
@@ -231,7 +230,8 @@ struct WindowSizesTests {
             sizes.measure(tiles: [tile: CGSize(width: 400, height: 300)], em: 13, columnsInset: 219)
             sizes.beginLive(.windowResize)
             sizes.endLive(.windowResize)
-            sizes.predict(windowDelta: CGSize(width: 100, height: -100))
+            sizes.beginLive(.sizeTransition)
+            sizes.endLive(.sizeTransition)
         }
         #expect(!changed)
         #expect(sizes.window == nil)
@@ -240,7 +240,7 @@ struct WindowSizesTests {
         #expect(sizes.forced == nil)
     }
 
-    // MARK: Predicting a turn
+    // MARK: A turn
 
     private func layout(_ tiles: [Tile], _ arrangement: TileArrangement) -> TileLayout {
         var layout = TileLayout(solo: tiles[0])
@@ -251,11 +251,13 @@ struct WindowSizesTests {
         return layout
     }
 
-    /// An iPad's two tiles side by side, turned upright from sideways:
-    /// predicted where they'll rest, and committed at once, before the turn
-    /// lays them out.
+    /// An iPad's tiles turned upright from sideways: nothing a view reads
+    /// changes as the turn lays them out at their new sizes (UIKit animates
+    /// that layout, and rows restyled in it showed other messages than the
+    /// newest as the list slid to them), and the turn's end commits once,
+    /// at the sizes they came to rest at.
     @Test(arguments: [2, 4])
-    func aTurnIsPredictedForTheTiles(count: Int) {
+    func aTurnCommitsOnceItEnds(count: Int) {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
         let tiles = (0..<count).map { _ in Tile(bufferID: nil) }
@@ -273,13 +275,22 @@ struct WindowSizesTests {
         sizes.measure(tiles: rest(sideways), em: 16, columnsInset: 219)
         let before = sizes.commitID
 
-        sizes.predict(windowDelta: CGSize(width: -360, height: 360))
-        #expect(sizes.commitID == before + 1, "one commit, at once")
-        #expect(sizes.window == WindowSize(width: .medium))
-        let upright = TileArea.restingSizes(
-            layout, solo: tiles[0], size: CGSize(width: 820, height: 1060), minimum: minimum, spacing: 1, foldsAlways: false, followsShape: false
-        )
+        sizes.beginLive(.sizeTransition)
+        let uprightArea = CGSize(width: 820, height: 1060)
+        let upright = rest(uprightArea)
         #expect(upright.count == count)
+        let changed = changesObserved(of: sizes) {
+            sizes.measure(window: CGSize(width: 820, height: 1136), em: 16)
+            sizes.tileArea(uprightArea, layout: rest)
+            sizes.measure(tiles: upright, em: 16, columnsInset: 219)
+        }
+        #expect(!changed, "a tile would have been restyled during the turn")
+        #expect(sizes.commitID == before)
+        #expect(clock.sleepers == 0, "nothing waits to commit while it turns")
+
+        sizes.endLive(.sizeTransition)
+        #expect(sizes.commitID == before + 1, "one commit, once it's over")
+        #expect(sizes.window == WindowSize(width: .medium))
         for tile in tiles {
             let width = upright[tile.id].map { WindowSizeRules.width(Double($0.width), em: 16, was: nil) }
             #expect(width != nil)

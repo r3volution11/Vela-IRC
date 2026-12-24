@@ -55,6 +55,19 @@ final class WindowSizeTests: XCTestCase {
         XCTFail(message(), file: file, line: line)
     }
 
+    /// `condition` holds all through the next `duration` seconds.
+    private func holds(_ condition: @autoclosure () -> Bool, for duration: TimeInterval, _ message: @autoclosure () -> String,
+                       file: StaticString = #filePath, line: UInt = #line) {
+        let end = Date().addingTimeInterval(duration)
+        while Date() < end {
+            guard condition() else {
+                XCTFail(message(), file: file, line: line)
+                return
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+    }
+
     private func turn(_ orientation: UIDeviceOrientation) {
         XCUIDevice.shared.orientation = orientation
         let window = app.windows.firstMatch
@@ -70,15 +83,30 @@ final class WindowSizeTests: XCTestCase {
     /// is back and the card has gone; upright again, Modern and the card,
     /// since nobody answered it. (`--size-card-stays` keeps the card from
     /// going by itself while the phone turns.)
+    ///
+    /// A Plus or Pro Max sideways has the lists beside the conversation,
+    /// which leave Columns too little room still: Modern and the card stay,
+    /// all through the turn and after it. The turn's sizes commit once it's
+    /// over, so the style doesn't come and go as it ends (it did while a
+    /// turn's sizes were predicted before it: Columns for a moment, then
+    /// Modern and the card again).
     func testTheMessageStyleFollowsTheTurn() {
         launch(["--window-sizes", "on", "--message-style", "columns", "--size-card-stays"])
         let keep = app.buttons["Keep Columns"]
         XCTAssertTrue(keep.waitForExistence(timeout: 15), "upright: Modern for Columns, and the card")
         shot("upright, Modern")
+        // How wide it'll be sideways, read while it's still: the window's
+        // frame mid-turn is somewhere on the way.
+        let sideways = app.windows.firstMatch.frame.height
 
         turn(.landscapeLeft)
-        waitUntil(!keep.exists, "sideways: Columns fits, and the card goes")
-        shot("sideways, Columns")
+        if sideways >= 896 {
+            holds(keep.exists, for: 3, "sideways on a Plus or Pro Max: the lists leave Columns no room, so the card stays")
+            shot("sideways, Modern beside the lists")
+        } else {
+            waitUntil(!keep.exists, "sideways: Columns fits, and the card goes")
+            shot("sideways, Columns")
+        }
 
         turn(.portrait)
         XCTAssertTrue(keep.waitForExistence(timeout: 15), "upright again: Modern, and the card again")

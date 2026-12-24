@@ -79,7 +79,7 @@ final class WindowSizes {
     @ObservationIgnored private(set) var windowPoints: CGSize?
     /// The tile area's size in points, as last measured, and where each
     /// tile rests in an area of a size: from the tile area (`TileArea`),
-    /// for ``predict(windowDelta:)``.
+    /// for commits that change the panes.
     @ObservationIgnored private(set) var tileAreaPoints: CGSize?
     @ObservationIgnored private var tileLayout: (@MainActor (CGSize) -> [TileID: CGSize])?
     /// How wide the panes beside the tiles are at a window size: from the
@@ -166,8 +166,8 @@ final class WindowSizes {
     }
 
     /// The tile area is `size` big, and `layout` says where each tile
-    /// would rest in an area of another size: for ``predict(windowDelta:)``
-    /// and for commits that change the panes.
+    /// would rest in an area of another size: for commits that change the
+    /// panes.
     func tileArea(_ size: CGSize, layout: @escaping @MainActor (CGSize) -> [TileID: CGSize]) {
         guard isActive else { return }
         tileAreaPoints = size
@@ -182,18 +182,6 @@ final class WindowSizes {
     func paneRoom(_ room: @escaping @MainActor (WindowSize?) -> Double) {
         guard isActive else { return }
         paneRoomOf = room
-    }
-
-    /// The window is about to change size by `delta` points (an iPhone or
-    /// iPad turning): its sizes as they will be, committed at once, so the
-    /// turn lays the new style out once, before it's drawn. The tile area
-    /// changes by as much, and by what the panes beside it will take
-    /// (``paneRoom(_:)``); the measures after the turn put right anything
-    /// predicted wrong.
-    func predict(windowDelta delta: CGSize) {
-        guard isActive, let windowPoints, let windowEm else { return }
-        measure(window: Self.size(windowPoints, plus: delta), em: windowEm)
-        commit(tileAreaDelta: delta)
     }
 
     private static func size(_ size: CGSize, plus delta: CGSize) -> CGSize {
@@ -245,16 +233,14 @@ final class WindowSizes {
     }
 
     /// What's measured becomes what the window shows, in one transaction
-    /// without animation. With the tile area `tileAreaDelta` bigger than as
-    /// last measured (a turn's), and a new window size, whose panes may
-    /// take more or less room, the tiles are measured again where they'll
-    /// rest.
-    func commit(tileAreaDelta: CGSize = .zero) {
+    /// without animation. With a new window size, whose panes may take more
+    /// or less room, the tiles are measured again where they'll rest.
+    func commit() {
         settleTask?.cancel()
         settleTask = nil
         let paneDelta = pendingWindow != window ? paneRoomChange() : 0
-        if tileAreaDelta != .zero || paneDelta != 0, let tileAreaPoints, let tileLayout, let tilesEm {
-            let area = Self.size(tileAreaPoints, plus: CGSize(width: tileAreaDelta.width + paneDelta, height: tileAreaDelta.height))
+        if paneDelta != 0, let tileAreaPoints, let tileLayout, let tilesEm {
+            let area = Self.size(tileAreaPoints, plus: CGSize(width: paneDelta, height: 0))
             pendingTiles = classified(tileLayout(area), em: tilesEm)
         }
         guard pendingWindow != window || pendingTiles != tiles else { return }
