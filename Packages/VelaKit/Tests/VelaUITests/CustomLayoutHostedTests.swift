@@ -440,9 +440,13 @@ extension LinkSelectionTests {
             let spoken = try #require(spokenNickWidth(in: hosted), "\(labels(in: hosted))")
             #expect(spoken == Spoken(label: "Nick width", value: "Off", hint: "", enabled: true))
             // Adjustable: VoiceOver's swipes up and down are its increment and decrement.
+            // (Asked outside #expect: the macro's call on an AnyObject
+            // crashes Xcode 27.1's compiler.)
             let element = try #require(nickWidth(in: hosted))
-            #expect(element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformIncrement)))
-            #expect(element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformDecrement)))
+            let increments = element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformIncrement))
+            let decrements = element.responds(to: #selector(NSAccessibilityProtocol.accessibilityPerformDecrement))
+            #expect(increments)
+            #expect(decrements)
             #expect(labels(in: hosted).filter { $0.localizedCaseInsensitiveContains("nick width") } == ["Nick width"], "\(labels(in: hosted))")
             #expect(!labels(in: hosted).contains("Off"), "the value is the stepper's, not a text of its own")
             let plainHeight = try #require(longSampleHeight(in: hosted), "the long nick's sample")
