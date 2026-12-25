@@ -123,6 +123,29 @@ private final class LoopbackServer: Sendable {
         listener.cancel()
         state.withLock { $0.connection }?.cancel()
     }
+
+    /// Stops and waits until the listener has let go of its port, so a
+    /// connection to it is refused. Right after `cancel()` the port can
+    /// still take a connection: on CI's runner a fixed 50 ms wait wasn't
+    /// enough, five times in a row.
+    func stopListening() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async { [listener] in
+                let resumed = Mutex(false)
+                listener.stateUpdateHandler = { newState in
+                    switch newState {
+                    case .cancelled, .failed:
+                        if !resumed.withLock({ let was = $0; $0 = true; return was }) {
+                            continuation.resume()
+                        }
+                    default:
+                        break
+                    }
+                }
+                self.stop()
+            }
+        }
+    }
 }
 
 @Suite(.timeLimit(.minutes(1))) struct NetworkTransportTests {
@@ -175,8 +198,7 @@ private final class LoopbackServer: Sendable {
         for _ in 0..<5 {
             let server = try LoopbackServer()
             let port = try await server.start()
-            server.stop()
-            try await Task.sleep(for: .milliseconds(50))
+            await server.stopListening()
             let transport = NetworkTransport(host: "127.0.0.1", port: port, useTLS: false)
             do {
                 _ = try await transport.open()
@@ -269,8 +291,7 @@ private final class LoopbackServer: Sendable {
         for _ in 0..<5 {
             let server = try LoopbackServer(address: Self.loopback6)
             let port = try await server.start()
-            server.stop()
-            try await Task.sleep(for: .milliseconds(50))
+            await server.stopListening()
             let transport = NetworkTransport(
                 host: "127.0.0.1", port: port, useTLS: false,
                 resolveIPv4: ResolverSpy(returning: [Self.loopback6]).resolve
