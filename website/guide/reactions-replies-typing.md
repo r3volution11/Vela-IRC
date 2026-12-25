@@ -1,6 +1,7 @@
 ---
 title: Reactions, Replies & Typing
 description: React to messages with emoji, reply to a specific message, see who's typing and delete your own messages in Vela, on IRC servers that support IRCv3 message tags.
+covers: [ircv3]
 ---
 
 # Reactions, Replies & Typing

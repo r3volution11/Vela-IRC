@@ -1,6 +1,7 @@
 ---
 title: Joining Channels
 description: Join IRC channels with Find Channels (⌘J) or /join, share channel links, open irc:// links, use keys, auto-join, start private conversations, and leave, remove, detach, hide or reopen channels.
+covers: [automation, bouncers]
 ---
 
 # Joining Channels

@@ -331,20 +331,37 @@ struct MessageSamplePreview: View {
                 kind: .message, nick: line.nick, time: Self.baseDate.addingTimeInterval(Double(line.minute) * 60),
                 nickColor: nickColor(line), templates: style.customTemplates, style: style, theme: theme
             )
-            let message = Text(parts.composed(with: messageAttributed(line)))
-                .font(style.bodyFont)
-                .lineSpacing(style.lineSpacing)
-                .foregroundStyle(theme[ThemeKey.chatForeground])
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .top, spacing: metrics.spacing) {
                 if style.showAvatars {
                     AvatarView(nick: line.nick, size: metrics.gutter, isSelf: line.isSelf)
                 }
-                message
+                Group {
+                    if let column = parts.column {
+                        // A nick width: header, the column's line, footer.
+                        VStack(alignment: .leading, spacing: 1) {
+                            if let header = parts.header { previewText(header) }
+                            NickColumnLine(column: column) {
+                                previewText(messageAttributed(line) + (parts.suffix ?? AttributedString()))
+                            }
+                            if let footer = parts.footer { previewText(footer) }
+                        }
+                    } else {
+                        previewText(parts.composed(with: messageAttributed(line)))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(highlight(line))
         }
+    }
+
+    /// A custom-layout message's text, or a part of it.
+    private func previewText(_ text: AttributedString) -> some View {
+        Text(text)
+            .font(style.bodyFont)
+            .lineSpacing(style.lineSpacing)
+            .foregroundStyle(theme[ThemeKey.chatForeground])
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// `messageText(_:)` as attributed text, for the custom layout's one

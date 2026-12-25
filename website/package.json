@@ -13,6 +13,7 @@
     "docs:build": "node scripts/generate.mjs && vitepress build",
     "docs:preview": "vitepress preview",
     "docs:check": "node scripts/check-site.mjs",
+    "impact": "node scripts/impact.mjs",
     "test": "node --test scripts/*.test.ts"
   },
   "devDependencies": {

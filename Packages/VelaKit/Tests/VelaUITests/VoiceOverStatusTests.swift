@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import Testing
+import VelaCore
 @testable import VelaIntelligence
 import VelaIRC
 import VelaStore
@@ -60,6 +61,31 @@ struct VoiceOverStatusTests {
         #expect(announcer.observe(networkID: libera, name: "Libera", state: .disconnected) == "Libera went offline")
         _ = announcer.observe(networkID: oftc, name: "OFTC", state: .connected)
         #expect(announcer.observe(networkID: libera, name: "Libera", state: .connected) == nil)
+    }
+
+    // MARK: The main window's cards
+
+    /// Said once as it comes, at normal priority: its words, and that it's
+    /// an offer below the messages. A one-line card's words end in a full
+    /// stop already.
+    @MainActor @Test func cardsAreSaidAsTheyCome() {
+        let actions = WindowNoticeActions(app: .demo(), uiState: UIState())
+        let size = WindowNotice.sizeSwitch(SizeSwitchOffer(size: .narrow, own: .columns, shown: .grouped))
+        #expect(actions.words(size).arrivalAnnouncement == "Messages are in Modern here: Columns needs a wider window. An offer below the messages.")
+        #expect(actions.words(.setupOffer).arrivalAnnouncement == "Make Vela 2 Yours. An offer below the messages.")
+    }
+
+    /// The window size's card goes by itself after a few moments, and a
+    /// little after the pointer or the keyboard leaves it; never while
+    /// it's held, nor with VoiceOver or Switch Control on.
+    @MainActor @Test func theSizeCardStaysWhileVoiceOverIsOn() {
+        #expect(SizeSwitchCardTimer.wait(isHeld: false, wasHeld: false, assistive: false) == .seconds(8))
+        #expect(SizeSwitchCardTimer.wait(isHeld: true, wasHeld: false, assistive: false) == nil)
+        #expect(SizeSwitchCardTimer.wait(isHeld: false, wasHeld: true, assistive: false) == .seconds(3))
+        #expect(SizeSwitchCardTimer.wait(isHeld: false, wasHeld: false, assistive: true) == nil)
+        #expect(SizeSwitchCardTimer.wait(isHeld: false, wasHeld: true, assistive: true) == nil)
+        #expect(SizeSwitchCardTimer.isAssistive(voiceOver: true, switchControl: false))
+        #expect(SizeSwitchCardTimer.isAssistive(voiceOver: false, switchControl: true))
     }
 
     // MARK: Completion

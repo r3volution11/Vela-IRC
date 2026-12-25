@@ -24,13 +24,17 @@ public struct VelaScenes: Scene {
     /// Makes the app's models and services and registers them with App
     /// Intents, as on the Mac: call it from the app's `init()`.
     public static func prepare(appShortcuts: (any AppShortcutsProvider.Type)? = nil) {
-        _ = AppInstances.shared(appShortcuts: appShortcuts, updater: nil)
+        let shared = AppInstances.shared(appShortcuts: appShortcuts, updater: nil)
+        // The app delegate's orientations follow Settings → Layout → Rotate
+        // from the first window on.
+        RotationLock.settings = shared.app.settings
     }
 
     /// - Parameter appShortcuts: The app's App Shortcuts, refreshed when
     ///   channels change.
     public init(appShortcuts: (any AppShortcutsProvider.Type)? = nil) {
         let shared = AppInstances.shared(appShortcuts: appShortcuts, updater: nil)
+        RotationLock.settings = shared.app.settings
         _app = State(initialValue: shared.app)
         _themeStore = State(initialValue: shared.themeStore)
         _uiState = State(initialValue: shared.uiState)
@@ -45,6 +49,8 @@ public struct VelaScenes: Scene {
             MobileRootView()
                 .communityTermsGate()
                 .reportsSystemEvents()
+                // Upright or sideways on iPhone, as Settings → Layout → Rotate says.
+                .followsRotationLock()
                 // vela:// links and universal links (channel links on
                 // velairc.app), outside the Community Terms.
                 .receivesLinks()

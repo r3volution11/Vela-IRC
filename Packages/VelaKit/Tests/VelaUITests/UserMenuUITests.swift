@@ -245,6 +245,24 @@ extension LinkSelectionTests {
             #expect(!menu.items.contains("Reply"), "\(menu.items)")
         }
 
+        /// A custom format with a nick width: the nick's cell, cut short,
+        /// opens the whole nick's menu, and the text is the message alone.
+        @Test(.needsTextInteraction) func aNickWidthsCellOpensTheWholeNicksMenu() async throws {
+            let templates = MessageTemplateSet(sources: MessageTemplateSources(message: "<{nick:4}> {text}"))
+            let hosted = try await host([line("marisol", "columns line up nicely")], in: buffer("#vela"), layout: .custom, templates: templates)
+            defer { hosted.close() }
+            let regionView = try #require(hosted.regionViews.first)
+            #expect(regionView.words?.text == "columns line up nicely")
+            let text = try #require(hosted.texts.first)
+            // Left of the text, in the nick's cell.
+            let menu = contextMenu(at: hosted.point(above: text, x: -16, dy: -7), in: hosted)
+            #expect(menu.menu?.title == "marisol" || menu.items.contains("Deop"), "\(menu.items)")
+            #expect(Array(menu.items.prefix(5)) == Self.userMenuStart, "\(menu.items)")
+            #expect(!menu.items.contains("Reply"), "\(menu.items)")
+            let onWord = contextMenu(at: try hosted.point(of: "nicely", in: regionView), in: hosted)
+            #expect(onWord.items.contains("Reply"), "\(onWord.items)")
+        }
+
         @Test func theNickInAClassicLineOpensTheUserMenu() async throws {
             let hosted = try await host([line("marisol", "morning all")], in: buffer("#vela"), layout: .classic)
             defer { hosted.close() }

@@ -28,6 +28,7 @@ features:
     details: IRCv3 reactions, replies, typing and history, SASL and client certificates, and first-class ZNC and soju support.
     link: /reference/ircv3
     linkText: IRCv3 Support
+covers: [tiles, themes, touch-layout, presets, messages, inline-media, ircv3, bouncers, apple-intelligence, integrations, privacy]
 ---
 
 <script setup>
@@ -86,9 +87,9 @@ The title bar, sidebar, tabs, chat, input, member list, link previews and even n
 
 Your themes, layouts and channels, laid out for the screen in your hand.
 
-- **Touch layouts.** On iPhone, swipe for the sidebar and the member list. On iPad, they sit beside the conversation as in a Mac window, or as a Discord-style rail, with the Mac's menus and keyboard shortcuts.
+- **Touch layouts.** On iPhone, swipe for the sidebar and the member list, and [keep Vela upright or sideways](/guide/getting-around#rotate) however you hold it. On iPad, they sit beside the conversation as in a Mac window, or as a Discord-style rail, with the Mac's menus and keyboard shortcuts.
 - **[Discover](/guide/finding-channels) and [Quick Connect](/guide/first-launch#quick-connect).** Find channels about what you're into across IRC, and join one even on a network you haven't added yet.
-- **[iCloud sync](/guide/icloud-sync)** brings your networks, passwords, themes and settings from your Mac, through your own iCloud. Your messages stay on each device.
+- **[iCloud sync](/guide/icloud-sync)** brings your networks, passwords, themes and settings from your Mac, through your own iCloud. A new iPhone or iPad [asks first](/guide/first-launch#already-use-vela), then sets itself up in one tap. Your messages stay on each device.
 - **[Siri and Shortcuts](/guide/siri-shortcuts)** catch you up, check your mentions or send a message.
 
 </ShowcaseRow>
@@ -103,7 +104,7 @@ Your themes, layouts and channels, laid out for the screen in your hand.
 **Settings → Presets** sets up Vela in three picks that combine freely. Try them below:
 
 - **A window layout.** A sidebar for lots of networks, **[Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks)** for a few (networks in one row, that network's channels in the next), or **[Focus](/guide/presets#focus)**: nothing but the conversation, and <kbd>⌘P</kbd> takes you anywhere.
-- **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), Columns like [WeeChat](https://weechat.org), or [Custom](/guide/messages-and-layouts#custom): a format you pick or write, like `<nick> [12:01]` above the message.
+- **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), Columns like [WeeChat](https://weechat.org), which [makes room for the messages](/guide/messages-and-layouts#small-screens-and-narrow-windows) on small screens, or [Custom](/guide/messages-and-layouts#custom): a format you pick or write, like `<nick> [12:01]` above the message.
 - **A density**, from Compact to Comfortable.
 
 Presets never change your theme, and the same picks work on iPhone and iPad, [fitted to the screen](/guide/getting-around).

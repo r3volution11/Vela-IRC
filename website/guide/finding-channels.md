@@ -1,6 +1,7 @@
 ---
 title: Finding Channels
 description: Find IRC channels about what you're into with Discover, search with Find Channels (⌘J), see every channel on a network, and join, share, hide or report them, from public information only.
+covers: [joining-channels, report-and-hide]
 ---
 
 # Finding Channels

@@ -516,7 +516,7 @@ extension SettingKey where Value == String {
     /// written out for the website's generated reference.
     public static var chatMessageTemplate: SettingKey<String> {
         .init("chat.messageTemplate", default: "<{nick}> [{time}]<br>{text}",
-              summary: "Your own message format, for the custom layout with chat.customFormat custom. Fields: {nick}, {mode} (their status in the channel: @, + and the like), {account} (the account they're logged in to, when known), {time} (in the timestamp format), {time:HH:mm:ss} (a date pattern of its own) and {text}, once. Markdown: **bold**, *italic*, `code`. HTML: <br>, <b>, <i>, <u>, <small> and <span class=\"…\"> with a theme color (foreground, secondary, timestamp, nick, accent, link, highlight, action, notice, event). Anything else is text. A format with a problem draws nameAbove's instead.")
+              summary: "Your own message format, for the custom layout with chat.customFormat custom. Fields: {nick}, {nick:10} (the nick in a column 10 characters wide, from 1 to 40, so the text after it lines up; one per template, before {text} on its line), {mode} (their status in the channel: @, + and the like), {account} (the account they're logged in to, when known), {time} (in the timestamp format), {time:HH:mm:ss} (a date pattern of its own) and {text}, once. Markdown: **bold**, *italic*, `code`. HTML: <br>, <b>, <i>, <u>, <small> and <span class=\"…\"> with a theme color (foreground, secondary, timestamp, nick, accent, link, highlight, action, notice, event). Anything else is text. A format with a problem draws nameAbove's instead.")
     }
     public static var chatActionTemplate: SettingKey<String> {
         .init("chat.actionTemplate", default: "",
@@ -546,7 +546,7 @@ extension SettingKey where Value == Double {
               summary: "Messages from the same sender within this many seconds are grouped.")
     }
     public static var chatColumnsNickWidth: SettingKey<Double> {
-        .init("chat.columnsNickWidth", default: 120, summary: "Nick column width in the columns layout, in points.")
+        .init("chat.columnsNickWidth", default: 120, summary: "The widest the nick column gets in the Columns layout, in points. In a narrow conversation it gives way to make room for the messages: first down to 9 characters, then down to 6.")
     }
 }
 
@@ -1219,7 +1219,9 @@ public enum SettingsCatalog {
             SettingKey.updatesChannel.descriptor,
         ] + NavigationSettingsCatalog.descriptors + SyncSettingsCatalog.descriptors
             // Tiling's, only while it's being built (TileSettings.swift).
-            + TileSettingsCatalog.descriptors).filter { descriptor in
+            + TileSettingsCatalog.descriptors
+            // The window sizes', only while they're on (WindowSizeSettings.swift).
+            + WindowSizeSettingsCatalog.descriptors).filter { descriptor in
             privateCloudComputeBuiltIn || descriptor.key != privateCloudComputeKey
         }
     }

@@ -25,14 +25,16 @@ body:
     id: vela-version
     attributes:
       label: Vela version
-      placeholder: "1.0.0 (1) or commit SHA"
+      description: On a Mac, say whether it's the download or the Mac App Store edition.
+      placeholder: "2.6, the download; or a commit SHA"
     validations:
       required: true
   - type: input
     id: macos-version
     attributes:
-      label: macOS version
-      placeholder: "macOS 26.4"
+      label: Device and system version
+      description: Mention anything unusual about the setup, like an external display.
+      placeholder: "MacBook Pro, macOS 26.4; iPhone 17, iOS 27.2"
     validations:
       required: true
   - type: input

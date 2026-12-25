@@ -132,7 +132,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 - **Message layouts:**
   - **Modern** — one name header per run of messages
   - **Classic** — `[12:01] <nick> text`
-  - **Columns** — time, right-aligned nick, then text
+  - **Columns** — time, right-aligned nick, then text; on a small screen or in a narrow window, the names and the time make room for the messages, and at the largest text sizes go on a line above them
   - **Custom** — each message in a format: `<nick> [time]` above the message (the default), an instant messenger's, the time after the text, a log file's, or one you write with `{nick}`, `{mode}`, `{account}`, `{time}`, `{text}`, a little Markdown and a few HTML tags
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.
@@ -210,7 +210,7 @@ Vela doesn't run IRC networks, so, like a web browser, it helps you reach the pe
 
 ### iCloud sync
 
-- **Your networks, passwords, themes and settings** can follow you between your Macs, iPhones and iPads signed in to the same Apple Account. It's off until you turn it on, on each device.
+- **Your networks, passwords, themes and settings** can follow you between your Macs, iPhones and iPads signed in to the same Apple Account. It's off until you turn it on, on each device, and a new device asks at first launch.
 - **Each device chooses what it shares:** settings sync in groups, and layout, badges, typing, the app icon and history stay on each device unless you choose otherwise.
 - **No Vela server is involved.** Settings, networks and themes are files in a Vela folder in your iCloud Drive, yours to edit, and passwords go through iCloud Keychain, end-to-end encrypted. Message history stays on each device.
 
@@ -240,13 +240,13 @@ Vela doesn't run IRC networks, so, like a web browser, it helps you reach the pe
 
 ## Getting started
 
-1. Open Vela. It asks what people should call you: choose a nickname, with backups for when it's taken, or **Skip**. **Set Up a Bouncer…** and **Add a Network…** are right there too.
+1. Open Vela. Signed in to iCloud, it asks first whether you already use Vela: **Sync with iCloud** brings your networks and settings from your other devices, and you're done. Otherwise it asks what people should call you: choose a nickname, with backups for when it's taken, or **Skip**. **Set Up a Bouncer…** and **Add a Network…** are right there too.
 2. The welcome screen finds your people: type what you're into, or pick a topic, and choose a channel. **Quick Connect** checks your nickname and connects you, over TLS. **Customize Appearance** picks a theme, layout and text size, a page at a time.
 3. Or bring your own network or bouncer: **Add a Network or Bouncer…** (⇧⌘N on a Mac). Pick a network such as Libera.Chat or OFTC, or enter a server, port and nickname yourself. On iPhone and iPad, Vela asks first whether to connect through a bouncer (recommended there) or directly.
 4. Choose how to sign in: SASL for most networks, a server password for ZNC, or a client certificate.
 5. Click **Add Network**. Vela connects and joins your auto-join channels. **Find Channels** (⌘J) finds more.
 
-To have the same networks on your other devices, turn on **Settings → iCloud Sync → Sync with iCloud** on each one.
+To have the same networks on your other devices, choose **Sync with iCloud** when a new one asks, or turn on **Settings → iCloud Sync → Sync with iCloud** on each one.
 
 **Connecting through ZNC:** turn on **Bouncer → ZNC** and use your ZNC password in the form `username/network:password`. If your ZNC listener doesn't use TLS, turn TLS off for that network. If it uses a self-signed certificate, turn on **Allow invalid certificates** instead. Vela and your other clients can stay connected to ZNC at the same time.
 

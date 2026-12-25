@@ -40,7 +40,7 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
   - `CHANGELOG.md`, the README and the ROADMAP where they mention it;
   - the screenshots it changes.
 
-  Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
+  `npm run impact -- --diff` in `website/` lists what to look at (see [The Feature Map](#the-feature-map)). Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
 - Keep pull requests focused. One feature or fix per PR is easiest to review.
 
 ### Notices
@@ -51,12 +51,17 @@ Anything Vela brings up on its own follows one formula: **a sheet asks, a card o
 | --- | --- | --- |
 | Decide, one conversation | A pane sheet (`NoticePaneSheet`): drops from the top of that conversation's pane and dims only it. The sidebar, other networks and other panes keep working. | A taken nickname |
 | Decide, the whole app | A window sheet (`noticeWindowSheet`) | — |
-| Offer, or lasting app status | A card (`NoticeCard`, `WindowNotices`): 340 pt in the bottom-trailing corner just above the message box, the list making room for it | Message history kept, Set Up Vela for upgraders |
-| Status that passes | A capsule (`NoticeCapsule`, `ConnectionBubble`, `NickRequestTop`) | Connection, links, Undo |
+| Offer, or lasting app status | A card (`NoticeCard`, `WindowNotices`): 340 pt in the bottom-trailing corner just above the message box, the list making room for it | Message history kept, Set Up Vela for upgraders, a window size's message style |
+| Status that passes | A capsule (`NoticeCapsule`, `ConnectionBubble`, `NickRequestTop`) | Connection, links, Undo, networks brought from iCloud at first launch |
 
 - **One breakpoint.** Where the conversation is narrower than 560 pt, a card docks above the message box instead of floating in the corner.
 - **Cards wait their turn.** Status cards come first. At most one offer shows a launch, never in the first seconds, while you type, or over a sheet, the palette or another question. A card that no longer applies goes by itself.
 - **Dismissal.** A question always has a safe choice (Not Now, Cancel) that Esc, ⌘. and the VoiceOver escape gesture pick. An answered card stays answered on that device (`LaunchRecord`, never synced); an offer shows once ever.
+- **An offer that comes of what you just did** (the one so far: Vela showing Modern in place of Columns in a window too narrow for it) is a card of one line with a × (`NoticeWords.line`), and the exceptions are its own:
+  - It doesn't count as the launch's offer, and it comes a second after the change settles (never during a resize or a turn) rather than after the launch's few seconds.
+  - It shows once ever for each size and style; Keep Columns, Layout Settings… and × all answer it, and × (with Esc and the VoiceOver escape gesture) is its safe choice, keeping what Vela picked.
+  - Unanswered, it goes by itself after about 8 seconds (3 after the pointer or the keyboard's focus leaves it), keeping what Vela picked: a choice that undoes itself if you don't confirm it, as a TV's or a Mac's display resolution does. Gone by itself once, it can come at a later launch; a second time counts as an answer. It never goes by itself while VoiceOver or Switch Control is on (`SizeSwitchCardTimer`).
+  - With tiles, it shows in the tile it's about when that's the active one, otherwise where the window's cards go. At the largest text on iPhone and iPad it's a sheet like any other card's, with no timer; swiping it away is its ×.
 - **Never stop the whole window for one conversation's question.** A pane sheet keeps the rest of the app working.
 - **Accessibility.** A sheet takes the VoiceOver focus and keeps the keyboard inside it; a card is announced and reachable in the window's order. At the largest text on iPhone and iPad, anything that asks becomes a real sheet whose words scroll above buttons pinned at its foot, and capsules stack and wrap by word. Notice text uses the theme's foreground colors, never a shadow behind text (a shadow goes on the background shape only), and nothing is told by color alone.
 
@@ -378,6 +383,22 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 - **Never rename a page or change an anchor that something outside the site links to.** The apps link to `guide/alfred-and-raycast` (`#alfred`, `#raycast`), `guide/automation` (`#errors`), `guide/beta`, `guide/bouncers#why-a-bouncer`, `guide/icloud-sync`, `guide/install`, `guide/integrations#irc-links`, `guide/siri-shortcuts` (`#spotlight`), `guide/updates`, `help/license` (`#built-with`), `help/privacy` (`#updates`), `/changelog`, `/support`, `/terms` and `/join/`, and every copy of Vela checks `/appcast.xml` for updates. The Alfred workflow and the Raycast extension also link to `guide/automation#applescript` and `#links`. To find them all again: `grep -rhoE 'velairc\.app/[A-Za-z0-9_./#-]*' Vela Vela-iOS Packages/VelaKit/Sources | sort -u`, and the same in the extensions' repositories. Pin a changed heading's old anchor with `{#id}`.
 - **Search engines, visitors on other computers and browsers without JavaScript** see every device's steps, screenshots and clips, each labeled, so a page must read well that way too.
 
+## The Feature Map
+
+`website/scripts/features.mjs` ties each of Vela's features to the site pages about it, the code that makes it, its settings keys, its CHANGELOG entries and its developer docs, so a change can be traced to every doc it touches. From `website/`:
+
+```sh
+npm run impact -- --diff                  # your uncommitted changes
+npm run impact -- --range next..HEAD      # your branch
+npm run impact -- Packages/VelaKit/Sources/VelaUI/Tabs/TabFit.swift
+```
+
+It lists the features the change touches, the pages to review, the screenshots and clips on them (with the commands that retake them), the developer docs, what to regenerate, and the features no new CHANGELOG entry names. Pull requests get the same report in CI's summary. It only reports: read the pages it lists against your change.
+
+- **A page with a section about a feature** it isn't the home of says so in its frontmatter: `covers: [tiles]`. A misspelled id fails the build.
+- **A new feature gets an entry:** its home pages, code, settings and changelog patterns. New files in an existing feature go in its `code`.
+- **`npm test` fails when the map goes stale,** such as a glob that matches nothing or a Swift file, page or setting no feature claims. The details are in [website/AGENTS.md](website/AGENTS.md#features-and-impact).
+
 ## Contributing a theme
 
 1. Start from an existing theme in `Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/`, or export one from Vela's theme editor.
@@ -387,7 +408,15 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 
 ## Reporting bugs
 
-Questions are best asked in **#vela** on Libera.Chat ([web chat](https://web.libera.chat/#vela)). For bugs, use the bug report template. Include your macOS version, Vela version, and (if relevant) the IRC network or bouncer you were using. **Never paste passwords, SASL credentials or private logs.**
+Questions are best asked in **#vela** on Libera.Chat ([web chat](https://web.libera.chat/#vela)). For bugs, open an issue with the bug report template. A good one says:
+
+- **Vela's version,** and on a Mac whether it's the download or the Mac App Store edition;
+- **the device and its system,** such as "MacBook Pro, macOS 26.4" or "iPad Air, iPadOS 27.2", and anything unusual about the setup, like an external display;
+- **the steps,** from the start, that make it happen;
+- **what you expected,** and what happened instead;
+- the IRC network, server software or bouncer, if it's involved.
+
+**Never paste passwords, SASL credentials or private logs.** Maintainers label each issue `bug` or `enhancement` and with its feature's id from the [feature map](#the-feature-map), and the pull request that fixes it closes it ("Fixes #n").
 
 ## License
 

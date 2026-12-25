@@ -6,15 +6,23 @@ import SwiftUI
 import VelaStore
 
 extension VelaCommandCatalog {
-    /// "Chat: Timestamps on the Left" and so on, for the current layout.
-    var timestampPositionCommands: [VelaCommand] { Self.timestampPositionCommands(context.app.settings) }
+    /// "Chat: Timestamps on the Left" and so on, for the current layout:
+    /// the one the active tile shows, which its size can change
+    /// (`WindowSizes`).
+    var timestampPositionCommands: [VelaCommand] {
+        let app = context.app
+        return Self.timestampPositionCommands(
+            app.settings, shownLayout: context.uiState.windowSizes.shownLayout(in: app.activeTileID, settings: app.settings)
+        )
+    }
 
     /// Static so tests can build them from a bare settings store. Each
-    /// layout keeps its own position, so these set the current one's.
-    /// Choosing one also turns timestamps on.
+    /// layout keeps its own position, so these set the current one's:
+    /// `shownLayout`'s, when a tile's size has Vela show another than
+    /// `chat.layout`. Choosing one also turns timestamps on.
     /// None in the custom layout, whose format says where the time goes.
-    static func timestampPositionCommands(_ settings: SettingsStore) -> [VelaCommand] {
-        let layout = settings[.chatLayout]
+    static func timestampPositionCommands(_ settings: SettingsStore, shownLayout: ChatLayout? = nil) -> [VelaCommand] {
+        let layout = shownLayout ?? settings[.chatLayout]
         guard let key = SettingKey<TimestampPosition>.chatTimestampPosition(for: layout) else { return [] }
         let current = settings[.chatShowTimestamps] ? settings[key] : nil
         let layoutWords: [String] = switch layout {

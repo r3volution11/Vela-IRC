@@ -630,6 +630,45 @@ extension LinkSelectionTests.TileHostedTests {
         return list
     }
 
+    /// `row`'s frame in `list`'s content, from the row itself (the probe a
+    /// landing puts on it). Nil when it isn't laid out.
+    private func frame(of row: DisplayItemID, in list: MessageListController) async -> CGRect? {
+        list.landingRow = row
+        defer { list.landingRowLanded(row) }
+        _ = await RunningDeadline.wait(timeout: .seconds(1), every: .milliseconds(20)) { list.landingRowFrame != nil }
+        return list.landingRowFrame
+    }
+
+    /// Whether a remade list is reading `row`, the row its old list handed
+    /// over: once it's still, the row is at its top, by the row's own frame.
+    /// Not by the list's report of the rows in view, which on macOS 27.0 can
+    /// name other rows (`landOnceLaidOut`), nor by the row being the first
+    /// one half in view: the landing can stop a few points short, and with
+    /// the short row above it peeking in (a day's divider, on CI), that row
+    /// counted as the top. Up to the row above may show above it, and up to
+    /// half of it may be above the top; rows off, at the newest line or at
+    /// the very top, it isn't. Tries, not a deadline: a row that isn't laid
+    /// out takes a second to find so.
+    private func reads(_ row: DisplayItemID, in list: MessageListController) async -> (Bool, String) {
+        var where_ = "not laid out"
+        for _ in 0..<40 {
+            if list.scrollDriver == .idle, list.landingRow == nil,
+               let index = list.displayCache.items.firstIndex(where: { $0.id == row }) {
+                if let frame = await frame(of: row, in: list), let metrics = list.shownMetrics ?? list.metrics {
+                    var above: CGFloat = 0
+                    if index > 0 { above = await self.frame(of: list.displayCache.items[index - 1].id, in: list)?.height ?? 0 }
+                    let offset = frame.minY - metrics.visibleMinY
+                    where_ = "its top \(Int(offset.rounded())) pt below the list's (\(Int(frame.height)) pt tall, the row above \(Int(above)) pt)"
+                    if offset >= -frame.height / 2 - 1, offset <= above + 1 { return (true, where_) }
+                } else {
+                    where_ = "not laid out"
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return (false, where_)
+    }
+
     /// Tiling starting and ending makes the remaining conversation's list
     /// anew (its tile's VoiceOver group comes and goes); the new one opens
     /// where the old one was reading, the same line at the top
@@ -653,13 +692,15 @@ extension LinkSelectionTests.TileHostedTests {
         TileActions.split(.trailing, app: hosted.app, uiState: hosted.uiState)
         #expect(hosted.app.tileGroup?.layout.count == 2)
         let tiled = try #require(await remadeList("#vela", replacing: solo, in: hosted), "the first split made the list anew")
-        #expect(tiled.topVisibleID == top, "split: \(String(describing: tiled.topVisibleID)), was \(top)")
+        let split = await reads(top, in: tiled)
+        #expect(split.0, "split: the row at the top before, \(split.1)")
         #expect(!tiled.isPinnedToBottom)
 
         TileActions.close(hosted.app.activeTileID, app: hosted.app, uiState: hosted.uiState)
         let untiled = try #require(await remadeList("#vela", replacing: tiled, in: hosted), "closing down to one made it anew")
         #expect((hosted.app.tileGroup?.layout.count ?? 1) == 1)
-        #expect(untiled.topVisibleID == top, "closed: \(String(describing: untiled.topVisibleID)), was \(top)")
+        let closed = await reads(top, in: untiled)
+        #expect(closed.0, "closed: the row at the top before, \(closed.1)")
         #expect(!untiled.isPinnedToBottom)
     }
 
@@ -711,7 +752,8 @@ extension LinkSelectionTests.TileHostedTests {
 
         hosted.app.settings[.navigationStyle] = .focus
         let back = try #require(await remadeList("#vela", replacing: vela, in: hosted), "unfolded, #vela's list is made anew")
-        #expect(back.topVisibleID == top, "unfolded: \(String(describing: back.topVisibleID)), was \(top)")
+        let unfolded = await reads(top, in: back)
+        #expect(unfolded.0, "unfolded: the row at the top before, \(unfolded.1)")
         #expect(!back.isPinnedToBottom)
     }
 

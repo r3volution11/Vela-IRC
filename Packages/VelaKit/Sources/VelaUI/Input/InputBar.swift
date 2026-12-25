@@ -72,37 +72,58 @@ struct InputBar: View {
 
     // MARK: State
 
-    private enum Availability: Equatable {
+    /// Whether the message box can send, and what it says when it can't.
+    /// A placeholder that tells someone to type a command says which
+    /// (`command(in:)`), and `CommandHintTests` types it there, as written.
+    enum Availability: Equatable, CaseIterable {
         case ready
         case connecting
         case offline
         case notJoined
         /// Left here but kept on the bouncer.
         case detached
+
+        init(session: NetworkSession, buffer: BufferModel) {
+            switch session.connectionState {
+            case .disconnected: self = .offline
+            case .connecting, .registering: self = .connecting
+            case .connected:
+                if buffer.kind == .channel && !buffer.isJoined { self = buffer.isDetached ? .detached : .notJoined }
+                else { self = .ready }
+            }
+        }
+
+        func placeholder(session: NetworkSession, buffer: BufferModel) -> String {
+            switch self {
+            case .offline: return "Offline — reconnect to send"
+            case .connecting: return "Connecting to \(session.displayName)…"
+            case .notJoined: return "Not in channel — /join to rejoin"
+            case .detached: return "Left here, still on your bouncer — join to catch up"
+            case .ready:
+                switch buffer.kind {
+                case .channel, .query: return "Message \(buffer.name)"
+                case .server: return "Type /commands for the server"
+                }
+            }
+        }
+
+        /// The command the placeholder in a `kind` of conversation tells
+        /// someone to type, as it writes it.
+        func command(in kind: BufferKind) -> String? {
+            switch self {
+            case .notJoined: "/join"
+            case .ready where kind == .server: "/commands"
+            default: nil
+            }
+        }
     }
 
     private var availability: Availability {
-        switch session.connectionState {
-        case .disconnected: return .offline
-        case .connecting, .registering: return .connecting
-        case .connected: break
-        }
-        if buffer.kind == .channel && !buffer.isJoined { return buffer.isDetached ? .detached : .notJoined }
-        return .ready
+        Availability(session: session, buffer: buffer)
     }
 
     private var placeholder: String {
-        switch availability {
-        case .offline: return "Offline — reconnect to send"
-        case .connecting: return "Connecting to \(session.displayName)…"
-        case .notJoined: return "Not in channel — /join to rejoin"
-        case .detached: return "Left here, still on your bouncer — join to catch up"
-        case .ready:
-            switch buffer.kind {
-            case .channel, .query: return "Message \(buffer.name)"
-            case .server: return "Type /commands for the server"
-            }
-        }
+        availability.placeholder(session: session, buffer: buffer)
     }
 
     private var replyTarget: ChatLine? {

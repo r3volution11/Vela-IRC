@@ -42,6 +42,12 @@ struct LayoutPane: View {
                 }
                 .frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { cardsWidth = $0 }
+                // The window layout for each size of window, Automatic
+                // until chosen (Vela 2.7's window sizes).
+                if WindowSizeFeature.isActive {
+                    BySizeSection(axis: .windowLayout)
+                        .padding(.top, 4)
+                }
             }
 
             #if !os(macOS)
@@ -68,6 +74,17 @@ struct LayoutPane: View {
                 "iPhone and Narrow Windows",
                 footer: "On iPhone, and in an iPad window too narrow for the sidebar, the conversation fills the screen."
             ) {
+                // iPhone only: an iPad window can't lock its rotation.
+                if Platform.isPhone {
+                    SettingsSegmentedRow(
+                        title: "Rotate",
+                        detail: "Upright Only keeps Vela upright however you hold your iPhone; Sideways Only keeps it on its side.",
+                        selection: $settings[.navigationRotation],
+                        options: [(.withDevice, "With the iPhone"), (.upright, "Upright Only"), (.sideways, "Sideways Only")]
+                    )
+                    // For `--settings-section rotate` (screenshots).
+                    .id("rotate")
+                }
                 SettingsSegmentedRow(
                     title: "Sidebar",
                     detail: "Hidden slides in when you swipe right or tap the sidebar button. Rail keeps your networks' icons at the edge; tap one for its channels.",
@@ -81,6 +98,9 @@ struct LayoutPane: View {
                     isOn: $settings[.navigationPanelButtons]
                 )
             }
+            // For `--settings-section iphone-narrow` (screenshots of Rotate
+            // under the section's title).
+            .id("iphone-narrow")
             #endif
 
             SettingsSection(

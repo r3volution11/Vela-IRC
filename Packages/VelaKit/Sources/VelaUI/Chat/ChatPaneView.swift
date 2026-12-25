@@ -119,8 +119,10 @@ struct TileView: View {
         // a narrow iPad window, the largest text: `windowNotices()`).
         let asking = compactShell == nil && !largeText ? NickQuestion.asking(buffer: buffer, session: session, uiState: uiState) : nil
         // The main window's card, once: in the tile at the window's
-        // bottom-trailing corner, in its corner, or docked where it's narrow.
-        let notice = tileRole.holdsWindowCard ? WindowNoticePlacement.notice(app: app, largeText: largeText) : nil
+        // bottom-trailing corner (the window size's card: in the active
+        // tile, if it's about that one), in its corner, or docked where
+        // it's narrow.
+        let notice = WindowNoticePlacement.notice(app: app, tile: tile.id, holdsWindowCard: tileRole.holdsWindowCard, largeText: largeText)
         let placement = WindowNoticePlacement.placement(isNarrow: isNarrow, isCompactLayout: compactShell != nil)
         let cornerNotice = placement == .corner && buffer != nil ? notice : nil
         let dockedNotice = placement == .docked && buffer != nil ? notice : nil
@@ -185,6 +187,9 @@ struct TileView: View {
                 MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Columns' widths for the tile's width, read once here
+                    // and handed to the rows (`ColumnsFit`).
+                    .modifier(ColumnsFitting())
                     .tileDragShift(.list(buffer.id))
                     // The network connecting, offline or back, over the
                     // top of the messages (not a badge in the title bar);
@@ -687,7 +692,7 @@ struct ChatHeaderView: View {
                     Button("Find in Conversation…") { uiState.showConversationFind(bufferID: buffer.id) }
                     Button("Settings…") { uiState.showsSettings = true }
                     #endif
-                    if ChannelTitleBar.canHide(app.settings) {
+                    if ChannelTitleBar.canHide(app.settings, uiState: uiState) {
                         Button(ChannelTitleBar.hideTitle) {
                             ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
                         }

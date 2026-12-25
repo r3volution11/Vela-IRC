@@ -58,6 +58,23 @@ nonisolated public enum ScrollBenchmarkContent {
         session.add(line, to: buffer)
     }
 
+    #if DEBUG
+    /// `--demo-history <count>` (Vela Dev only, for the window sizes'
+    /// clips and measures): `count` of the benchmark's lines, its text mix
+    /// (no links), put in `buffer` before its own, as history from March,
+    /// so a restyle there costs what it does in a channel with a long
+    /// history.
+    @MainActor
+    public static func addHistory(_ count: Int, to buffer: BufferModel, selfNick: String) {
+        var generator = Generator(mix: .text, selfNick: selfNick)
+        let generated = generator.lines(count: count)
+        buffer.insertSorted(generated.lines)
+        for reaction in generated.reactions {
+            buffer.setReaction(msgid: reaction.msgid, nick: reaction.nick, emoji: reaction.emoji, active: true)
+        }
+    }
+    #endif
+
     /// Adds the channel to the first demo network, selects it, and returns it.
     @MainActor @discardableResult
     public static func install(in app: AppModel, mix: Mix, lineCount: Int = defaultLineCount) -> BufferModel? {

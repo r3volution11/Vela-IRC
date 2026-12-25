@@ -1,7 +1,7 @@
 // Generates the reference partials the site includes, straight from the
 // app's sources, so the website can't drift from the code:
 //
-//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, TileSettings.swift, SyncSettings.swift), badged for the Mac or iPhone and iPad (SettingCommands.swift)
+//   _generated/settings.md       every settings.json key (SettingKeys.swift, NavigationSettings.swift, TileSettings.swift, SyncSettings.swift, and WindowSizeSettings.swift once its switch is on), badged for the Mac or iPhone and iPad (SettingCommands.swift)
 //   _generated/presets.md        what each preset choice sets (Presets.swift)
 //   _generated/theme-tokens.md   the token reference (docs/THEMES.md, between its TOKEN TABLE markers)
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
@@ -89,9 +89,26 @@ const navigationSwift = read('Packages/VelaKit/Sources/VelaStore/NavigationSetti
 // (and listed by the app only while it's on): documented with the rest.
 const tileSwift = read('Packages/VelaKit/Sources/VelaStore/TileSettings.swift')
 const syncSwift = read('Packages/VelaKit/Sources/VelaStore/Sync/SyncSettings.swift')
+// The window sizes' settings (Vela 2.7), in a file of their own while
+// they're built: documented only once their switch is on.
+const windowSizeSwift = read('Packages/VelaKit/Sources/VelaStore/WindowSizeSettings.swift')
 // The Custom layout's formats (chat.customFormat's values).
 const customFormatSwift = read('Packages/VelaKit/Sources/VelaStore/CustomMessageFormat.swift')
-const settingsSwift = settingKeysSwift + '\n' + navigationSwift + '\n' + tileSwift + '\n' + syncSwift + '\n' + customFormatSwift
+const settingsSwift = [settingKeysSwift, navigationSwift, tileSwift, syncSwift, windowSizeSwift, customFormatSwift].join('\n')
+
+/**
+ * Whether a feature's switch is on in its Swift file: `enum TilingFeature {
+ * public static let isEnabled = true`. A feature's settings are listed by
+ * the app only while it is (`SettingsCatalog.all`), and documented here
+ * only then, so the site never names settings a release doesn't have.
+ */
+function featureIsEnabled(swift, feature) {
+  const value = swift.match(new RegExp(`enum ${feature}\\b[^{]*\\{[\\s\\S]*?public static let isEnabled(?::\\s*Bool)?\\s*=\\s*(true|false)\\b`))?.[1]
+  if (value === undefined) fail(`couldn't find ${feature}.isEnabled; has its file changed shape?`)
+  return value === 'true'
+}
+const tilingIsEnabled = featureIsEnabled(tileSwift, 'TilingFeature')
+const windowSizesAreEnabled = featureIsEnabled(windowSizeSwift, 'WindowSizeFeature')
 
 // Enums stored as strings: `public enum ChatLayout: String, … { case classic … }`.
 // `enums` holds each one's values as written in settings.json; `enumCases`
@@ -112,7 +129,8 @@ for (const [, property, type, key, rawDefault, summary] of settingsSwift.matchAl
 }
 
 // Display order: SettingsCatalog.all, then NavigationSettingsCatalog.descriptors,
-// TileSettingsCatalog.descriptors and SyncSettingsCatalog.descriptors.
+// TileSettingsCatalog.descriptors, SyncSettingsCatalog.descriptors and
+// WindowSizeSettingsCatalog.descriptors (the features' only while they're on).
 const catalogBody = (swift, marker) => {
   const start = swift.indexOf(marker)
   if (start < 0) fail(`couldn't find ${marker}`)
@@ -125,13 +143,21 @@ function tileCatalogBody() {
   if (start < 0 || end < 0) fail("couldn't find TileSettingsCatalog.descriptors; has TileSettings.swift changed shape?")
   return tileSwift.slice(start, end)
 }
+function windowSizeCatalogBody() {
+  // Its list starts with a guard too; it ends at `allDescriptors`.
+  const start = windowSizeSwift.indexOf('public static var descriptors: [SettingDescriptor]')
+  const end = windowSizeSwift.indexOf('static var allDescriptors', start)
+  if (start < 0 || end < 0) fail("couldn't find WindowSizeSettingsCatalog.descriptors; has WindowSizeSettings.swift changed shape?")
+  return windowSizeSwift.slice(start, end)
+}
 const order = [
   ...catalogBody(settingKeysSwift, 'public static var all: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
   ...catalogBody(navigationSwift, 'static var descriptors: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
   // Its list starts with `guard TilingFeature.isEnabled else { return [] }`,
   // whose `]` would end catalogBody's: read up to its number ranges instead.
-  ...tileCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g),
+  ...(tilingIsEnabled ? tileCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g) : []),
   ...catalogBody(syncSwift, 'static var descriptors: [SettingDescriptor]').matchAll(/SettingKey\.(\w+)\.descriptor/g),
+  ...(windowSizesAreEnabled ? windowSizeCatalogBody().matchAll(/SettingKey\.(\w+)\.descriptor/g) : []),
 ].map((m) => m[1])
 
 if (order.length < 40) fail(`only ${order.length} settings found in the catalog; has SettingKeys.swift changed shape?`)
@@ -215,7 +241,7 @@ const tileRangesStart = tileSwift.indexOf('static let numberRanges')
 if (tileRangesStart < 0) fail("couldn't find TileSettingsCatalog.numberRanges")
 const tileRangesBody = tileSwift.slice(tileRangesStart, tileSwift.indexOf(']', tileSwift.indexOf('= [', tileRangesStart) + 3))
 const numberRanges = new Map(
-  [...(rangesBody + '\n' + tileRangesBody).matchAll(/"([^"]+)":\s*(-?[\d_.]+)\.\.\.(-?[\d_.]+)/g)].map(([, key, low, high]) => [
+  [...(rangesBody + '\n' + (tilingIsEnabled ? tileRangesBody : '')).matchAll(/"([^"]+)":\s*(-?[\d_.]+)\.\.\.(-?[\d_.]+)/g)].map(([, key, low, high]) => [
     key,
     [low, high].map((n) => Number(n.replace(/_/g, '')).toLocaleString('en-US')),
   ]),
@@ -235,8 +261,8 @@ const settingKeys = new Set(settings.map((s) => s.key))
 
 // The settings that mean something on one kind of device only, as the
 // command palette knows them: `static let macOnly: Set<String> = [ … ]`,
-// `touchOnly`, `padOnly` and `macAndPad` in SettingCommands.swift. Each gets
-// a badge beside its key.
+// `touchOnly`, `padOnly`, `phoneOnly` and `macAndPad` in SettingCommands.swift.
+// Each gets a badge beside its key.
 const settingCommandsSwift = read('Packages/VelaKit/Sources/VelaUI/Commands/SettingCommands.swift')
 function deviceList(name) {
   const body = settingCommandsSwift.match(new RegExp(`static let ${name}: Set<String> = \\[([\\s\\S]*?)\\n\\s*\\]`))?.[1]
@@ -251,16 +277,21 @@ function deviceList(name) {
 const macOnlyKeys = deviceList('macOnly')
 const touchOnlyKeys = deviceList('touchOnly')
 const padOnlyKeys = deviceList('padOnly')
+const phoneOnlyKeys = deviceList('phoneOnly')
 const macAndPadKeys = deviceList('macAndPad')
-// padOnly may be empty (it is since 2.5); the others never are.
+// padOnly may be empty (it is since 2.5), and phoneOnly too; the others never are.
 if (macOnlyKeys.size === 0 || touchOnlyKeys.size === 0 || macAndPadKeys.size === 0) fail('SettingCommands.macOnly, touchOnly or macAndPad is empty; has SettingCommands.swift changed shape?')
 for (const [a, aKeys, b, bKeys] of [
   ['macOnly', macOnlyKeys, 'touchOnly', touchOnlyKeys],
   ['macOnly', macOnlyKeys, 'padOnly', padOnlyKeys],
   ['touchOnly', touchOnlyKeys, 'padOnly', padOnlyKeys],
+  ['phoneOnly', phoneOnlyKeys, 'macOnly', macOnlyKeys],
+  ['phoneOnly', phoneOnlyKeys, 'touchOnly', touchOnlyKeys],
+  ['phoneOnly', phoneOnlyKeys, 'padOnly', padOnlyKeys],
   ['macAndPad', macAndPadKeys, 'macOnly', macOnlyKeys],
   ['macAndPad', macAndPadKeys, 'touchOnly', touchOnlyKeys],
   ['macAndPad', macAndPadKeys, 'padOnly', padOnlyKeys],
+  ['macAndPad', macAndPadKeys, 'phoneOnly', phoneOnlyKeys],
 ]) {
   for (const key of aKeys) {
     if (bKeys.has(key)) fail(`${key} is in both SettingCommands.${a} and ${b}`)
@@ -272,6 +303,7 @@ const deviceBadge = (key) => {
   if (macOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac">Mac</span>'
   if (touchOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPhone and iPad">iPhone &amp; iPad</span>'
   if (padOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPad">iPad</span>'
+  if (phoneOnlyKeys.has(key)) return ' <span class="device-badge" title="Does something only on iPhone">iPhone</span>'
   if (macAndPadKeys.has(key)) return ' <span class="device-badge" title="Does something only on a Mac and an iPad">Mac &amp; iPad</span>'
   return ''
 }

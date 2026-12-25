@@ -1,6 +1,7 @@
 ---
 title: AI Providers
 description: Use OpenAI, Anthropic (Claude), Google Gemini, or Ollama or LM Studio on your Mac, for Catch Me Up and Recap. Vela finds local models and walks you through getting a key.
+covers: [ai-privacy]
 ---
 
 # AI Providers

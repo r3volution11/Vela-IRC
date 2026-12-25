@@ -86,4 +86,50 @@ import VelaFoundation
         #expect(TimestampFormat.isBracketed(written), "\(written)")
         #expect(TimestampFormat.bracketed(written) == written)
     }
+
+    /// Columns' shorter times on small screens: the seconds go, then the
+    /// AM/PM, each with its separator, and the hour field never changes.
+    @Test(arguments: [
+        ("h:mm:ss a", "h:mm a", "h:mm"),
+        ("HH:mm:ss", "HH:mm", "HH:mm"),
+        ("[HH:mm:ss]", "[HH:mm]", "[HH:mm]"),
+        ("(h:mm:ss a)", "(h:mm a)", "(h:mm)"),
+        ("h:mm a", "h:mm a", "h:mm"),
+        ("a h:mm", "a h:mm", "h:mm"),
+        ("ah:mm", "ah:mm", "h:mm"),
+        ("B h:mm", "B h:mm", "h:mm"),
+        ("HH:mm:ss.SSS", "HH:mm", "HH:mm"),
+        ("H.mm.ss", "H.mm", "H.mm"),
+        ("EEE HH:mm:ss", "EEE HH:mm", "EEE HH:mm"),
+        ("H 'h' mm", "H 'h' mm", "H 'h' mm"),
+        ("K:mm:ss a 'z''s'", "K:mm a 'z''s'", "K:mm 'z''s'"),
+    ])
+    func compactsTheSecondsThenTheDayPeriod(pattern: String, noSeconds: String, noDayPeriod: String) {
+        let first = TimestampFormat.compact(pattern, dropping: .seconds)
+        #expect(first == noSeconds)
+        #expect(TimestampFormat.compact(first, dropping: .dayPeriod) == noDayPeriod)
+        // The hour field is the one it had: 12-hour stays 12-hour.
+        func hours(_ pattern: String) -> String { pattern.filter { "hHkK".contains($0) } }
+        #expect(hours(noDayPeriod) == hours(pattern))
+    }
+
+    /// A custom format that wouldn't still be a time (an hour and minutes)
+    /// is left as it is.
+    @Test(arguments: ["mm:ss", "ss", "h a", "'at' ss", "HH"])
+    func leavesAFormatThatWouldntBeATime(pattern: String) {
+        #expect(TimestampFormat.compact(pattern, dropping: .seconds) == pattern)
+        #expect(TimestampFormat.compact(pattern, dropping: .dayPeriod) == pattern)
+    }
+
+    /// The default patterns in other languages lose only what they should.
+    @Test func compactsOtherLanguagesClocks() {
+        for identifier in ["en_US", "en_GB", "de_DE", "ja_JP", "ko_KR", "zh_CN", "ar_EG", "fr_FR"] {
+            let locale = Locale(identifier: identifier)
+            let pattern = TimestampFormat.pattern(clock: .system, seconds: true, locale: locale)
+            let compact = TimestampFormat.compact(TimestampFormat.compact(pattern, dropping: .seconds), dropping: .dayPeriod)
+            #expect(!compact.contains("s") && !compact.contains("a"), "\(identifier): \(pattern) → \(compact)")
+            #expect(compact.filter { "hHkK".contains($0) } == pattern.filter { "hHkK".contains($0) }, "\(identifier)")
+            #expect(compact.contains("m"), "\(identifier)")
+        }
+    }
 }

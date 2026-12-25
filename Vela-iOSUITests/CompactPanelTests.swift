@@ -17,6 +17,11 @@ import XCTest
 final class CompactPanelTests: XCTestCase {
     private var app: XCUIApplication!
 
+    override func tearDown() async throws {
+        // The next test (and the next class) starts upright.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     /// The demo with `settings` (each `--set`), and any more `arguments`.
     private func launch(_ settings: [String], arguments: [String] = []) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "iPhone only")
@@ -371,6 +376,18 @@ final class CompactPanelTests: XCTestCase {
         XCTFail("\(name), all in view: \(element.frame)")
     }
 
+    /// Whether `element` stays away for `duration`. Polled: a failed
+    /// `waitForExistence` stops to describe the whole screen, which in the
+    /// busy demo takes seconds.
+    private func staysAway(_ element: XCUIElement, for duration: TimeInterval = 1.5) -> Bool {
+        let deadline = Date().addingTimeInterval(duration)
+        while Date() < deadline {
+            if element.exists { return false }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        return !element.exists
+    }
+
     /// Waits for `condition`, up to `timeout`.
     private func waitUntil(_ condition: () -> Bool, timeout: TimeInterval = 5) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
@@ -517,6 +534,142 @@ final class CompactPanelTests: XCTestCase {
         )
         XCTAssertTrue(sidebarPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the sidebar")
         shot("sidebar")
+    }
+
+    /// With two tiles side by side in landscape, the divider between them
+    /// is dragged sideways too: either way, it moves, and neither panel
+    /// comes in. A swipe across a tile still brings the members. (At the
+    /// accessibility text sizes an iPhone folds the tiles to one, with no
+    /// divider: `PhoneTileTests`.)
+    func testADragAlongTheDividerBetweenTilesMovesItAndNotThePanels() throws {
+        try launchForSwipes(["--tile", "#vela", "--tile", "#swift", "--active-tile", "1"])
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let window = app.windows.firstMatch
+        XCTAssertTrue(waitUntil { window.frame.width > window.frame.height }, "landscape")
+        let divider = app.sliders.matching(NSPredicate(format: "label BEGINSWITH 'Divider between'")).firstMatch
+        if !divider.waitForExistence(timeout: 10) {
+            let folded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tiles, '")).firstMatch.exists
+            try XCTSkipIf(folded, "the tiles fold to one at this text size: no divider")
+            XCTFail("the divider between the tiles")
+        }
+        func percent() -> Int { Int(value(of: divider).split(separator: " ").first ?? "") ?? -1 }
+        func middle() -> XCUICoordinate { divider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)) }
+        let start = percent()
+        XCTAssertGreaterThan(start, 0, "the divider's share: \(value(of: divider))")
+        shot("tiles side by side")
+
+        // To the left: the divider moves, the members stay away.
+        swipe(from: middle(), to: middle().withOffset(CGVector(dx: -150, dy: 0)))
+        XCTAssertTrue(waitUntil { percent() < start - 5 }, "the divider moved left: \(value(of: divider)), from \(start)")
+        XCTAssertTrue(staysAway(closeButton, for: 1.5), "nothing over the tiles")
+        XCTAssertFalse(membersPanel.exists, "the members stay away")
+        shot("divider dragged left")
+
+        // To the right: it moves back past the middle, the sidebar stays away.
+        let left = percent()
+        swipe(from: middle(), to: middle().withOffset(CGVector(dx: 250, dy: 0)))
+        XCTAssertTrue(waitUntil { percent() > left + 15 }, "the divider moved right: \(value(of: divider)), from \(left)")
+        XCTAssertTrue(staysAway(closeButton, for: 1.5), "nothing over the tiles")
+        XCTAssertFalse(sidebarPanel.exists, "the sidebar stays away")
+        shot("divider dragged right")
+
+        // Across the left tile, clear of the divider: the members come in.
+        swipe(
+            from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.45, dy: 0.5)),
+            to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+        )
+        XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across a tile shows the members")
+        shot("members over the tiles")
+    }
+
+    /// The busy demo (`--demo-busy`), with tabs at the top and at the
+    /// bottom: Libera.Chat's 32 channels run far past an iPhone's width,
+    /// and six networks share their row. Swipe after swipe along the
+    /// channels' row scrolls it on, and back again; neither that row nor
+    /// the networks' ever brings the members in. A swipe across the
+    /// conversation still does.
+    func testSwipesAlongTheBusyDemosRowsOfTabsScrollThemAndNotThePanels() throws {
+        for placement in ["top", "bottom"] {
+            try launchForSwipes(["--demo-busy", "--layout", "tabsOnTop", "--set", "tabs.placement=\(placement)"])
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Channels on'")).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "the tab row, \(placement)")
+            let first = row.buttons["#vela"]
+            XCTAssertTrue(first.waitForExistence(timeout: 10), "#vela's tab, \(placement)")
+            let start = first.frame.minX
+            shot("busy tab row, \(placement)")
+
+            // Three swipes to the left: each scrolls the row on, and the
+            // members stay away.
+            var x = start
+            for number in 1...3 {
+                swipe(
+                    from: row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)),
+                    to: row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+                )
+                XCTAssertTrue(staysAway(closeButton, for: 1), "nothing over the conversation after swipe \(number), \(placement)")
+                XCTAssertTrue(waitUntil { first.frame.minX < x - 100 }, "swipe \(number) scrolled the row on, \(placement): \(first.frame.minX), from \(x)")
+                x = first.frame.minX
+            }
+            XCTAssertFalse(membersPanel.exists, "the members stay away, \(placement)")
+            shot("busy tab row scrolled, \(placement)")
+
+            // Back to the right, as far as it goes: the start again.
+            for number in 1...4 where abs(first.frame.minX - start) >= 2 {
+                swipe(
+                    from: row.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)),
+                    to: row.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+                )
+                XCTAssertTrue(staysAway(closeButton, for: 1), "nothing over the conversation after swipe \(number) back, \(placement)")
+            }
+            XCTAssertTrue(waitUntil { abs(first.frame.minX - start) < 2 }, "back at the start, \(placement): \(first.frame.minX), from \(start)")
+            XCTAssertFalse(sidebarPanel.exists, "no sidebar either, \(placement)")
+
+            // The networks' row, six networks: both ways, still the tabs'.
+            let networks = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Networks'")).firstMatch
+            XCTAssertTrue(networks.waitForExistence(timeout: 5), "the networks' row, \(placement)")
+            swipe(
+                from: networks.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)),
+                to: networks.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            )
+            XCTAssertTrue(staysAway(closeButton, for: 1.5), "nothing over the conversation from the networks' row, \(placement)")
+            swipe(
+                from: networks.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)),
+                to: networks.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
+            )
+            XCTAssertTrue(staysAway(closeButton, for: 1.5), "nothing over the conversation from the networks' row, back, \(placement)")
+
+            // Across the conversation: the members come in.
+            let window = app.windows.firstMatch
+            swipe(
+                from: window.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)),
+                to: window.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5))
+            )
+            XCTAssertTrue(membersPanel.waitForExistence(timeout: 5), "a swipe across the conversation shows the members, \(placement)")
+            shot("busy, members, \(placement)")
+        }
+    }
+
+    /// The emoji and GIF picker is a popover over the message box, not part
+    /// of the conversation: swipes across its emoji and along its row of
+    /// categories leave the panels where they are, and the picker open.
+    func testSwipesAcrossThePickerLeaveThePanels() throws {
+        try launchForSwipes([])
+        let button = app.buttons.matching(NSPredicate(format: "label == 'Emoji and GIFs' OR label == 'Emoji'")).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "the picker's button")
+        button.tap()
+        let popover = app.popovers.firstMatch
+        XCTAssertTrue(popover.waitForExistence(timeout: 5), "the picker")
+        shot("picker")
+        // Left across the emoji, right along the categories.
+        for (name, from, to, y) in [("the emoji", 0.85, 0.1, 0.6), ("the categories", 0.1, 0.9, 0.23)] {
+            swipe(
+                from: popover.coordinate(withNormalizedOffset: CGVector(dx: from, dy: y)),
+                to: popover.coordinate(withNormalizedOffset: CGVector(dx: to, dy: y))
+            )
+            XCTAssertTrue(staysAway(closeButton, for: 1.5), "no panel after a swipe across \(name)")
+            XCTAssertFalse(membersPanel.exists || sidebarPanel.exists, "no panel after a swipe across \(name)")
+            XCTAssertTrue(popover.exists, "the picker stays open after a swipe across \(name)")
+        }
     }
 
     // MARK: Drags that are text's or a player's

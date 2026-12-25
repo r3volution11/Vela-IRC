@@ -43,6 +43,12 @@ struct MessagesPane: View {
                 if settings[.chatLayout] == .custom {
                     CustomFormatRow()
                 }
+                // The message style for each size of window, and the
+                // density in Short ones (Vela 2.7's window sizes).
+                if WindowSizeFeature.isActive {
+                    BySizeSection(axis: .messageStyle)
+                        .padding(.top, 4)
+                }
             }
 
             VStack(alignment: .leading, spacing: 8) {

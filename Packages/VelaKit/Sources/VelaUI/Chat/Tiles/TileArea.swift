@@ -115,23 +115,24 @@ struct TileArea: View {
     private func area(_ layout: TileLayout?, size: CGSize, gap: CGFloat) -> some View {
         let minimum = TileFit.minimum(textScale: CGFloat(style.fontSize / 13), isPhone: followsShape)
         let foldsAlways = compactShell != nil && !followsShape
-        // The tree saved, as this window arranges it: on iPhone, by the
-        // shape of its room.
         let fitSize = fitSize(size)
-        let saved = layout.map { followsShape ? TileFit.followingShape($0.root, in: fitSize) : $0.root }
-        // The tree as laid out: its shares moved to give every tile room,
-        // or nil when they can't all have it (folded).
-        let fitted = saved.flatMap { root in
-            size == .zero && !foldsAlways
-                ? root
-                : TileFit.fitted(root, in: fitSize, minimum: minimum, spacing: spacing, isCompact: foldsAlways)
-        }
+        let (saved, fitted) = Self.arranged(
+            layout, size: size, fitSize: fitSize, minimum: minimum, spacing: spacing, foldsAlways: foldsAlways, followsShape: followsShape
+        )
         let fits = layout == nil || fitted != nil
         // iPhone, stacked: the tile that folds to its header while the
         // keyboard is up, and whether it is now.
         let fold = keyboardFold(fitted, layout: layout)
         let keyboardFolds = fold != nil && keyboardIsUp
         return tiles(layout, size: size, saved: saved, fitted: fitted, minimum: minimum, gap: gap, fold: fold, keyboardFolds: keyboardFolds)
+            // Each tile's size, Narrow, Medium or Wide, and Short, for what
+            // fits it (`WindowSizes`): as the tiles rest, without the
+            // keyboard. Nothing while that's off.
+            .modifier(TileSizeMeasuring(
+                sizes: uiState.windowSizes,
+                measure: tileMeasure(layout, size: size, fitted: fitted),
+                style: style
+            ))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(gap)
             .background { if gap > 0 { theme[ThemeKey.tileGap] } }
@@ -158,6 +159,43 @@ struct TileArea: View {
                 announceActiveTile(id)
                 if keyboardFolds { uiState.focusInput(tile: id) }
             }
+    }
+
+    // MARK: Arranging
+
+    /// The tree saved, as a window arranges it in an area `fitSize` big
+    /// (on iPhone, by the shape of its room), and as laid out: its shares
+    /// moved to give every tile room, or nil when they can't all have it
+    /// (folded). `size` is the area's own; before it's laid out (zero),
+    /// the tree is laid out as saved.
+    static func arranged(
+        _ layout: TileLayout?, size: CGSize, fitSize: CGSize, minimum: CGSize, spacing: CGFloat, foldsAlways: Bool, followsShape: Bool
+    ) -> (saved: TileNode?, fitted: TileNode?) {
+        let saved = layout.map { followsShape ? TileFit.followingShape($0.root, in: fitSize) : $0.root }
+        let fitted = saved.flatMap { root in
+            size == .zero && !foldsAlways
+                ? root
+                : TileFit.fitted(root, in: fitSize, minimum: minimum, spacing: spacing, isCompact: foldsAlways)
+        }
+        return (saved, fitted)
+    }
+
+    /// The window's one tile, with no others.
+    private var soloTile: Tile { Tile(id: app.activeTileID, bufferID: app.selectedBufferID) }
+
+    /// What the window's sizes measure of the tiles in an area `size` big:
+    /// where each rests, with the keyboard down (on iPhone, a tile folded
+    /// to its header for it is measured as it was), at the text's size,
+    /// and how much of a tile Columns takes before its text. Nil while the
+    /// window sizes are off.
+    private func tileMeasure(_ layout: TileLayout?, size: CGSize, fitted: TileNode?) -> TileMeasure? {
+        guard uiState.windowSizes.isActive else { return nil }
+        let isTree = layout != nil && fitted != nil
+        let root: TileNode = fitted ?? .tile(layout?.activeTile ?? soloTile)
+        let resting = CGRect(origin: .zero, size: fitSize(size))
+        let tiles = TileGeometry(root, in: resting, spacing: isTree ? spacing : 0).tiles.mapValues(\.size)
+        let columns = ColumnsMetrics(style: style)
+        return TileMeasure(sizes: tiles, em: style.fontSize, columnsInset: Double(columns.textX + 2 * style.rowHorizontalPadding))
     }
 
     // MARK: Tiles
@@ -207,7 +245,7 @@ struct TileArea: View {
     private func tiles(
         _ layout: TileLayout?, size: CGSize, saved: TileNode?, fitted: TileNode?, minimum: CGSize, gap: CGFloat, fold: TileFold?, keyboardFolds: Bool
     ) -> some View {
-        let solo = Tile(id: app.activeTileID, bufferID: app.selectedBufferID)
+        let solo = soloTile
         let isTree = layout != nil && fitted != nil
         let fits = layout == nil || fitted != nil
         let root: TileNode = fitted ?? .tile(layout?.activeTile ?? solo)
@@ -239,6 +277,8 @@ struct TileArea: View {
                     for: tile, in: layout, edges: edges[tile.id] ?? .all, isFolded: layout != nil && !fits, isFoldedToHeader: isFoldedToHeader
                 )
                 TileView(tile: tile)
+                    // The message style and density for the tile's size.
+                    .modifier(TileWindowSizeStyle(sizes: uiState.windowSizes, tile: tile.id))
                     .environment(\.tileID, tile.id)
                     .environment(\.tileContext, context)
                     .environment(\.tileRole, TileRole(
@@ -321,6 +361,9 @@ struct TileArea: View {
             }
         }
         .publishesTileDropTargets(root, spacing: spacing, drag: uiState.tileDrag)
+        // A divider dragged: the tiles are restyled for their new sizes
+        // once it's let go (`WindowSizes`).
+        .windowSizeLive(.tileDivider, isOn: dragging)
         #if os(iOS)
         // A conversation dragged from the sidebar or the tabs (the Mac's
         // tear off with a gesture of their own).
@@ -392,6 +435,58 @@ struct TileArea: View {
         guard let group = app.tileGroup, group.layout.count > 1,
               let index = group.layout.tiles.firstIndex(where: { $0.id == id }) else { return }
         StatusAnnouncement.post("\(tileName(id, in: group.layout)), tile \(index + 1) of \(group.layout.count)")
+    }
+}
+
+/// What the window's sizes measure of the tiles (`TileArea.tileMeasure`).
+private struct TileMeasure: Equatable {
+    var sizes: [TileID: CGSize]
+    var em: Double
+    var columnsInset: Double
+}
+
+/// Measures the tiles for the window's sizes as their measure changes:
+/// arithmetic, on the tiles' area, never per row. Nothing while the window
+/// sizes are off (`measure` is nil), when it leaves the view as it was.
+private struct TileSizeMeasuring: ViewModifier {
+    let sizes: WindowSizes
+    let measure: TileMeasure?
+    /// The tiles' chat style, for which sizes look different
+    /// (`WindowSizes.restyles`): a tile restyles once a drag.
+    let style: ChatStyle
+
+    func body(content: Content) -> some View {
+        if let measure {
+            content
+                .onChange(of: style, initial: true) { _, style in
+                    sizes.restyles = { from, to in
+                        style.applyingWindowSize(from).shape != style.applyingWindowSize(to).shape
+                    }
+                }
+                .onChange(of: measure, initial: true) { _, measure in
+                    sizes.measure(tiles: measure.sizes, em: measure.em, columnsInset: measure.columnsInset)
+                }
+        } else {
+            content
+        }
+    }
+}
+
+/// A tile's chat style at its size (`ChatStyle.applyingWindowSize`): read
+/// here, once a tile, so a commit runs no more than this, and a style that
+/// comes out the same leaves the rows alone. Nothing while the window sizes
+/// are off, when it leaves the view as it was.
+private struct TileWindowSizeStyle: ViewModifier {
+    let sizes: WindowSizes
+    let tile: TileID
+    @Environment(\.chatStyle) private var style
+
+    func body(content: Content) -> some View {
+        if sizes.isActive {
+            content.environment(\.chatStyle, style.applyingWindowSize(sizes.tiles[tile]))
+        } else {
+            content
+        }
     }
 }
 

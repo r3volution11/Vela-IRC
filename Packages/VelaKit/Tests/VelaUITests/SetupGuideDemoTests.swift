@@ -7,6 +7,7 @@ import SwiftUI
 import Testing
 @testable import VelaCore
 import VelaStore
+import VelaTestKit
 import VelaTheme
 @testable import VelaUI
 
@@ -18,6 +19,7 @@ import VelaTheme
 struct SetupGuideDemoTests {
     @Test func theDemosPageArgument() {
         #expect(SetupGuideDemo.step(from: ["Vela", "--demo", "--setup-guide", "nick"]) == .nick)
+        #expect(SetupGuideDemo.step(from: ["Vela", "--demo", "--setup-guide", "sync"]) == .sync)
         #expect(SetupGuideDemo.step(from: ["Vela", "--setup-guide", "theme"]) == nil, "demo mode only")
         #expect(SetupGuideDemo.step(from: ["Vela", "--demo", "--setup-guide", "connect"]) == nil, "gone in 2.0's guide")
     }
@@ -55,6 +57,56 @@ struct SetupGuideDemoTests {
         SetupGuideLaunch.prepare(app: nick, arguments: ["Vela", "--demo", "--no-networks", "--setup-guide", "nick"], isAutomated: true)
         #expect(nick.setupGuide.step == .nick)
         #expect(nick.setupGuide.flow == .firstLaunch)
+    }
+
+    /// `--setup-guide sync`: Already Use Vela? as a first launch has it,
+    /// on the demo's stand-in iCloud; `--icloud-networks` finds another
+    /// device's networks, and `--icloud-sync` brings them: the guide
+    /// closes, #vela opens, and the capsule says where they came from.
+    @Test func theDemosAlreadyUseVela() async throws {
+        let asking = AppModel.demo(networks: false)
+        SetupGuideLaunch.prepare(app: asking, arguments: ["Vela", "--demo", "--no-networks", "--setup-guide", "sync"], isAutomated: true)
+        #expect(asking.setupGuide.isShowing)
+        #expect(asking.setupGuide.step == .sync)
+        #expect(asking.setupGuide.steps == [.sync, .nick])
+        #expect(asking.firstLaunchSync.phase == .asking)
+        #expect(!asking.firstLaunchSync.networksFound)
+
+        let app = AppModel.demo(networks: false)
+        let uiState = UIState()
+        app.firstLaunchSync.onArrival = { AlreadyUseVelaPage.announceArrival(uiState: uiState) }
+        SetupGuideLaunch.prepare(app: app, arguments: ["Vela", "--demo", "--no-networks", "--setup-guide", "sync", "--icloud-networks", "--icloud-sync"], isAutomated: true)
+        #expect(app.firstLaunchSync.networksFound)
+        #expect(app.firstLaunchSync.phase == .bringing)
+        let arrived = await RunningDeadline.wait(timeout: .seconds(30)) { !app.setupGuide.isShowing }
+        #expect(arrived)
+        #expect(app.selectedBuffer?.name == "#vela")
+        #expect(uiState.automationNotice?.message == "Your networks are here from iCloud.")
+        #expect(uiState.automationNotice?.systemImage == "checkmark.icloud")
+    }
+
+    /// `--icloud-slow`: iCloud never answers, so the page keeps bringing
+    /// the networks, and writes nothing.
+    @Test func theDemosSlowICloud() async throws {
+        let app = AppModel.demo(networks: false)
+        app.firstLaunchSync.patience = .milliseconds(50)
+        SetupGuideLaunch.prepare(app: app, arguments: ["Vela", "--demo", "--no-networks", "--setup-guide", "sync", "--icloud-slow", "--icloud-sync"], isAutomated: true)
+        let long = await RunningDeadline.wait(timeout: .seconds(30)) { app.firstLaunchSync.isTakingLong }
+        #expect(long)
+        #expect(app.firstLaunchSync.phase == .bringing)
+        #expect(app.setupGuide.step == .sync)
+    }
+
+    /// What the page says, by where the answer is.
+    @Test func alreadyUseVelasLines() {
+        #expect(AlreadyUseVelaPage.line(phase: .asking, networksFound: false) == "Sync with iCloud brings your networks, nickname, themes and settings from your other Macs, iPhones and iPads.")
+        #expect(AlreadyUseVelaPage.line(phase: .asking, networksFound: true) == "Your networks are in iCloud from another device.")
+        #expect(AlreadyUseVelaPage.line(phase: .bringing, networksFound: true) == "Bringing your networks from iCloud…")
+        #expect(AlreadyUseVelaPage.line(phase: .nothingYet, networksFound: false).hasPrefix("Nothing in iCloud yet. Set up this Mac"))
+        #expect(AlreadyUseVelaPage.line(phase: .unavailable, networksFound: false) == "Sign in to iCloud and turn on iCloud Drive, and your networks come over.")
+        #expect(AlreadyUseVelaPage.announcement(phase: .asking, networksFound: true).isEmpty, "nothing said while it asks")
+        #expect(AlreadyUseVelaBar.setUpHereTitle == "Set Up This Mac")
+        #expect(SetupGuideStep.sync.title == "Already Use Vela?")
     }
 
     @Test func theUpgradeOfferForDemoShots() {

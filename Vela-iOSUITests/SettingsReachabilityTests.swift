@@ -106,4 +106,25 @@ final class SettingsReachabilityTests: XCTestCase {
     func testSettingsOpensFromTheScreenAtTheLargestTextSize() {
         checkEveryLayout(extraArguments: Self.largestText)
     }
+
+    /// A window layout chosen for the window's size (Settings → Layout → By
+    /// Window Size, with the window sizes on) is laid out as its own is:
+    /// each one, chosen for a window forced to Narrow over the Sidebar,
+    /// still has a way to Settings on the screen.
+    func testSettingsOpensWithALayoutChosenForTheSize() {
+        for choice in ["sidebar", "tabsOnTop", "tabsInTitleBar", "focus"] {
+            XCTContext.runActivity(named: choice) { _ in
+                launch(["--layout", "sidebar", "--window-sizes", "on", "--window-size", "narrow", "--set", "navigation.layoutBySize.narrow=\(choice)"])
+                guard let how = openSettingsByVisibleControls() else {
+                    let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                    shot.name = "\(choice) for Narrow: no way to Settings"
+                    shot.lifetime = .keepAlways
+                    add(shot)
+                    XCTFail("\(choice) for Narrow: nothing on the screen opens Settings")
+                    return
+                }
+                XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "\(choice) for Narrow: Settings opened from \(how)")
+            }
+        }
+    }
 }

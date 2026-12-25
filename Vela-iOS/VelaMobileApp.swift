@@ -10,6 +10,10 @@ import VelaUI
 /// through the App Store, so there's no updater.
 @main
 struct VelaMobileApp: App {
+    /// Which ways round Vela may be: on iPhone, as Settings → Layout →
+    /// Rotate says (`RotationLock` in VelaUI).
+    @UIApplicationDelegateAdaptor(VelaMobileAppDelegate.self) private var appDelegate
+
     init() {
         // Siri and Shortcuts can launch Vela to run an action: register
         // its App Intents dependencies now, before anything can ask.

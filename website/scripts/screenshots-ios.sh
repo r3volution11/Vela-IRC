@@ -83,7 +83,7 @@ shots=(
   'sidebar-rail               iphone night  --set sidebar.compactStyle=rail'
   # Message layouts, timestamps on the right, and Focus.
   'layout-classic             both   night  --set chat.layout=classic'
-  'layout-columns             both   night  --set chat.layout=columns'
+  'layout-columns             both   night  --set chat.layout=columns --window-sizes on --set chat.layoutBySize.narrow=columns'
   # Custom in Name Above, and its format editor over Settings → Messages,
   # with the keyboard up (on iPhone, the insert buttons are above it).
   'layout-custom              both   night  --set chat.layout=custom'
@@ -125,10 +125,12 @@ shots=(
   'quick-connect-login        both   night  --no-networks --quick-connect "##programming" --quick-connect-login'
   'add-network                both   night  --add-network'
   'add-bouncer                both   night  --add-bouncer'
-  # Choose a Nickname as the first launch shows it, Customize Appearance
-  # at its first page, the sidebar's card with no networks (iPhone's panel;
-  # the iPad's welcome shots show it), and Libera.Chat asking for another
-  # nickname, with the sheet over its console.
+  # Already Use Vela? and Choose a Nickname as the first launch shows
+  # them, Customize Appearance at its first page, the sidebar's card with
+  # no networks (iPhone's panel; the iPad's welcome shots show it), and
+  # Libera.Chat asking for another nickname, with the sheet over its
+  # console.
+  'already-use-vela           both   night  --no-networks --setup-guide sync'
   'choose-a-nickname          both   night  --no-networks --setup-guide nick'
   'customize-appearance       both   night  --setup-guide theme'
   'iphone-empty-sidebar       iphone night  --no-networks --panel sidebar'
@@ -469,7 +471,7 @@ shot() {
   shift 4
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --demo-clock "$clock" --holiday-date "$holiday" --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --holiday-date "$holiday" --window-sizes off --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
     ! sleep "$settle" ||
     ! { [[ $udid != "$ipad" ]] || { status_time "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
@@ -490,7 +492,7 @@ shot() {
 warm_up() {
   appearance "$1" night
   xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" \
-    --theme "Vela Night" --preset modern >/dev/null
+    --window-sizes off --theme "Vela Night" --preset modern >/dev/null
   sleep $(( settle + 8 ))
 }
 

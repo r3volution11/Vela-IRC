@@ -154,7 +154,7 @@ extension MediaSite.Presentation {
     var summary: String {
         switch self {
         case .videoPlayer: "The title and thumbnail, then the site's own player when you press ▶."
-        case .nativePlayer: "The title, subreddit and author, then Vela's own player when you press ▶. No picture shows before that."
+        case .nativePlayer: "Vela's own player when you press ▶, with the post's title, subreddit and author where Reddit names the post. No picture shows before that."
         case .gif: "The GIF, played from its small video copy."
         case .gifFile: "The GIF or WebP itself, as linked."
         case .sticker: "Stickers, from their see-through animated image."

@@ -1,6 +1,7 @@
 ---
 title: Apple Intelligence & Translation
 description: Catch up on busy IRC channels with on-device Apple Intelligence summaries, translate messages from other languages, and proofread with Writing Tools in Vela.
+covers: [ai-providers, ai-privacy]
 ---
 
 # Apple Intelligence & Translation

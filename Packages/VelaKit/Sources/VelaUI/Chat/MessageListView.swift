@@ -81,15 +81,24 @@ struct MessageListView: View {
     @State private var typingShown = false
     /// The typing line's measured height.
     @State private var typingLineHeight: CGFloat = 0
+    #if os(macOS)
+    /// Settling the reader's place, held while the list's width changes,
+    /// once it holds still (`holdPlaceThroughWidthChange`).
+    @State private var widthSettle: Task<Void, Never>?
+    #endif
     /// This list's place in `messageListLink`, while it's on screen.
     @State private var linkToken: UUID?
     /// This list's place in the window's `ListHandover`, while it's on
     /// screen.
     @State private var handoverToken: UUID?
-    #if os(iOS)
     /// Putting the reading row back after the list's width changed
-    /// (`widthChanged`).
-    @State private var widthTask: Task<Void, Never>?
+    /// (`widthChanged`, iOS) or the window's size restyled its messages
+    /// (`sizeRestyled`).
+    @State private var placeTask: Task<Void, Never>?
+    #if os(macOS)
+    /// This list's place among the window's sizes' drag watchers
+    /// (`dragChanged`).
+    @State private var dragWatchToken: UUID?
     #endif
     /// Ties the rows' VoiceOver elements to the list's rotors
     /// (`MessageListRotors`).
@@ -121,6 +130,18 @@ struct MessageListView: View {
             modes: showsMode ? Dictionary(isupport.prefixes.map { ($0.symbol, $0.mode) }, uniquingKeysWith: { first, _ in first }) : [:],
             selfAccount: showsAccount ? session.account : nil
         )
+    }
+
+    /// One row of the list, which runs again only when what it's given
+    /// changes (`.equatable()`).
+    private func displayRow(_ item: DisplayItem, textGeneration: Int, stampRevision: Int, selection: RowSelection?) -> some View {
+        DisplayItemRow(
+            item: item,
+            textGeneration: textGeneration,
+            textStamp: stampRevision == 0 ? 0 : controller.textStamp(for: item),
+            selection: selection?.id == item.id ? selection : nil
+        )
+        .equatable()
     }
 
     var body: some View {
@@ -177,26 +198,16 @@ struct MessageListView: View {
         // On macOS 26, a short conversation has every row laid out
         // (`ListStackChoice`). Another stack makes the rows anew.
         let whole = controller.laysOutEveryRow(rows: items.count)
-        #if os(iOS)
         // A row being landed on (`correctLanding`): observed here, so only
         // that row gets its probe.
         let landingRow = controller.landingRow
-        #endif
         let rows = Group {
             HistoryHeader(buffer: buffer, title: BufferTitle.title(for: buffer, in: session))
             ForEach(items) { item in
-                DisplayItemRow(
-                    item: item,
-                    textGeneration: textGeneration,
-                    textStamp: stampRevision == 0 ? 0 : controller.textStamp(for: item),
-                    selection: selection?.id == item.id ? selection : nil
-                )
-                .equatable()
-                #if os(iOS)
-                .background {
-                    if landingRow == item.id { ListLandingProbe(controller: controller, row: item.id) }
-                }
-                #endif
+                displayRow(item, textGeneration: textGeneration, stampRevision: stampRevision, selection: selection)
+                    .background {
+                        if landingRow == item.id { ListLandingProbe(controller: controller, row: item.id) }
+                    }
             }
             // Room under the last row (and for the typing line), and the
             // target for scrolling to the bottom. Inside the stack, so
@@ -291,11 +302,11 @@ struct MessageListView: View {
         .onScrollTargetVisibilityChange(idType: DisplayItemID.self, threshold: 0.5) { visible in
             controller.showsNoRows = visible.allSatisfy { $0 == .end }
             // Transient layouts can report nothing visible; keep the last rows.
-            if let first = visible.first(where: { $0 != .end }) {
-                controller.topVisibleID = first
-                controller.visibleIDs = visible
-            }
+            controller.rowsInView(visible)
         }
+        // The reader's place, kept as the window's size restyles the
+        // messages. Nothing while the window sizes are off.
+        .modifier(KeepsPlaceThroughSizeRestyle(isActive: uiState.windowSizes.isActive) { sizeRestyled() })
         .onChange(of: LinesSignature(buffer.lines)) { _, _ in
             linesChanged()
             find?.linesChanged()
@@ -328,6 +339,11 @@ struct MessageListView: View {
             handoverToken = handover.token
             listOpened(items, handedOver: handover.place)
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
+            #if os(macOS)
+            if uiState.windowSizes.isActive, MessageListController.holdsRowsThroughDrags {
+                dragWatchToken = uiState.windowSizes.watchDrags { isDragging in dragChanged(isDragging) }
+            }
+            #endif
         }
         .onDisappear {
             controller.isShown = false
@@ -336,6 +352,10 @@ struct MessageListView: View {
             controller.handoverLanding?.cancel()
             #endif
             if let linkToken { messageListLink?.unregister(buffer.id, token: linkToken) }
+            #if os(macOS)
+            if let dragWatchToken { uiState.windowSizes.stopWatchingDrags(dragWatchToken) }
+            controller.dragHeldRow = nil
+            #endif
             if let handoverToken {
                 // Still in the window: the layout around it changed, or its
                 // tile folded away (`ListHandover`).
@@ -453,6 +473,8 @@ struct MessageListView: View {
     /// so the list stays there as it changes size (someone starts typing, a
     /// preview loads). SwiftUI took the row at the top as the position
     /// during the gesture. The list is already there, so nothing moves.
+    /// Likewise once a scroll back from past the end, by offset, has
+    /// settled at the bottom (`settleAtBottom`).
     private func holdEndIfAtBottom() {
         guard controller.isPinnedToBottom, controller.metrics.map(ScrollPinning.isAtBottom) == true,
               position.viewID(type: DisplayItemID.self) != .end else { return }
@@ -461,23 +483,29 @@ struct MessageListView: View {
 
     private func scrollMetricsChanged(from old: ScrollMetrics, to new: ScrollMetrics) {
         var new = new
-        #if os(iOS)
         // Against the width this list last saw, not `old`'s: SwiftUI can
         // hand over a geometry with the new width as the old one.
         let lastWidth = controller.listWidth
         controller.listWidth = new.containerWidth
         let isNewWidth = lastWidth > 0 && abs(new.containerWidth - lastWidth) > 0.5
+        #if os(iOS)
         if isNewWidth { controller.end.widthChanged() }
         #endif
         new.contentEnd = controller.contentEnd(in: new)
-        #if os(iOS)
+        #if os(macOS)
+        if controller.dragHeldRow != nil { checkHeldRow() }
+        #endif
         if isNewWidth {
+            // Before the new geometry is judged.
+            #if os(iOS)
             widthChanged()
+            #else
+            holdPlaceThroughWidthChange()
+            #endif
         } else if !controller.holdsPlace, controller.scrollDriver != .programmatic {
             // Not mid-jump, nor while the reader's row is held.
             controller.readingRow = controller.isPinnedToBottom ? nil : controller.topVisibleID
         }
-        #endif
         positionChanged(new)
 
         // Near the top and still scrolling up: fetch older history.
@@ -500,23 +528,152 @@ struct MessageListView: View {
     ///
     /// Not on the Mac, whose live resizing would scroll on every frame.
     private func widthChanged() {
-        guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.readingRow,
-              controller.displayCache.items.contains(where: { $0.id == row }) else { return }
+        guard !controller.isPinnedToBottom, !controller.isUserScrolling, let row = controller.readingRow else { return }
+        keepPlace(at: row)
+    }
+    #endif
+
+    /// The window's size changed the messages' style or density
+    /// (`WindowSizes`, `ChatStyle.applyingWindowSize`) while the reader was
+    /// up the conversation: the row they were reading stays at the top, as
+    /// through a change of width. At the newest line, the list follows it
+    /// as it does any change. On both platforms: the Mac commits a size
+    /// once, after a live resize, never on every frame.
+    private func sizeRestyled() {
+        guard !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
+        #if os(macOS)
+        if let held = controller.dragHeldRow {
+            // Held by its id through the drag (`dragChanged`): the restyle
+            // laid the rows out around it.
+            controller.restyleKeptRow = held
+            measureHeldRow(held)
+            return
+        }
+        #endif
+        // The row being read: the one a change of width holds, which on
+        // macOS 26 can slip from the top meanwhile
+        // (`holdPlaceThroughWidthChange`), or else the top row in view.
+        let row = controller.readingRow ?? controller.topVisibleID
+        controller.restyleKeptRow = row
+        if let row { keepPlace(at: row) }
+    }
+
+    #if os(macOS)
+    /// A drag that resizes the list started or ended (the window's edge,
+    /// the member list's divider, a tile's: `WindowSizes.watchDrags`).
+    ///
+    /// Up the conversation, the list holds the row being read by its id
+    /// through the drag, its top at the top, as a place kept through a
+    /// restyle goes: each frame then lays out the rows around it, rows
+    /// already built. Left to its offset, as a live resize was before,
+    /// each frame laid the rows out at a width they weren't measured at,
+    /// the stack estimated the rows above anew, the offset reached other
+    /// rows, and the stack built those: the place drifted, as far as the
+    /// newest line, and the rows built piled up for a restyle to render
+    /// every one again on the frame after it (346 to 424 rows of 1,000).
+    /// Scrolled up with the member list open, on an M5 Pro: a frame took a
+    /// median of 34 ms (12 to 17 ms held), a restyle with the frame after
+    /// it 290 to 430 ms (60 to 95 ms held).
+    ///
+    /// While it holds, a change of width's own hold gives way
+    /// (`holdPlaceThroughWidthChange`). Once it's over, the place settles as
+    /// after one (`settleHeldPlace`): the row's frame says whether it's at
+    /// the top (`correctLanding`), and the position holds where the list is
+    /// rather than the row (`releaseJumpTarget`), the list following the
+    /// newest line again if it's at it.
+    ///
+    /// On macOS 27 and later (`holdsRowsThroughDrags`, which says why), with
+    /// the window sizes on.
+    private func dragChanged(_ isDragging: Bool) {
+        if isDragging {
+            guard !controller.isPinnedToBottom, !controller.isUserScrolling,
+                  let row = controller.readingRow ?? controller.topVisibleID else { return }
+            placeTask?.cancel()
+            widthSettle?.cancel()
+            controller.readingRow = row
+            controller.dragHeldRow = row
+            controller.heldRowCorrections = 0
+            controller.holdPlace()
+            controller.beginProgrammaticScroll(holdsPlace: true) { _ in updatePill() }
+            // Its probe measures it through the drag.
+            controller.landingRow = row
+            position.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: 0))
+        } else if let row = controller.dragHeldRow {
+            controller.dragHeldRow = nil
+            placeTask?.cancel()
+            widthSettle?.cancel()
+            widthSettle = Task { @MainActor in
+                // A frame on, once the end's own layout is in.
+                try? await Task.sleep(for: .milliseconds(17))
+                // Its probe is done; a settle that measures the row puts
+                // one on it again.
+                controller.landingRowLanded(row)
+                // Another landing took over (a restyle as it settled), or
+                // another scroll did.
+                guard !Task.isCancelled, controller.isShown, controller.holdsPlace, stillHolds(row) else { return }
+                await settleHeldPlace(at: row)
+            }
+        }
+    }
+
+    /// The row a drag holds slipped from the top: SwiftUI misplaces a row
+    /// it holds now and then as it estimates the rows above anew (by
+    /// 153 pt in one frame of a drag here, where it stayed). Held again on
+    /// the next turn, with an anchor a hair from the last (an equal
+    /// position is ignored); three times running at most, until a frame
+    /// finds it in place.
+    private func checkHeldRow() {
+        guard !controller.heldRowCheckQueued else { return }
+        controller.heldRowCheckQueued = true
+        Task { @MainActor in
+            controller.heldRowCheckQueued = false
+            guard let row = controller.dragHeldRow, controller.landingRow == row, let frame = controller.landingRowFrame,
+                  let metrics = controller.metrics else { return }
+            let goal = min(max(0, frame.minY), max(0, metrics.contentHeight - metrics.containerHeight))
+            guard abs(goal - metrics.visibleMinY) > 1 else {
+                controller.heldRowCorrections = 0
+                return
+            }
+            guard controller.heldRowCorrections < 3, position.viewID(type: DisplayItemID.self) == row,
+                  controller.holdsPlace, !controller.isUserScrolling else { return }
+            controller.heldRowCorrections += 1
+            controller.beginProgrammaticScroll(holdsPlace: true) { _ in updatePill() }
+            let nudged = controller.heldRowCorrections % 2 == 1
+            position.scrollTo(id: row, anchor: UnitPoint(x: 0.5, y: nudged ? 0.0001 : 0))
+        }
+    }
+
+    /// How far a restyle in a drag left the row the drag holds from the
+    /// top, a frame on (`landingMiss`, for tests).
+    private func measureHeldRow(_ row: DisplayItemID) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(17))
+            guard controller.dragHeldRow == row, controller.landingRow == row, let frame = controller.landingRowFrame,
+                  let metrics = controller.metrics else { return }
+            let goal = min(max(0, frame.minY), max(0, metrics.contentHeight - metrics.containerHeight))
+            controller.landingMiss = goal - metrics.visibleMinY
+        }
+    }
+    #endif
+
+    /// Puts `row` back at the top once the rows are laid out anew, holding
+    /// the place meanwhile (`widthChanged`, `sizeRestyled`).
+    private func keepPlace(at row: DisplayItemID) {
+        guard controller.displayCache.items.contains(where: { $0.id == row }) else { return }
         // Nothing pins the list meanwhile, nor afterwards for showing the
         // newest line, as a short conversation does in a wider list.
         controller.holdPlace()
         controller.beginProgrammaticScroll(holdsPlace: true) { _ in updatePill() }
-        // After SwiftUI has laid the list out at the new width and placed
-        // it itself, from the rows' estimated heights: then to the row, as
-        // a jump goes, correcting once the rows around it are measured.
-        widthTask?.cancel()
-        widthTask = Task { @MainActor in
+        // After SwiftUI has laid the list out anew and placed it itself,
+        // from the rows' estimated heights: then to the row, as a jump
+        // goes, correcting once the rows around it are measured.
+        placeTask?.cancel()
+        placeTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(50))
             guard !Task.isCancelled, !controller.isUserScrolling else { return }
             scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
         }
     }
-    #endif
 
     /// Feeds where the list is to the pinning logic, which may ask to follow
     /// the newest line.
@@ -568,6 +725,131 @@ struct MessageListView: View {
         metrics.contentEnd = end
         positionChanged(metrics)
     }
+
+    #if os(macOS)
+    /// How long the list's width holds still before the place held through
+    /// its change is settled: longer than the pass or two it takes the list
+    /// to be laid out at a new width.
+    private static let widthSettleDelay: Duration = .milliseconds(300)
+
+    /// The list got wider or narrower (the window resized, the member list
+    /// shown, a tile's divider dragged) while the reader was up the
+    /// conversation: the position holds the row they were reading at the
+    /// top, and nothing pins the list until its width has held still a
+    /// moment (`widthSettleDelay`), which each change of a live resize
+    /// starts again. Then the row's own frame says whether it's at the top
+    /// (`WidthSettle`). If it is, the position lets go of it, as after a
+    /// jump (`releaseJumpTarget`), and the list follows the newest line
+    /// again only if it's at it (`ScrollPinning.widthSettled`). If it isn't,
+    /// it goes back there by its frame, or, out of view, as a jump goes,
+    /// with its corrections, and the place is held from there as on iOS
+    /// (`widthChanged`). Nothing is settled once another scroll has moved
+    /// the list since (a jump, Page Up): the place is then that scroll's to
+    /// keep or let go.
+    ///
+    /// The row is held from the first change on, and SwiftUI keeps placing
+    /// it a frame at a time, with nothing scrolling it there. Without it,
+    /// after Page Up or a jump, SwiftUI kept the offset instead: laid out
+    /// narrower, the rows above the reader grew taller, and the same offset
+    /// was much further up the conversation. On macOS 27.3, three pages up
+    /// in a channel of 1,000 messages, the top row went from message 928 to
+    /// 421 narrower, and to 844 wider again; in the 27.0 VM, hours back
+    /// (issue #118). SwiftUI places the row it holds from the estimated
+    /// heights of the rows above it, and can miss, by a few points or a few
+    /// rows (message 959 at the top for 965, a page up; on macOS 26, six
+    /// rows down, and a jump to it left the list where it was, as SwiftUI
+    /// took the row for where it had put it): hence the row's own frame
+    /// once the width holds still (`correctLanding`).
+    ///
+    /// Laid out at a new width, the lazy stack measures its rows anew and
+    /// estimates the rest again, and on macOS 27.0 the estimate can fall
+    /// short of where the reader is: a long channel's 37,846 points came out
+    /// at 35,420, with the reader at 35,415. AppKit then holds the list at
+    /// that end, where the stack lays out the space after the last row, at
+    /// the bottom of the view, as at the newest line. Narrower, the estimate
+    /// grew back on the next pass, but the list had taken that pass for the
+    /// reader going back down and followed the newest line from then on.
+    /// Wider, it stayed short, and the list stayed at the newest line
+    /// (issue #115). macOS 26 did the same, narrowing a conversation a page
+    /// up. The jump back to the row puts the list back up the conversation.
+    private func holdPlaceThroughWidthChange() {
+        // A drag holds the row itself, and settles it once it's over
+        // (`dragChanged`).
+        guard controller.dragHeldRow == nil, !controller.isPinnedToBottom, !controller.isUserScrolling else { return }
+        controller.holdPlace()
+        let row = controller.readingRow
+        if let row, position.viewID(type: DisplayItemID.self) != row, controller.displayCache.items.contains(id: row) {
+            position.scrollTo(id: row, anchor: .top)
+        }
+        let begun = controller.programmaticScrollGeneration
+        widthSettle?.cancel()
+        widthSettle = Task { @MainActor in
+            try? await Task.sleep(for: Self.widthSettleDelay)
+            guard !Task.isCancelled, controller.isShown, controller.holdsPlace, !controller.isUserScrolling,
+                  controller.programmaticScrollGeneration == begun else { return }
+            await settleHeldPlace(at: row)
+        }
+    }
+
+    /// Settles the place held through a change of width once the width has
+    /// held still (`holdPlaceThroughWidthChange`), or through a drag once
+    /// it's over (`dragChanged`): `row`, the row being read, is put back at
+    /// the top or let go (`WidthSettle`).
+    private func settleHeldPlace(at row: DisplayItemID?) async {
+        defer { updatePill() }
+        guard let row else {
+            if controller.widthSettled() { markAllSeen() }
+            return
+        }
+        switch settling(of: row) {
+        case .measure:
+            let generation = controller.programmaticScrollGeneration
+            controller.landingRow = row
+            await correctLanding(on: row, at: 0, holdsPlace: true)
+            let laidOut = controller.landingRowFrame != nil
+            controller.landingRowLanded(row)
+            guard !Task.isCancelled, controller.holdsPlace, !controller.isUserScrolling else { return }
+            if !laidOut {
+                // Not laid out after all: SwiftUI's report was stale.
+                scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
+                return
+            }
+            // Put back by its frame: the place is held from there, as
+            // after the jump. Let go, a row put back a page from the
+            // newest line could take the list for being near it, and
+            // follow it (`ScrollPinning.settle`).
+            guard controller.programmaticScrollGeneration == generation else { return }
+            releaseJumpTarget(row)
+            if controller.widthSettled() { markAllSeen() }
+        case .jump:
+            scroll(to: row, at: 0, quietly: true, holdsPlace: true, measuresRow: true)
+        case .letGo:
+            releaseJumpTarget(row)
+            if controller.widthSettled() { markAllSeen() }
+        }
+    }
+
+    /// What becomes of the row the reader was reading once the list's
+    /// width holds still (`holdPlaceThroughWidthChange`).
+    private enum WidthSettle {
+        /// In view, and still held: its own frame says whether it's at the
+        /// top, and puts it there if not, holding the place from there.
+        case measure
+        /// Out of view, or no longer held: a jump back to it.
+        case jump
+        /// The list is too short to scroll, the row is gone, or the list is
+        /// at the newest line with the row in view, as far up as it goes.
+        case letGo
+    }
+
+    private func settling(of row: DisplayItemID) -> WidthSettle {
+        guard let metrics = controller.metrics, !metrics.fitsWithoutScrolling,
+              controller.displayCache.items.contains(id: row) else { return .letGo }
+        guard controller.visibleIDs.contains(row) else { return .jump }
+        if ScrollPinning.isAtBottom(metrics) { return .letGo }
+        return position.viewID(type: DisplayItemID.self) == row ? .measure : .jump
+    }
+    #endif
 
     private func updatePill() {
         let farFromBottom = controller.metrics.map { $0.distanceFromBottom > $0.containerHeight * 0.5 } ?? false
@@ -705,6 +987,7 @@ struct MessageListView: View {
         let wholly = controller.showsNoRows && end.maxY < metrics.visibleMinY - 0.5
         guard partly || wholly else { return false }
         position.scrollTo(y: max(0, end.maxY - metrics.containerHeight))
+        controller.pastEndPosition = position
         return true
     }
 
@@ -748,7 +1031,23 @@ struct MessageListView: View {
                     position.scrollTo(id: DisplayItemID.end, anchor: UnitPoint(x: 0.5, y: anchor))
                 }
             case .done(let settleBack):
-                if settleBack { position.scrollTo(id: DisplayItemID.end, anchor: .bottom) }
+                let pastEnd = controller.pastEndPosition
+                controller.pastEndPosition = nil
+                if settleBack {
+                    position.scrollTo(id: DisplayItemID.end, anchor: .bottom)
+                } else if pastEnd == position {
+                    // Brought back by offset (`scrollBackFromPastTheEnd`),
+                    // and nothing has moved the list since (Page Up, a
+                    // jump): held by the space after the last row again,
+                    // or the offset stays the position. Then the next
+                    // change of width, as the stack estimated the rows
+                    // above anew, left the list at that offset among rows
+                    // from hours up the conversation: in the macOS 27.0
+                    // VM, 100 to 150 ms of them as a window's edge went
+                    // back out after a card had docked above the message
+                    // box (and up to a second on macOS 26).
+                    holdEndIfAtBottom()
+                }
                 return
             }
         }
@@ -1051,9 +1350,9 @@ struct MessageListView: View {
     /// Jumps to a row, with its anchor `anchorY` of the way down the list
     /// (0.5 centers it, 0 puts it at the top). `quietly`: at once, never
     /// gliding. `holdsPlace`: nothing pins the list meanwhile
-    /// (`ScrollPinning.holdPlace`). `measuresRow`: on iOS, the row's own
-    /// frame has the last word (`correctLanding`), for a place kept as the
-    /// layout changes.
+    /// (`ScrollPinning.holdPlace`). `measuresRow`: the row's own frame has
+    /// the last word (`correctLanding`), for a place kept as the layout
+    /// changes.
     private func scroll(to id: DisplayItemID, at anchorY: CGFloat, quietly: Bool, holdsPlace: Bool = false, measuresRow: Bool = false) {
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
@@ -1077,55 +1376,54 @@ struct MessageListView: View {
             // Far away rows have estimated heights: jump, then correct once
             // the rows around the target have been laid out.
             // (An equal ScrollPosition is ignored, hence the nudged anchors.)
-            #if os(iOS)
             if measuresRow { controller.landingRow = id }
-            #endif
             position.scrollTo(id: id, anchor: anchor)
             let nudged = anchorY >= 0.5 ? anchorY - 0.001 : anchorY + 0.001
             Task {
-                #if os(iOS)
                 defer { if measuresRow { controller.landingRowLanded(id) } }
-                #endif
                 for nudge in [nudged, anchorY, nudged] {
                     try? await Task.sleep(for: .milliseconds(50))
                     guard stillHolds(id) else { return }
                     position.scrollTo(id: id, anchor: UnitPoint(x: 0.5, y: nudge))
                 }
-                #if os(iOS)
                 if measuresRow {
                     await correctLanding(on: id, at: anchorY, holdsPlace: holdsPlace)
                     releaseJumpTarget(id)
                     return
                 }
-                #endif
                 try? await Task.sleep(for: .milliseconds(100))
                 releaseJumpTarget(id)
             }
         }
     }
 
-    #if os(iOS)
     /// A jump to a row in a list whose rows above it aren't laid out yet (a
     /// list just made as an iPhone turned, say) goes where their estimated
     /// heights put the row, and SwiftUI keeps going there: on a Pro Max
     /// turned back upright, the row came back 357 points down, and neither
-    /// the nudges nor another jump moved it. The row's own frame, once it's
+    /// the nudges nor another jump moved it. On the Mac, the row a live
+    /// resize held at the top (`holdPlaceThroughWidthChange`, `dragChanged`)
+    /// came back six rows down on macOS 26, and a jump to it left the list
+    /// where it was; a restyle by the window's size (`sizeRestyled`) lays
+    /// the rows above it out anew as well. The row's own frame, once it's
     /// laid out (`ListLandingProbe`), says where it is: the list goes there
     /// by its offset, as often as the frame moves, a few times at most. Only
     /// while nothing else has moved the list: the position still holds the
-    /// row, or the offset this put there.
+    /// row, or the offset this put there, and no drag holds a row
+    /// (`dragHoldsRow`).
     private func correctLanding(on id: DisplayItemID, at anchorY: CGFloat, holdsPlace: Bool) async {
         var lastGoal: CGFloat?
         for _ in 0..<6 {
             let held = position.viewID(type: DisplayItemID.self)
-            guard held == id || (held == nil && lastGoal != nil),
-                  !controller.isPinnedToBottom, !controller.isUserScrolling,
+            guard !Task.isCancelled, held == id || (held == nil && lastGoal != nil),
+                  !controller.isPinnedToBottom, !controller.isUserScrolling, !controller.dragHoldsRow,
                   let metrics = controller.metrics else { return }
             if let frame = controller.landingRowFrame {
                 // The anchor's point of the row on the anchor's point of
                 // the list (a `UnitPoint`, as `scrollTo(id:anchor:)` goes).
                 let goal = min(max(0, frame.minY + anchorY * (frame.height - metrics.containerHeight)),
                                max(0, metrics.contentHeight - metrics.containerHeight))
+                controller.landingMiss = goal - metrics.visibleMinY
                 guard abs(goal - metrics.visibleMinY) > 1, goal != lastGoal else { return }
                 lastGoal = goal
                 controller.beginProgrammaticScroll(holdsPlace: holdsPlace) { follow in
@@ -1137,7 +1435,6 @@ struct MessageListView: View {
             try? await Task.sleep(for: .milliseconds(50))
         }
     }
-    #endif
 
     /// A landing's corrections go on only while nothing else has moved the
     /// list since: the position still holds the row it went to, and the
@@ -1147,9 +1444,11 @@ struct MessageListView: View {
     /// taken it to the newest line, and the list then followed again: a
     /// tug of war. On macOS 26 most of the freezes left after dropping the
     /// size-change anchor came within a moment of a jump
-    /// (`MessageListFuzzTests`).
+    /// (`MessageListFuzzTests`). A drag that holds a row wins as well, even
+    /// one holding the same row (`dragHoldsRow`).
     private func stillHolds(_ id: DisplayItemID) -> Bool {
         position.viewID(type: DisplayItemID.self) == id && !controller.isPinnedToBottom && !controller.isUserScrolling
+            && !controller.dragHoldsRow
     }
 
     /// Once a jump to a line has landed, the scroll position holds where the
@@ -1160,7 +1459,7 @@ struct MessageListView: View {
     /// Where the clip view shows the list (`ClipViewSync.shown`).
     private func releaseJumpTarget(_ id: DisplayItemID) {
         guard position.viewID(type: DisplayItemID.self) == id, !controller.isPinnedToBottom,
-              !controller.isUserScrolling, let metrics = controller.shownMetrics else { return }
+              !controller.isUserScrolling, !controller.dragHoldsRow, let metrics = controller.shownMetrics else { return }
         position.scrollTo(y: metrics.visibleMinY)
     }
 
@@ -1320,6 +1619,32 @@ nonisolated enum KeyboardPaging {
     }
 }
 
+/// Tells the list when its tile's size, not the person, changed how its
+/// messages look (`ChatStyle.ownShape`): the style or spacing shown moved
+/// while their own stayed. A change of their own, in Settings or from a
+/// preset, goes as it always has. Reads the style in a body of its own,
+/// beside the list's, and nothing while the window sizes are off.
+private struct KeepsPlaceThroughSizeRestyle: ViewModifier {
+    let isActive: Bool
+    let restyled: () -> Void
+    @Environment(\.chatStyle) private var style
+
+    private struct Shapes: Equatable {
+        var shown: ChatStyle.MessageShape
+        var own: ChatStyle.MessageShape
+    }
+
+    func body(content: Content) -> some View {
+        if isActive {
+            content.onChange(of: Shapes(shown: style.shape, own: style.ownShape ?? style.shape)) { old, new in
+                if old.own == new.own, old.shown != new.shown { restyled() }
+            }
+        } else {
+            content
+        }
+    }
+}
+
 /// Hands the list's controller what its tile lets move and play
 /// (`TileMotion`), from a body of its own: the list's body never reads it,
 /// so switching tiles doesn't run that body.
@@ -1335,7 +1660,6 @@ private struct MessageListMotionReader: View {
     }
 }
 
-#if os(iOS)
 /// The frame of the row a landing is going to, in the list's content
 /// (`MessageListView.correctLanding`): on that row only, and only while it
 /// lands.
@@ -1350,7 +1674,6 @@ private struct ListLandingProbe: View {
             }
     }
 }
-#endif
 
 /// A conversation shorter than the list sits at its bottom, on the message
 /// box, as in Messages: on iOS, the rows are laid out at the bottom of
@@ -1401,21 +1724,17 @@ private struct ListScrollPosition: ViewModifier {
 }
 
 extension ScrollMetrics {
-    #if os(iOS)
-    private static let tracksWidth = true
-    #else
-    private static let tracksWidth = false
-    #endif
-
     init(_ geometry: ScrollGeometry) {
         self.init(
             visibleMinY: geometry.visibleRect.minY,
             visibleMaxY: geometry.visibleRect.maxY,
             contentHeight: geometry.contentSize.height,
             containerHeight: geometry.containerSize.height,
-            // Only iOS keeps the place through a new width (`widthChanged`):
-            // on the Mac, the width alone doesn't report a change.
-            containerWidth: Self.tracksWidth ? geometry.containerSize.width : 0
+            // The reader's place is kept through a new width: on iOS by
+            // putting the row at the top back (`widthChanged`), on the Mac by
+            // holding it until the width holds still
+            // (`holdPlaceThroughWidthChange`).
+            containerWidth: geometry.containerSize.width
         )
     }
 }

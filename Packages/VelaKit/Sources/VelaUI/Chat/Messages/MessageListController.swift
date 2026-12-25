@@ -62,14 +62,16 @@ final class MessageListController {
     /// list appears (`trackLines()`), not in `init`: SwiftUI makes a
     /// controller every time the list's parent runs and keeps only the first.
     @ObservationIgnored var lineTracker: LineTracker?
-    @ObservationIgnored var topVisibleID: DisplayItemID?
+    /// The row at the top of those at least half in view (`rowsInView`).
+    @ObservationIgnored private(set) var topVisibleID: DisplayItemID?
     /// The row at the top as the list's width last held, while the reader
     /// is up the conversation: where it goes back to when the width changes
-    /// (`MessageListView.widthChanged`).
+    /// (`MessageListView.widthChanged`), and on the Mac what the position
+    /// holds through the change (`holdPlaceThroughWidthChange`) or a drag
+    /// (`dragChanged`).
     @ObservationIgnored var readingRow: DisplayItemID?
     /// The list's width at the last scroll geometry change.
     @ObservationIgnored var listWidth: CGFloat = 0
-    #if os(iOS)
     /// The row a landing is going to, which measures itself meanwhile
     /// (`MessageListView.correctLanding`). Observed by the list's body, so
     /// that row alone gets its probe.
@@ -78,17 +80,67 @@ final class MessageListController {
     }
     /// `landingRow`'s frame in the list's content, once it's laid out.
     @ObservationIgnored private(set) var landingRowFrame: CGRect?
+    /// How far the row was from where it was going when the last landing
+    /// that measured it last looked, in points: for tests.
+    @ObservationIgnored var landingMiss: CGFloat?
+    /// The row the last restyle by the window's size held at the top
+    /// (`MessageListView.sizeRestyled`): for tests.
+    @ObservationIgnored var restyleKeptRow: DisplayItemID?
+    #if os(macOS)
+    /// The row the list holds by its id through a drag that resizes it,
+    /// up the conversation (`MessageListView.dragChanged`).
+    @ObservationIgnored var dragHeldRow: DisplayItemID?
+    /// A check that the held row is still at the top is queued
+    /// (`MessageListView.checkHeldRow`), and how many times running it put
+    /// the row back.
+    @ObservationIgnored var heldRowCheckQueued = false
+    @ObservationIgnored var heldRowCorrections = 0
+
+    /// Whether a drag holds the row being read (`dragChanged`): on macOS 27
+    /// and later. macOS 26 keeps the offset through each change of width,
+    /// not the row SwiftUI was told to hold: held, the row slipped from the
+    /// top in 29 to 35 of 46 frames of a drag, by up to 2,361 points, each
+    /// time put back on the next turn, and a restyle that came on a slipped
+    /// frame lost it, 115 to 485 points off. There, a change of width's own
+    /// hold (`MessageListView.holdPlaceThroughWidthChange`) holds it, a
+    /// restyle puts it back (`keepPlace`), and once the width holds still
+    /// its frame puts it back at the top.
+    static var holdsRowsThroughDrags: Bool {
+        if #available(macOS 27, *) { true } else { false }
+    }
+    #endif
+
+    /// Whether a drag holds a row (`dragHeldRow`, on the Mac): the scroll
+    /// position is the drag's until it's over, and a landing still going
+    /// from before it gives way (`MessageListView.stillHolds`,
+    /// `correctLanding`, `releaseJumpTarget`). In the macOS 27.0 VM a drag
+    /// often began while the last one's settle was still measuring the
+    /// same row (7 drags of 32 in `SizeSwitchHostedTests`), and that settle
+    /// let the list go to its offset and took the row's probe: the drag no
+    /// longer held the row or measured it, and the restyle in it lost the
+    /// place.
+    var dragHoldsRow: Bool {
+        #if os(macOS)
+        dragHeldRow != nil
+        #else
+        false
+        #endif
+    }
 
     func landingRowLaidOut(_ row: DisplayItemID, at frame: CGRect) {
         guard row == landingRow else { return }
         landingRowFrame = frame
     }
 
-    /// The landing on `row` is over: its probe goes.
+    /// The landing on `row` is over: its probe goes, unless a drag holds
+    /// that row now, whose probe measures it until the drag is over
+    /// (`MessageListView.dragChanged`).
     func landingRowLanded(_ row: DisplayItemID) {
+        #if os(macOS)
+        if dragHeldRow == row { return }
+        #endif
         if landingRow == row { landingRow = nil }
     }
-    #endif
     /// Where the space after the last row is (`ListEnd`).
     @ObservationIgnored var end = ListEnd()
     /// Every row laid out, or only those near what's shown
@@ -130,6 +182,10 @@ final class MessageListController {
     /// The checks that a scroll to the bottom got there
     /// (`MessageListView.scrollToBottom`).
     @ObservationIgnored var bottomCheck: Task<Void, Never>?
+    /// The position a scroll back from past the end left, by offset, until
+    /// its checks end at the bottom and hold the end by its id again, if
+    /// nothing has moved the list since (`MessageListView.settleAtBottom`).
+    @ObservationIgnored var pastEndPosition: ScrollPosition?
     #if os(macOS)
     /// The reader's place, handed to a list made anew, waiting for the
     /// list's first layout (`MessageListView.landOnceLaidOut`).
@@ -445,6 +501,11 @@ final class MessageListController {
     /// width (`ScrollPinning.holdsPlace`).
     var holdsPlace: Bool { pinning.holdsPlace }
 
+    /// See `ScrollPinning.widthSettled()`.
+    func widthSettled() -> Bool {
+        pinning.widthSettled()
+    }
+
     /// Marks a programmatic scroll as running for `seconds`: geometry
     /// changes meanwhile don't pin or unpin. Afterwards the pinned state is
     /// re-derived from where the list landed (`ScrollPinning.settle`) and
@@ -465,6 +526,12 @@ final class MessageListController {
             try? await Task.sleep(for: .seconds(seconds))
             guard let self, generation == self.programmaticScrollGeneration else { return }
             let follow = self.pinning.settle(followsNearBottom: followsNearBottom)
+            #if os(macOS)
+            // The row it left at the top, for a change of width
+            // (`MessageListView.holdPlaceThroughWidthChange`): after Page Up,
+            // say, nothing else may move the list to note it by.
+            if !self.pinning.holdsPlace { self.readingRow = self.pinning.isPinned ? nil : self.topVisibleID }
+            #endif
             completion(follow)
         }
     }
@@ -587,7 +654,20 @@ final class MessageListController {
 
     /// Rows at least half in view, top to bottom, with `.end` while the
     /// space after the last row is (`onScrollTargetVisibilityChange`).
-    @ObservationIgnored var visibleIDs: [DisplayItemID] = []
+    @ObservationIgnored private(set) var visibleIDs: [DisplayItemID] = []
+    /// Where `topVisibleID` is in the rows, to find it near next time.
+    @ObservationIgnored private var topVisibleIndex: Int?
+
+    /// SwiftUI's report of the rows in view: put in the rows' order, as it
+    /// comes in none (`DisplayItems.inOrder`). A report with no rows in it,
+    /// as transient layouts give, keeps the last rows.
+    func rowsInView(_ visible: [DisplayItemID]) {
+        guard let (ids, top) = displayCache.items.inOrder(visible, near: topVisibleIndex) else { return }
+        topVisibleIndex = top
+        topVisibleID = ids.first
+        visibleIDs = ids
+    }
+
     /// SwiftUI's latest report shows no rows in view (`visibleIDs` keeps the
     /// last rows seen instead).
     @ObservationIgnored var showsNoRows = false
@@ -1191,10 +1271,21 @@ enum TimestampMetrics {
     /// always for the same one; comparing is cheaper than hashing.
     private static var last: (key: Key, width: CGFloat)?
 
-    /// The widest time at `size` (default: `style.timestampFont`'s size).
-    static func columnWidth(style: ChatStyle, bracketed: Bool, size: Double? = nil) -> CGFloat {
-        let size = size ?? max(9, style.fontSize - 2)
-        let key = Key(localeIdentifier: style.timestampLocaleIdentifier, pattern: style.timestampPattern, size: size, bracketed: bracketed)
+    /// The widest time at `size` (default: `style.timestampFont`'s size),
+    /// in `pattern` (default: the timestamps', `style.timestampPattern`).
+    static func columnWidth(style: ChatStyle, bracketed: Bool, size: Double? = nil, pattern: String? = nil) -> CGFloat {
+        columnWidth(
+            pattern: pattern ?? style.timestampPattern,
+            localeIdentifier: style.timestampLocaleIdentifier,
+            size: size ?? max(9, style.fontSize - 2),
+            bracketed: bracketed
+        )
+    }
+
+    /// The widest time in `pattern`, written in `localeIdentifier`'s
+    /// language and region, at `size`.
+    static func columnWidth(pattern: String, localeIdentifier: String, size: Double, bracketed: Bool) -> CGFloat {
+        let key = Key(localeIdentifier: localeIdentifier, pattern: pattern, size: size, bracketed: bracketed)
         if let last, last.key == key { return last.width }
         if let cached = cache[key] {
             last = (key, cached)
@@ -1208,7 +1299,8 @@ enum TimestampMetrics {
             calendar.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: hour, minute: minute, second: second))
         }
         let widest = samples.map { date -> CGFloat in
-            let text = bracketed ? style.bracketedTimestamp(date) : style.timestamp(date)
+            let time = ChatStyle.timestamp(date, pattern: pattern, localeIdentifier: localeIdentifier)
+            let text = bracketed ? TimestampFormat.bracketed(time) : time
             return (text as NSString).size(withAttributes: [.font: font]).width
         }.max() ?? 36
         let width = ceil(widest) + 1

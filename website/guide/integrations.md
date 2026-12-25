@@ -1,6 +1,7 @@
 ---
 title: Integrations
 description: Settings → Integrations lists what works with Vela, from Alfred and Raycast to Siri, Spotlight, AppleScript, vela:// links and the app for IRC links. On iPhone and iPad, it's Siri & Spotlight.
+covers: [siri-shortcuts, automation]
 ---
 
 # Integrations

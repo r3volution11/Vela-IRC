@@ -1,6 +1,7 @@
 ---
 title: Install
 description: Get Vela for Mac as a download or from the Mac App Store, and for iPhone and iPad from the App Store, and keep it up to date. Vela needs macOS 26, iOS 26 or iPadOS 26 or later.
+covers: [updates]
 ---
 
 <script setup>
@@ -76,7 +77,7 @@ It's the same app either way. What differs is how it updates, and a few things t
 | **Updates** | Vela updates itself. See [Updates](/guide/updates). | Through the App Store, like any app from it |
 | **Beta versions** | Yes, if you choose them in **Settings → Updates**. See [Beta Versions](/guide/beta). | No |
 | **Alfred workflow** | **Install Workflow…** in **Settings → Integrations** installs the copy that comes with Vela | **Download Workflow** in **Settings → Integrations** downloads it |
-| **First launch** | Goes straight to the welcome | Asks you to agree to the [Community Terms](/terms), once |
+| **First launch** | Goes straight to [setting up](/guide/first-launch) | Asks you to agree to the [Community Terms](/terms) first, once |
 | **Price** | Free | Free |
 
 See [Alfred & Raycast](/guide/alfred-and-raycast#alfred-install) for the workflow.

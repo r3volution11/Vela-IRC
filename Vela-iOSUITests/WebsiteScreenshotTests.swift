@@ -55,7 +55,9 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCUIDevice.shared.appearance = theme == Self.light ? .light : .dark
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--theme", theme, "--preset", "modern"] + arguments
+        app.launchArguments = [
+            "--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--window-sizes", "off", "--theme", theme, "--preset", "modern",
+        ] + arguments
         app.launch()
         self.app = app
         if waitsForComposer {

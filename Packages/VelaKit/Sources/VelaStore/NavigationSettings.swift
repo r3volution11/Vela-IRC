@@ -76,6 +76,52 @@ public enum WidePaneStyle: String, Codable, Sendable, CaseIterable, SettingValue
     case floating
 }
 
+/// Whether Vela turns as an iPhone does (`navigation.rotation`): Settings →
+/// Layout → iPhone and Narrow Windows → Rotate. Some layouts suit a small
+/// iPhone better one way round, so a person can keep Vela that way. An iPad
+/// window can't lock its rotation, so iPad and the Mac ignore it.
+public enum PhoneRotation: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// With the iPhone: upright, or on its side either way round, as the
+    /// iPhone is held. Never upside down, as iPhone apps aren't.
+    case withDevice
+    /// Upright Only: upright however the iPhone is held.
+    case upright
+    /// Sideways Only: on its side, either way round, however the iPhone is
+    /// held.
+    case sideways
+}
+
+// In an extension, so the settings reference (website/scripts/generate.mjs)
+// reads only the setting's own values from the enum above.
+extension PhoneRotation {
+    /// The ways round Vela's interface can be, as UIKit's
+    /// `UIInterfaceOrientation` names them. Kept free of UIKit so the
+    /// mapping is tested on the Mac and iOS alike.
+    public enum Orientation: Sendable, CaseIterable, Hashable {
+        case portrait
+        case portraitUpsideDown
+        case landscapeLeft
+        case landscapeRight
+    }
+
+    /// The orientations Vela allows with this choice: on an iPhone
+    /// (`onPhone`), what the choice says, within what the app's Info.plist
+    /// allows an iPhone (upright and both sides); on an iPad, every one,
+    /// whatever the choice.
+    public func orientations(onPhone: Bool) -> Set<Orientation> {
+        guard onPhone else { return Set(Orientation.allCases) }
+        return switch self {
+        case .withDevice: [.portrait, .landscapeLeft, .landscapeRight]
+        case .upright: [.portrait]
+        case .sideways: [.landscapeLeft, .landscapeRight]
+        }
+    }
+
+    /// Whether the choice holds Vela one way round, so choosing it turns
+    /// Vela at once if it's the other way (`UIWindowScene.requestGeometryUpdate`).
+    public var locks: Bool { self != .withDevice }
+}
+
 /// What the wide layouts (the Mac's window, an iPad's) do when the sidebar,
 /// a readable conversation and the member list don't all fit
 /// (`navigation.whenNoRoom`): Settings → Layout → When There's No Room for
@@ -114,6 +160,13 @@ extension SettingKey where Value == NavigationStyle {
     public static var navigationStyle: SettingKey<NavigationStyle> {
         .init("navigation.style", default: .sidebar,
               summary: "Navigate servers and channels with the sidebar, with tab stacks, or with neither (focus): then the command palette and ⌘1–⌘9 switch channels.")
+    }
+}
+
+extension SettingKey where Value == PhoneRotation {
+    public static var navigationRotation: SettingKey<PhoneRotation> {
+        .init("navigation.rotation", default: .withDevice,
+              summary: "On iPhone: withDevice turns Vela as you turn the iPhone, upright or on either side; upright keeps Vela upright however you hold the iPhone; sideways keeps it on its side, either way round. iPad and the Mac ignore it.")
     }
 }
 
@@ -202,6 +255,7 @@ enum NavigationSettingsCatalog {
     static var descriptors: [SettingDescriptor] {
         [
             SettingKey.navigationStyle.descriptor,
+            SettingKey.navigationRotation.descriptor,
             SettingKey.sidebarCompactStyle.descriptor,
             SettingKey.sidebarWideStyle.descriptor,
             SettingKey.navigationPanes.descriptor,

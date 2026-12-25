@@ -1,6 +1,7 @@
 ---
 title: Support
 description: Get help with Vela on Mac, iPhone and iPad. Ask in #vela on Libera.Chat, email support@velairc.app, report bugs on GitHub, and deal with abuse on IRC networks.
+covers: [report-and-hide]
 ---
 
 # Support

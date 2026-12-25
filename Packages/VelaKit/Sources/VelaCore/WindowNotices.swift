@@ -17,14 +17,27 @@ public enum WindowNotice: Hashable, Sendable {
     /// An offer to someone upgrading from Vela 1: Set Up Vela's Customize
     /// Appearance (``SetupGuide/showsUpgradeOffer``).
     case setupOffer
+    /// An offer when a window's size has Vela show another message style
+    /// than the person's (Vela 2.7's window sizes): "Messages are in Modern
+    /// here: Columns needs a wider window", with Keep Columns. Not counted
+    /// against the one offer a launch, since it comes of something the
+    /// person did (resized the window, turned the iPhone); answered once
+    /// for each size and style, and goes by itself after a few moments
+    /// (``timedOut(_:at:)``).
+    case sizeSwitch(SizeSwitchOffer)
 
-    /// An offer, rather than app status: at most one a launch, and answered
-    /// once, whatever the answer.
+    /// An offer, rather than app status: at most one a launch (but a size's
+    /// switch), and answered once, whatever the answer.
     public var isOffer: Bool {
         switch self {
         case .historyKept: false
-        case .setupOffer: true
+        case .setupOffer, .sizeSwitch: true
         }
+    }
+
+    /// The card for a window's size (``sizeSwitch(_:)``).
+    public var isSizeSwitch: Bool {
+        if case .sizeSwitch = self { true } else { false }
     }
 
     /// What its answer is stored under (``LaunchRecord/recordNoticeAnswered(_:version:)``).
@@ -33,7 +46,47 @@ public enum WindowNotice: Hashable, Sendable {
         switch self {
         case .historyKept: HistorySaveMigration.keptHistoryEvent
         case .setupOffer: "setupGuide.upgradeOffer"
+        case .sizeSwitch(let offer): offer.recordID
         }
+    }
+}
+
+/// What the size card offers back: in windows (or tiles) `size` wide,
+/// Vela shows `shown` (Modern) in place of the person's own `own`
+/// (Columns). Answered once on each device for each size and style
+/// (``recordID``), the way "when it matters" has it: a first iPhone after
+/// a Mac asks again.
+public struct SizeSwitchOffer: Hashable, Sendable {
+    public var size: WidthClass
+    public var own: ChatLayout
+    public var shown: ChatLayout
+    /// The tile it's about, where the card goes when it's the active one;
+    /// not part of what the offer is (two tiles switched alike are one
+    /// offer).
+    public var tile: TileID?
+
+    public init(size: WidthClass, own: ChatLayout, shown: ChatLayout, tile: TileID? = nil) {
+        self.size = size
+        self.own = own
+        self.shown = shown
+        self.tile = tile
+    }
+
+    /// "windowSize.messageStyle.narrow.columns".
+    public var recordID: String { "windowSize.messageStyle.\(size.rawValue).\(own.rawValue)" }
+
+    /// Recorded the first time the card goes by itself unanswered
+    /// (``WindowNotices/timedOut(_:at:)``).
+    public var timeoutEvent: String { "\(recordID).timedOut" }
+
+    public static func == (lhs: SizeSwitchOffer, rhs: SizeSwitchOffer) -> Bool {
+        lhs.size == rhs.size && lhs.own == rhs.own && lhs.shown == rhs.shown
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(size)
+        hasher.combine(own)
+        hasher.combine(shown)
     }
 }
 
@@ -45,6 +98,11 @@ public enum WindowNotice: Hashable, Sendable {
 /// The window says what could show (``update(candidates:isCalm:now:)``);
 /// this decides. The card stays until it's answered, or until it no longer
 /// applies (history was turned off).
+///
+/// The size card (``WindowNotice/sizeSwitch(_:)``) is the exception that
+/// comes of what the person did: it isn't held to one offer a launch, it
+/// waits ``sizeSwitchSettle`` (a second) once it applies rather than the
+/// launch's three, and unanswered it goes by itself (``timedOut(_:at:)``).
 @MainActor
 @Observable
 public final class WindowNotices {
@@ -52,6 +110,10 @@ public final class WindowNotices {
     public private(set) var shown: WindowNotice?
     /// Counts answers, so what's worked out from them is again.
     public private(set) var answers = 0
+    /// The tile the size card is in, while it shows: the one it's about
+    /// when that's the active tile (``SizeSwitchOffer/tile``), or nil for
+    /// where the window's cards go.
+    public private(set) var sizeCardTile: TileID?
 
     @ObservationIgnored private let record: LaunchRecord
     @ObservationIgnored private let version: String
@@ -62,9 +124,17 @@ public final class WindowNotices {
     @ObservationIgnored public private(set) var offeredThisLaunch = false
     /// After an answer, the next card waits as long as at launch.
     @ObservationIgnored private var quietUntil: Date?
+    /// When each size card began to apply: it shows a moment after.
+    @ObservationIgnored private var sizeSwitchSince: [WindowNotice: Date] = [:]
+    /// Size cards that went by themselves this launch: not again until the
+    /// next.
+    @ObservationIgnored private var timedOutThisLaunch: Set<String> = []
 
     /// How long after the window appears, or after an answer, before a card.
     public static let settleDelay: TimeInterval = 3
+    /// How long a size card waits once its size applies (and after the
+    /// window appears): long enough for a resize or a turn to rest.
+    public static let sizeSwitchSettle: TimeInterval = 1
 
     public init(record: LaunchRecord, version: String) {
         self.record = record
@@ -76,10 +146,11 @@ public final class WindowNotices {
         if windowAppearedAt == nil { windowAppearedAt = now }
     }
 
-    /// Whether `notice` was answered on this device.
+    /// Whether `notice` was answered on this device (or, a size card, went
+    /// by itself this launch).
     public func isAnswered(_ notice: WindowNotice) -> Bool {
         _ = answers
-        return record.isNoticeAnswered(notice.answerID)
+        return record.isNoticeAnswered(notice.answerID) || timedOutThisLaunch.contains(notice.answerID)
     }
 
     /// `notice` was answered (any button, OK or Not Now): it goes, for good
@@ -101,18 +172,56 @@ public final class WindowNotices {
         if let shown, !open.contains(shown) {
             self.shown = nil
         }
+        // The size card follows the tile it's about as the active tile
+        // changes.
+        if let shown, case .sizeSwitch(let offer)? = open.first(where: { $0 == shown }) {
+            moveSizeCard(to: offer.tile)
+        }
+        // When each size card began to apply, for its moment's wait.
+        let sizeCards = Set(open.filter(\.isSizeSwitch))
+        sizeSwitchSince = sizeSwitchSince.filter { sizeCards.contains($0.key) }
+        for card in sizeCards where sizeSwitchSince[card] == nil { sizeSwitchSince[card] = now }
         guard shown == nil, isCalm, let appeared = windowAppearedAt,
-              now.timeIntervalSince(appeared) >= Self.settleDelay,
               quietUntil.map({ now >= $0 }) ?? true else { return }
-        guard let next = open.first(where: { !$0.isOffer || !offeredThisLaunch }) else { return }
-        if next.isOffer { offeredThisLaunch = true }
+        let next = open.first { notice in
+            if notice.isSizeSwitch {
+                return now.timeIntervalSince(appeared) >= Self.sizeSwitchSettle
+                    && sizeSwitchSince[notice].map { now.timeIntervalSince($0) >= Self.sizeSwitchSettle } == true
+            }
+            return now.timeIntervalSince(appeared) >= Self.settleDelay && (!notice.isOffer || !offeredThisLaunch)
+        }
+        guard let next else { return }
+        if next.isOffer, !next.isSizeSwitch { offeredThisLaunch = true }
+        if case .sizeSwitch(let offer) = next { moveSizeCard(to: offer.tile) }
         shown = next
     }
 
+    private func moveSizeCard(to tile: TileID?) {
+        if sizeCardTile != tile { sizeCardTile = tile }
+    }
+
     /// Whether one of `candidates` could still show this launch: one not
-    /// answered, and status, or an offer while none has shown yet.
+    /// answered, and status, a size card, or an offer while none has shown
+    /// yet.
     public func mayShow(_ candidates: [WindowNotice]) -> Bool {
-        candidates.contains { !isAnswered($0) && (!$0.isOffer || !offeredThisLaunch) }
+        candidates.contains { !isAnswered($0) && (!$0.isOffer || $0.isSizeSwitch || !offeredThisLaunch) }
+    }
+
+    /// The size card `notice` went by itself, unanswered: it goes, and not
+    /// again this launch. The first time records nothing more than that it
+    /// happened; the second, in a later launch, counts as keeping what
+    /// Vela picked, and it's answered for good on this device.
+    public func timedOut(_ notice: WindowNotice, at now: Date = Date()) {
+        guard case .sizeSwitch(let offer) = notice else { return }
+        if record.event(offer.timeoutEvent) != nil {
+            record.recordNoticeAnswered(notice.answerID, version: version)
+        } else {
+            record.recordEvent(offer.timeoutEvent, version: version)
+        }
+        timedOutThisLaunch.insert(notice.answerID)
+        answers += 1
+        if shown == notice { shown = nil }
+        quietUntil = now.addingTimeInterval(Self.settleDelay)
     }
 
     // MARK: What applies

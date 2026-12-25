@@ -40,8 +40,13 @@
 #              with 32 channels, some with long names, and four private
 #              conversations, and six networks in all, with unread lines
 #              and mentions spread across them; #vela stays open),
-#            --setup-guide nick|theme|layout|text|sidebar (Set Up Vela open on
-#              that page; nick is Your Nickname, as on first launch),
+#            --setup-guide sync|nick|theme|layout|text|sidebar (Set Up Vela
+#              open on that page; sync is Already Use Vela? and nick is
+#              Your Nickname, as on first launch),
+#            --icloud-networks (with sync: another device's networks are
+#              in iCloud, and Sync with iCloud brings the demo's after two
+#              seconds), --icloud-slow (with sync: iCloud never answers),
+#              --icloud-sync (with sync: Sync with iCloud chosen at once),
 #            --nick-filled (Choose a Nickname filled in, with two backups),
 #              --nick-advanced (its Advanced open), --nick-focus (its
 #              nickname field focused),
@@ -53,6 +58,10 @@
 #            --history-kept (the card saying chat history is still saved,
 #              as after an upgrade that kept it; the cards come once the
 #              launch settles, so give --snapshot-delay 6),
+#            --size-card-stays (the window size's card, which comes a
+#              second after Vela shows Modern for Columns in a narrow
+#              window, stays until it's answered rather than going after
+#              a few moments),
 #            --accent <name> (one of the theme's accent swatches, e.g. Cyan),
 #            --whats-new (the What's New window, 560x640 unless --size is
 #              given; --whats-new-frame poster|<seconds> shows a still of
@@ -63,6 +72,8 @@
 #              aiPrivacy, integrations, updates, advanced; renders the
 #              Settings window instead, 820x600 unless --size is given),
 #            --settings-scroll <points> (scroll the pane down first),
+#            --settings-section <id> (scroll the pane to that section,
+#              e.g. bySize, which opens By Window Size),
 #            --ai-providers (AI providers set up, for Settings → AI
 #              Providers and AI Privacy: OpenAI, Anthropic, Google Gemini
 #              and Ollama, with LM Studio found running; never online),

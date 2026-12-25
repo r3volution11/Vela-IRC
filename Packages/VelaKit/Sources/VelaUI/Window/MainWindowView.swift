@@ -27,6 +27,12 @@ import VelaTheme
 /// where it doesn't fit beside the sidebar and a readable conversation,
 /// and shown there, the sidebar steps back under the conversation to its
 /// rail.
+///
+/// In a Medium or Narrow window (Vela 2.7, `WindowSizes`, by the window's
+/// committed size), the sidebar steps back to its rail whenever the member
+/// list shows, room or not (`PanePick.railByMembers`); the Mac has no
+/// panels. A size's commit lays that out at once, without the slide that
+/// showing or hiding the list has.
 struct MainWindowView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -61,13 +67,18 @@ struct MainWindowView: View {
         let selectedBuffer = app.selectedBuffer
         let usesSidebar = style.navigationStyle == .sidebar
         let makesRoom = settings.makesRoomForConversation
+        // Vela's pick for the window's size: `own` while the window sizes
+        // are off, and until the window is measured.
+        let pick = settings.panePick(at: uiState.windowSizes.window, navigation: style.navigationStyle, chosen: style.bySize.windowLayout)
+        let byRail = pick == .railByMembers
 
         // The window's width as it's laid out, for what fits (unread with
         // Keep Both Open, the Mac's default, which lays out as it always has).
         GeometryReader { proxy in
             let wide = settings.widePanes(
                 navigation: style.navigationStyle, fontSize: style.fontSize,
-                window: makesRoom ? Double(proxy.size.width) : nil, isChannel: selectedBuffer?.kind == .channel
+                window: makesRoom || byRail ? Double(proxy.size.width) : nil, isChannel: selectedBuffer?.kind == .channel,
+                pick: pick
             )
             let stepsBack = wide.sidebarStepsBack
             HStack(spacing: 0) {
@@ -97,8 +108,11 @@ struct MainWindowView: View {
                     }
                 }
                 // Over a sidebar that steps back under it.
-                .modifier(OverSteppedBackSidebar(isOn: makesRoom && usesSidebar, stepsBack: stepsBack))
+                .modifier(OverSteppedBackSidebar(isOn: (makesRoom || byRail) && usesSidebar, stepsBack: stepsBack))
             }
+            // Showing or hiding the list slides; a size's commit, whose
+            // transaction turns animations off (`WindowSizes.commit`), lays
+            // its panes out at once.
             .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: wide.showsMembers)
             .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: stepsBack)
             .environment(\.wideMemberListShown, wide.memberListShown)
@@ -112,6 +126,8 @@ struct MainWindowView: View {
         // Tabs in the title bar give way to another layout where they
         // don't fit (`TitleBarFallback`): the window's width, for that.
         .tracksTitleBarFallback()
+        // Its size, Narrow, Medium or Wide, for what fits it (`WindowSizes`).
+        .measuresWindowSize()
         // A conversation dragged onto the tiles: where it would go.
         .overlay {
             TileDropOverlay()

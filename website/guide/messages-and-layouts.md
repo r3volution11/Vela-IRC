@@ -1,6 +1,7 @@
 ---
 title: Messages & Layouts
 description: Vela's message layouts (Classic, Modern, Columns and Custom formats), fonts and spacing, timestamps, join/part display, nick colors, mIRC formatting, hidden messages, unread messages and scrollback.
+covers: [history-and-logs]
 ---
 
 # Messages & Layouts
@@ -33,7 +34,22 @@ Messages are grouped when they arrive within **5 minutes** of each other (**Grou
 
 <Screenshot src="/screenshots/layout-columns.webp" alt="The Columns layout: time, a right-aligned nick column and the message text in aligned columns" />
 
-Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, in tidy columns divided by a thin rule. Adjust the **Name column width** to fit the nicks you see most.
+Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, in tidy columns divided by a thin rule. Adjust the **Name column width** to fit the nicks you see most: it's the widest the name column gets ([`chat.columnsNickWidth`](/reference/settings#chat.columnsNickWidth)).
+
+### Small Screens and Narrow Windows
+
+When the messages would get less than 25 em of room (25 times the chat text size: 400 points with 16-point text), Columns makes room for them, a step at a time. Each step comes only if the messages still need room after the one before:
+
+1. The name column gives up its empty room, down to 9 characters. Longer nicks end in "…".
+2. The time drops its seconds, then its AM or PM: `9:37:12 PM` becomes `9:37 PM`, then `9:37`. The clock never switches between 12 and 24 hours. A [custom format](#timestamps) loses only its seconds and its AM or PM, and only when what's left still has the hour and the minutes; otherwise it stays as you wrote it.
+3. The space after the time and on either side of the rule gets narrower.
+4. The name column goes down to 6 characters, its shortest: `oskar_away` shows as "oskar…".
+5. If the messages would still get less than 15 em, the time leaves its column, on the left or at the right edge, and goes under the name, small. An event's time goes under its symbol.
+6. If they'd still get less than 8 em, the columns stack: the name and the time go on a line above each message, which then gets the whole width. That's what you see on a small iPhone at the largest text sizes.
+
+<Device mac>On the Mac, that's in a narrow window or tile, or with big chat text.</Device><Device touch>On iPhone, Columns makes some room at every text size: on a 375-point iPhone (12 mini, 13 mini, SE) at the standard size, the time is under the name. On iPad, it's in a narrow window or tile, or at the larger text sizes.</Device> As the conversation gets wider again, each step goes back. Changing the window's size moves the name column a character at a time, without animation.
+
+With the time on the **Right**, it gets shorter in its column at the right edge the same way, and on the smallest screens it goes under the name too, as a time on the left does. On the **Top** or **Bottom** it keeps its line and its whole format. Only the drawing changes: VoiceOver reads the whole nick and the whole time, a nick cut short still opens [the person's menu](/guide/user-menu), and copying a message or selecting its text works as before.
 
 ## Custom
 
@@ -66,6 +82,7 @@ Choose **Write Your Own…** in the **Format** menu and the format editor opens.
 - **Message**, **Action** and **Notice**, to pick which template you're writing. Leave **Action** or **Notice** empty and they use the message's template.
 - the template's field, with buttons that insert each field and style where the cursor is (or around what you've selected): **Bold** (<kbd>⌘B</kbd>), **Italic** (<kbd>⌘I</kbd>), **Code**, **Underline** (<kbd>⌘U</kbd>), **Small**, **Line Break** (<kbd>⇧⌘Return</kbd>) and a **Color** menu. <Device touch>On iPhone and iPad the buttons sit above the keyboard.</Device>
 - a line under the field that says, in words, what's wrong with a template, such as "Add {text}, where the message goes." VoiceOver says it once you stop typing.
+- **Nick width**, under the field: the template's [nick width](#nick-width), **Off** or 1 to 40 characters, with a stepper that writes it in the template for you.
 - a **Preview** of a message, an action, a notice, a mention of you and a long nick with a message that wraps, in your theme, font and timestamp settings.
 - **Reset to**, which puts one of Vela's formats back in all three templates.
 
@@ -78,6 +95,7 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 | Field | What it shows |
 | --- | --- |
 | `{nick}` | Who sent it, in their [nick color](#colors-and-formatting) |
+| `{nick:10}` | Who sent it, in a column 10 characters wide, from 1 to 40, so the messages after it line up: see [Nick Width](#nick-width) |
 | `{mode}` | Their status in the channel when they wrote, the highest they had, as the network writes it: `@` for an operator, `+` for voiced and the like, in their nick color. It's empty for someone who had none, and in private conversations. Each message keeps the status it came with, as in irssi, WeeChat and HexChat, so it stays when their status changes or they leave. A few show their status now, from the member list, or nothing for someone who has left: messages a bouncer fetched or replayed, messages saved before Vela 2.6, and any that came as you joined, before the member list. |
 | `{account}` | The account they're logged in to, from the message itself (with the IRCv3 `account-tag`) or what Vela knows of them: the server's `account-notify` and `extended-join`, your own account, and in a private conversation a channel you share. It's empty when no one knows. |
 | `{time}` | When, as your **Clock**, **Show seconds** and **Custom format** settings write it |
@@ -90,6 +108,19 @@ A template is text with **fields** in braces, and a little Markdown and HTML to 
 - **Fields are lowercase,** and styling around `{text}` is left out: a message keeps its own formatting.
 - **An empty field takes its brackets with it.** With no account, `<{mode}{nick}> ({account}) {text}` reads `<alice> hello`, and with **Show timestamps** off, `[{time}]` goes too.
 - **VoiceOver says a status in words,** after the name ("alice, operator, hello"), rather than reading `@` as "at", as the member list does. An account comes last, before the time: "logged in as alice".
+
+#### Nick Width {#nick-width}
+
+Write a width after the nick, such as `<{nick:10}> {text}`, and the nick gets a column that many characters wide, so every message's text starts in the same place, as in irssi and WeeChat. It's how to line messages up on a small iPhone, such as an iPhone 12 mini or SE.
+
+The easy way is **Nick width**, under the template's field: its stepper writes the width in the template for you. Up from **Off** starts at 10 characters and goes one at a time to 40, and down from 1 turns it off, back to `{nick}`. It changes the template you're on (**Message**, **Action** or **Notice**) and nothing else in it, and **Undo** takes a step back. VoiceOver reads it as one control, "Nick width, 10 characters": <Device mac>press <kbd>VO</kbd>-<kbd>↑</kbd> or <kbd>VO</kbd>-<kbd>↓</kbd></Device><Device touch>swipe up or down on it</Device> to change it. In a template with no `{nick}` it's dimmed, and VoiceOver says to add one.
+
+- **The nick sits at the column's right edge,** next to the text, with what's touching it: `<{mode}{nick:10}>` keeps its brackets and status around the nick, as `<@alice>`. A nick too long for the column ends in "…", as in `<a_rather…>`.
+- **What comes before it on its line lines up too.** `[{time}] <{nick:10}> {text}` gives the time the room of its widest, so `[9:41]` and `[10:41]` put their nicks in the same place.
+- **A long message wraps under where its text starts,** not under the nick.
+- **A character is the width of a "0" in the chat font,** so the column grows with **Size**<Device touch> and your text size in the Settings app</Device>. Where it would leave too little room for the text, as at the largest text sizes on an iPhone, the nick goes on a line of its own, with the text under it.
+- **One `{nick}` in a template can have a width,** on the line with `{text}`, before it. The **Action** and **Notice** templates can each have one of their own. **Nick width** sets the first `{nick}`, or the one that already has a width. The line under the field says when a width can't work, such as "Give {nick:} a width from 1 to 40, such as {nick:10}."
+- **The nick is cut only on the screen.** VoiceOver reads the whole nick, and it opens the [person's menu](/guide/user-menu), and **Copy Nick** in the message's menu copies all of it. As in Columns, selecting a message's text selects the message, not the nick.
 
 ## Text and Spacing
 
@@ -128,8 +159,8 @@ Below the settings, a sample shows what your timestamps look like.
 
 | Position | Classic | Modern | Columns |
 | --- | --- | --- | --- |
-| **Left** | Before the nick, `[12:01] <nick> text` (the default) | In the margin, level with the name (under the avatar, with avatars on) | The time column before the nicks (the default) |
-| **Right** | At the right edge, level with the first line | At the right edge, level with the name | A time column at the right edge |
+| **Left** | Before the nick, `[12:01] <nick> text` (the default) | In the margin, level with the name (under the avatar, with avatars on) | The time column before the nicks (the default; under the name, on the smallest screens) |
+| **Right** | At the right edge, level with the first line | At the right edge, level with the name | A time column at the right edge (under the name, on the smallest screens) |
 | **Top** | On a small line above each message | Beside the name (the default) | On a small line above the text |
 | **Bottom** | On a small line below each message | Below the group's first message | On a small line below the text |
 
@@ -140,6 +171,7 @@ A few details:
 - Times on the right line up in one column, and the hover toolbar moves to their left so it never covers them.
 - A time at the bottom comes right after the message and its [translation](/guide/apple-intelligence#translate-messages), above link previews, images and reactions.
 - Joins, parts and other events stay one compact line. With **Right**, and with **Left** in Classic and Columns, their time is in the same column as the messages'. Otherwise it follows the event's text, as Modern has always shown it, rather than taking a line of its own.
+- In a narrow conversation, Columns shortens its times and can move them under the names or above the messages ([Small Screens and Narrow Windows](#small-screens-and-narrow-windows)).
 - Turning **Show timestamps** off hides them in every position. Copying a message never includes its time, and VoiceOver reads the time with the message wherever it's drawn.
 
 In settings.json these are [`chat.timestampPosition.classic`](/reference/settings#chat.timestampPosition.classic), [`chat.timestampPosition.grouped`](/reference/settings#chat.timestampPosition.grouped) and [`chat.timestampPosition.columns`](/reference/settings#chat.timestampPosition.columns), each `"left"`, `"right"`, `"top"` or `"bottom"`. In [Search or Commands](/guide/command-palette#run-a-command), **Chat: Timestamps on the Left**, **on the Right**, **at the Top** and **at the Bottom** set the layout you're using, and turn timestamps on if they're off.

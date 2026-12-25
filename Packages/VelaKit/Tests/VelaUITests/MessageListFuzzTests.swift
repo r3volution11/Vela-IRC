@@ -42,6 +42,10 @@ import VelaTheme
 /// - `VELA_LIST_FUZZ_LONGEST`: the longest message, in sentences (30).
 /// - `VELA_LIST_FUZZ_PRESETS`: only these presets, comma-separated
 ///   (`focus,classic,tabbed,modern`), to run one over and over.
+/// - `VELA_LIST_FUZZ_SIZES=1` (or `live`): the window sizes on, in
+///   Columns, and live drags of the window's width across Columns' line
+///   and back (kind 22), each restyling the messages as it crosses, once a
+///   drag, and settling as it's let go (`WindowSizes`).
 /// - Tiles (kinds 18–21, while tiling is on: Vela Dev's tests): tiles split
 ///   and closed beside the fuzzed channel's, dividers dragged (every frame
 ///   for a moment, then let go), the active tile, the arrangement and the
@@ -64,6 +68,7 @@ struct MessageListFuzzTests {
     private static let onScreen = environment["VELA_LIST_FUZZ_ONSCREEN"] == "1"
     private static let presets = environment["VELA_LIST_FUZZ_PRESETS"].map { $0.split(separator: ",").map(String.init) }
     private static let tiles = TilingFeature.isEnabled && environment["VELA_LIST_FUZZ_TILES"] != "0"
+    private static let sizes = environment["VELA_LIST_FUZZ_SIZES"].flatMap { $0 == "1" || $0 == "live" ? $0 : nil }
 
     private static var lineNumber = 0
 
@@ -109,6 +114,14 @@ struct MessageListFuzzTests {
     /// or mouse-wheel lines.
     private static func wheel(in window: NSWindow, host: NSView, distance: Double, events count: Int, trackpad: Bool) async {
         guard let list = listScrollView(in: host) else { return }
+        // A trackpad's gesture needs the window on a screen there: off every
+        // screen, as the fuzz's window is unless VELA_LIST_FUZZ_ONSCREEN=1,
+        // macOS 26 throws as the gesture begins ("Can't resume an
+        // NSScrollingConcurrentVBLMonitor with nil screen") and the test
+        // process ends, which no person's scrolling can do. There the wheel
+        // turns instead.
+        var trackpad = trackpad
+        if #unavailable(macOS 27), window.screen == nil { trackpad = false }
         let inWindow = list.convert(CGPoint(x: list.bounds.midX, y: list.bounds.midY), to: nil)
         // An event made this way belongs to no window: its location on
         // screen, flipped, is its location in the window.
@@ -167,6 +180,8 @@ struct MessageListFuzzTests {
         app.settings[.mediaSiteRules] = ["ytimg.com": .string("block")]
         app.settings[.mediaShowLinkCards] = false
         app.settings[.chatScrollbackInMemory] = 500
+        // The window sizes' trial: Columns, which Vela switches by size.
+        if Self.sizes != nil { app.settings[.chatLayout] = .columns }
         let session = try #require(app.sessions.first)
         let buffer = session.ensureBuffer(name: "##fuzz", kind: .channel, persist: false)
         buffer.isJoined = true
@@ -176,7 +191,7 @@ struct MessageListFuzzTests {
             Self.line(["ann", "bob", "cy", "dee"][$0 % 4], Self.text($0), at: start.addingTimeInterval(Double($0) * 30), isHistory: true)
         })
         app.select(buffer)
-        let uiState = UIState()
+        let uiState = Self.sizes == nil ? UIState() : UIState(windowSizes: WindowSizes(isActive: true))
         let view = ChatColumnView()
             .velaEnvironment(
                 app: app,
@@ -199,8 +214,9 @@ struct MessageListFuzzTests {
         }
         try await Task.sleep(for: .milliseconds(600))
         func composer() -> ComposerNSTextView? { Self.findAll(in: host) { $0 is ComposerNSTextView }.first as? ComposerNSTextView }
-        let kinds = (Self.only ?? Array(0..<16) + (Self.scrolls ? [16] : []) + (Self.history ? [17] : []) + (Self.tiles ? [18, 19, 20, 21] : []))
-            .filter { Self.tiles || $0 < 18 }
+        let kinds = (Self.only ?? Array(0..<16) + (Self.scrolls ? [16] : []) + (Self.history ? [17] : []) + (Self.tiles ? [18, 19, 20, 21] : [])
+            + (Self.sizes != nil ? [22, 22] : []))
+            .filter { Self.tiles || $0 < 18 || ($0 == 22 && Self.sizes != nil) }
         app.tileLimit = Self.tiles ? 4 : 1
         let others = ["#vela", "#swift", "marisol", "#vela-offtopic"].compactMap { session.buffer(named: $0) }
         let began = Date()
@@ -333,6 +349,23 @@ struct MessageListFuzzTests {
                 var frame = window.frame
                 frame.size = Bool.random(using: &rng) ? CGSize(width: 560, height: 420) : CGSize(width: 900, height: 640)
                 window.setFrame(frame, display: false)
+            case 22:
+                // A live drag of the window's width, as by its edge: across
+                // Columns' line (and the Narrow one) and back, a few points
+                // a frame, now and then held still a moment.
+                let sizes = uiState.windowSizes
+                sizes.beginLive(.windowResize)
+                let from = window.frame.width
+                let to = Double([420, 480, 540, 600, 700, 900, 980].randomElement(using: &rng)!)
+                let frames = Int.random(in: 4...60, using: &rng)
+                for step in 1...frames {
+                    var frame = window.frame
+                    frame.size.width = (from + (to - from) * Double(step) / Double(frames)).rounded()
+                    window.setFrame(frame, display: true)
+                    try await Task.sleep(for: .milliseconds(Int.random(in: 0...5, using: &rng) == 0 ? 120 : 16))
+                }
+                sizes.endLive(.windowResize)
+                Self.log("sizes commits \(sizes.commitID) shown \(sizes.shownLayout(in: app.activeTileID, settings: app.settings)?.rawValue ?? "none") at \(Int(window.frame.width))")
             case 16:
                 // The reader scrolls, mostly up.
                 let distance = Double(Int.random(in: 40...1600, using: &rng)) * (Int.random(in: 0..<3, using: &rng) == 0 ? -1 : 1)

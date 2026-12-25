@@ -48,8 +48,10 @@ mkdir -p "$out"
 # however long the run takes, and #vela never crosses midnight into a Today
 # divider, whatever the time of day. They're dated a day with no holiday
 # touches too (--holiday-date), so the welcome scene looks as it does most
-# of the year, with no December snow or Santa, whatever the month.
-clock=(--demo-clock 9:41 --holiday-date 2026-05-12)
+# of the year, with no December snow or Santa, whatever the month. And the
+# layouts don't fit the window's size (--window-sizes off): each shot shows
+# the window layout, message style and density it names, at any size.
+clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off)
 
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
@@ -91,10 +93,11 @@ shot welcome-day   1280x800 1400 --theme "Vela Day"  --preset modern --no-networ
 shot welcome-topic     1280x800 1400 --theme "Vela Night" --preset modern --no-networks --topic programming
 shot quick-connect     480x580  960  --theme "Vela Night" --preset modern --quick-connect "##programming"
 shot quick-connect-login 480x760 1240 --theme "Vela Night" --preset modern --quick-connect "##programming" --quick-connect-login
-# Choose a Nickname, as the first launch shows it (the welcome shots above
-# have its two buttons, and the sidebar's card); Customize Appearance at
-# its first page; and Libera.Chat asking for another nickname, with its
-# console's sheet.
+# Already Use Vela? and Choose a Nickname, as the first launch shows them
+# (the welcome shots above have Choose a Nickname's two buttons, and the
+# sidebar's card); Customize Appearance at its first page; and Libera.Chat
+# asking for another nickname, with its console's sheet.
+shot already-use-vela     1280x800 1400 --theme "Vela Night" --preset modern --no-networks --setup-guide sync
 shot choose-a-nickname    1280x800 1400 --theme "Vela Night" --preset modern --no-networks --setup-guide nick
 shot customize-appearance 1280x800 1400 --theme "Vela Night" --preset modern --setup-guide theme
 shot nick-taken           1280x800 1400 --theme "Vela Night" --preset modern --nick-taken --select "Libera.Chat/*"

@@ -121,6 +121,11 @@ struct OverSteppedBackSidebar: ViewModifier {
                 }
             }
             .zIndex(inFront ? 2 : 0)
+            #if DEBUG
+            // For tests: whether this step was animated (a size's commit
+            // never is).
+            .transaction(value: stepsBack) { StepBackMotion.lastStepAnimated = $0.animation != nil }
+            #endif
             .onChange(of: stepsBack) { _, steps in
                 settling?.cancel()
                 if steps {
@@ -137,6 +142,15 @@ struct OverSteppedBackSidebar: ViewModifier {
             .onDisappear { settling?.cancel() }
     }
 }
+
+#if DEBUG
+/// For tests: whether the sidebar's last step back or forward was animated
+/// (`OverSteppedBackSidebar`). Debug builds only.
+@MainActor
+enum StepBackMotion {
+    static var lastStepAnimated: Bool?
+}
+#endif
 
 /// The conversation's edge over a sidebar that's stepped back: its own
 /// colors to the screen's edges (the title bar's above, the message box's

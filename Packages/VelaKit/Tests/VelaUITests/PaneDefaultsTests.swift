@@ -36,6 +36,98 @@ struct PaneDefaultsTests {
         )
     }
 
+    // MARK: Vela's pick for the window's size
+
+    /// Vela 2.7's Medium pick: the sidebar at its rail whenever the list
+    /// shows, room or not, the list's room the rail's.
+    @Test func theRailByTheMembersStepsBackWheneverTheListShows() {
+        // A 900-point iPad window: 201 + 369 + 171 fits, so no step back
+        // making room; Vela's pick steps back anyway.
+        #expect(!panes(window: 900).sidebarStepsBack)
+        let rail = PaneDefaults.panes(
+            window: 900, sidebar: 201, sidebarCanStepBack: true, rail: 64, memberList: 171,
+            fontSize: 16, chosen: nil, makesRoom: true, isChannel: true, pick: .railByMembers
+        )
+        #expect(rail.showsMembers && rail.sidebarStepsBack)
+        // 680: no room beside the whole sidebar (741), room beside the rail
+        // (604): the list shows, and the sidebar is at its rail.
+        let narrow = PaneDefaults.panes(
+            window: 680, sidebar: 201, sidebarCanStepBack: true, rail: 64, memberList: 171,
+            fontSize: 16, chosen: nil, makesRoom: true, isChannel: true, pick: .railByMembers
+        )
+        #expect(narrow.hasRoom && narrow.showsMembers && narrow.sidebarStepsBack)
+        // Keep Both on the Mac (not making room): the list shows, and so
+        // the rail.
+        let mac = PaneDefaults.panes(
+            window: 1100, sidebar: 201, sidebarCanStepBack: true, rail: 56, memberList: 171,
+            fontSize: 13, chosen: nil, makesRoom: false, isChannel: true, pick: .railByMembers
+        )
+        #expect(mac.showsMembers && mac.sidebarStepsBack)
+        // Hidden, or in a private conversation, the sidebar stays.
+        for hidden in [
+            PaneDefaults.panes(window: 900, sidebar: 201, sidebarCanStepBack: true, rail: 64, memberList: 171,
+                               fontSize: 16, chosen: false, makesRoom: true, isChannel: true, pick: .railByMembers),
+            PaneDefaults.panes(window: 900, sidebar: 201, sidebarCanStepBack: true, rail: 64, memberList: 171,
+                               fontSize: 16, chosen: true, makesRoom: true, isChannel: false, pick: .railByMembers),
+        ] {
+            #expect(!hidden.sidebarStepsBack)
+        }
+        // A collapsed rail is already a rail.
+        let collapsed = PaneDefaults.panes(
+            window: 900, sidebar: 64, sidebarCanStepBack: false, rail: 64, memberList: 171,
+            fontSize: 16, chosen: nil, makesRoom: true, isChannel: true, pick: .railByMembers
+        )
+        #expect(collapsed.showsMembers && !collapsed.sidebarStepsBack)
+    }
+
+    /// Which pick a window gets: by its width, in the Sidebar layout, with
+    /// panels where there are panels; the person's own whenNoRoom wins over
+    /// the rail; a window layout chosen for the size wins over everything.
+    @Test func thePickForEachSize() {
+        func pick(
+            _ size: WindowSize?, _ navigation: NavigationStyle = .sidebar, chosen: SizeChoices<PresetChoice> = .init(),
+            whenNoRoomSet: Bool = false, hasPanels: Bool
+        ) -> PanePick {
+            PaneDefaults.pick(at: size, navigation: navigation, chosen: chosen, whenNoRoomSet: whenNoRoomSet, hasPanels: hasPanels)
+        }
+        let narrow = WindowSize(width: .narrow), medium = WindowSize(width: .medium), wide = WindowSize(width: .wide)
+        // The Mac: the rail at Narrow and Medium, no panels.
+        #expect(pick(narrow, hasPanels: false) == .railByMembers)
+        #expect(pick(medium, hasPanels: false) == .railByMembers)
+        #expect(pick(wide, hasPanels: false) == .own)
+        #expect(pick(WindowSize(width: .wide, isShort: true), hasPanels: false) == .own, "Short changes no panes")
+        // iPhone and iPad: panels at Narrow.
+        #expect(pick(narrow, hasPanels: true) == .panels)
+        #expect(pick(medium, hasPanels: true) == .railByMembers)
+        #expect(pick(WindowSize(width: .medium, isShort: true), hasPanels: true) == .railByMembers, "a Pro Max sideways")
+        // Not measured, or off.
+        #expect(pick(nil, hasPanels: false) == .own)
+        // Tabs and Focus have no sidebar to step back.
+        #expect(pick(medium, .tabs, hasPanels: false) == .own)
+        #expect(pick(narrow, .focus, hasPanels: true) == .own)
+        // Keep Both Lists Open, or Make Room, set by the person: the rail
+        // gives way, the panels don't.
+        #expect(pick(medium, whenNoRoomSet: true, hasPanels: false) == .own)
+        #expect(pick(narrow, whenNoRoomSet: true, hasPanels: false) == .own)
+        #expect(pick(narrow, whenNoRoomSet: true, hasPanels: true) == .panels)
+        // A window layout chosen for the size.
+        guard let sidebar = PresetChoice.named("sidebar", on: .windowLayout) else { Issue.record("no Sidebar"); return }
+        #expect(pick(medium, chosen: SizeChoices(medium: sidebar), hasPanels: false) == .own)
+        #expect(pick(narrow, chosen: SizeChoices(narrow: sidebar), hasPanels: true) == .own)
+        #expect(pick(narrow, chosen: SizeChoices(medium: sidebar), hasPanels: true) == .panels, "only that size's")
+    }
+
+    /// The default `navigation.whenNoRoom` doesn't count as the person's.
+    @Test func theSettingsStoresPickFollowsWhetherWhenNoRoomIsSet() {
+        let settings = Self.settings()
+        let medium = WindowSize(width: .medium)
+        #expect(settings.panePick(at: medium, navigation: .sidebar, chosen: .init()) == .railByMembers)
+        settings[.navigationWhenNoRoom] = .keepBoth
+        #expect(settings.panePick(at: medium, navigation: .sidebar, chosen: .init()) == .own)
+        settings.reset(.navigationWhenNoRoom)
+        #expect(settings.panePick(at: medium, navigation: .sidebar, chosen: .init()) == .railByMembers)
+    }
+
     @Test func whereEverythingFitsNothingStepsBack() {
         // 201 + 369 + 171 = 741 points: a 13-inch iPad's full screen has
         // room, held either way.

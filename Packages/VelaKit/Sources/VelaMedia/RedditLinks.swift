@@ -15,6 +15,10 @@ import Foundation
 /// - a video's HLS playlist, for its shape and whether it has sound (a
 ///   Reddit "GIF" is a video without sound).
 ///
+/// Since December 2026 Reddit answers the redirect's second hop
+/// (`reddit.com/video/<id>`) with HTTP 403, so a video's card has no post:
+/// no title, subreddit or author, and no age check (`PreviewFetcher`).
+///
 /// None of these say whether a post is NSFW, so a Reddit video shows a plain
 /// facade (no thumbnail or frame) until it's clicked, and never autoplays.
 enum RedditLinks {

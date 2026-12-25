@@ -11,12 +11,20 @@
 # of every metric, per mode (the run's --bench-label: normal, lowend) and
 # scenario. The baseline is a summary without the per-run spread.
 #
+# A scenario counts only when it ran with SwiftUI's accessibility the way the
+# benchmark set it up: off, or on from sweep-a11y or --bench-accessibility on.
+# One that another app's accessibility client changed (turned accessibility
+# on before or during it, or asked for the window's elements while it ran)
+# measured something else, so summarize leaves it out of the medians and
+# says so, and compare says how many runs each number has.
+#
 # compare prints each budgeted metric next to the baseline. With --check it
 # exits 1 when one is over budget (see BUDGETS), 0 otherwise, and 3 when the
 # baseline was recorded on another kind of Mac or display, or with another
 # layout or window size, since the numbers wouldn't compare.
 
 import json
+import os
 import statistics
 import sys
 
@@ -74,22 +82,59 @@ def stats(values):
     return {"median": statistics.median(values), "min": min(values), "max": max(values), "runs": len(values)}
 
 
-def scenario_key(scenario):
-    """A scenario's name, marked when an accessibility client had SwiftUI
-    build accessibility (which costs about twice as much) where the scenario
-    doesn't say so itself; None for one where that started midway."""
-    state = scenario.get("accessibility", "off")
-    if state == "turned on":
+def accessibility_by(scenario, run):
+    """Who turned accessibility on for a scenario that ran with it on:
+    "benchmark" or "another app". Runs from before the benchmark said
+    (accessibilityBy) were turned on by the benchmark only from sweep-a11y
+    on, or with --bench-accessibility on; iPhone and iPad runs don't say,
+    as there only VoiceOver and the like turn it on."""
+    if "accessibilityBy" in scenario or any("accessibilityBy" in s for s in run["scenarios"]):
+        return scenario.get("accessibilityBy")
+    if run.get("config", {}).get("accessibility") == "on" or "Simulator" in str(run.get("machine", {}).get("model", "")) \
+            or run.get("machine", {}).get("arch", "").startswith(("iPhone", "iPad")):
         return None
+    for earlier in run["scenarios"]:
+        if earlier is scenario:
+            return "another app"
+        if earlier["name"].endswith("-a11y"):
+            return "benchmark"
+    return None
+
+
+def scenario_key(scenario, run):
+    """The name a scenario is summarized under, and None; or None and why it's
+    left out.
+
+    With SwiftUI's accessibility on, scrolling costs more than twice as much,
+    so a scenario counts only when accessibility was what the benchmark made
+    it: off, or on for sweep-a11y and with --bench-accessibility on. One the
+    benchmark turned on otherwise (a scenario after sweep-a11y), or VoiceOver
+    on an iPhone, is marked -a11y."""
+    state = scenario.get("accessibility", "off")
+    by = accessibility_by(scenario, run) if state == "on" else None
+    requests = scenario.get("accessibilityRequests") or 0
     name = scenario["name"]
+    wants_on = name.endswith("-a11y") or run.get("config", {}).get("accessibility") == "on"
+    if state == "turned on":
+        return None, "another app turned accessibility on during it"
+    if wants_on and state != "on":
+        return None, "accessibility didn't turn on (see the run's notes)"
+    if state == "on" and not wants_on and by == "another app":
+        return None, "another app had turned accessibility on"
+    if requests:
+        return None, f"another app asked for its accessibility elements {requests} time{'s' if requests != 1 else ''} during it"
     if state == "on" and not name.endswith("-a11y"):
         name += "-a11y"
-    return name
+    return name, None
 
 
 def summarize(output, paths):
-    runs = [load(path) for path in paths]
-    runs = [run for run in runs if "error" not in run and run.get("scenarios")]
+    runs = []
+    for path in paths:
+        run = load(path)
+        if "error" not in run and run.get("scenarios"):
+            run["_name"] = os.path.splitext(os.path.basename(path))[0]
+            runs.append(run)
     if not runs:
         sys.exit("benchmark-scroll: no complete runs to summarize")
     modes = {}
@@ -106,14 +151,17 @@ def summarize(output, paths):
     }
     for mode, mode_runs in modes.items():
         names = []
+        left_out = []
         for run in mode_runs:
             for scenario in run["scenarios"]:
-                key = scenario_key(scenario)
-                if key and key not in names:
+                key, why = scenario_key(scenario, run)
+                if why:
+                    left_out.append({"run": run["_name"], "scenario": scenario["name"], "why": why})
+                elif key not in names:
                     names.append(key)
         scenarios = {}
         for name in names:
-            rows = [s for run in mode_runs for s in run["scenarios"] if scenario_key(s) == name]
+            rows = [s for run in mode_runs for s in run["scenarios"] if scenario_key(s, run)[0] == name]
             scenarios[name] = {
                 metric: stats([number(row.get(metric)) for row in rows])
                 for metric in METRICS
@@ -126,6 +174,7 @@ def summarize(output, paths):
                 key: stats([number(run.get("memory", {}).get(key)) for run in mode_runs])
                 for key in ("peakMB", "endMB")
             },
+            "leftOut": left_out,
             "appActive": any(run.get("appActive", False) for run in mode_runs),
             "lowPowerMode": any(run.get("lowPowerMode", False) for run in mode_runs),
             "thermalState": max(run.get("thermalState", 0) for run in mode_runs),
@@ -178,6 +227,11 @@ def print_summary(summary):
         end = data["memory"].get("endMB")
         if peak and end:
             print(f"  memory: peak {peak['median']:.0f} MB ±{spread(peak):.0f}%, at the end {end['median']:.0f} MB")
+        left_out = data.get("leftOut", [])
+        if left_out:
+            print("  Left out of the medians, since accessibility wasn't what the benchmark set up:")
+            for entry in left_out:
+                print(f"    {entry['run']} {entry['scenario']}: {entry['why']}")
 
 
 def same_setup(summary, baseline):
@@ -214,10 +268,17 @@ def compare(summary_path, baseline_path, check):
             print(f"  {mode}: not in the baseline")
             continue
         print(f"  {mode}")
+        missing = set()
         for scenarios, metric, ratio, allowance, gates in BUDGETS:
             for name in scenarios:
                 now = data["scenarios"].get(name, {}).get(metric)
                 then = base_mode.get("scenarios", {}).get(name, {}).get(metric)
+                if then and not now and name not in missing:
+                    # Every run of it left out: say so rather than pass quietly.
+                    missing.add(name)
+                    why = sorted({e["why"] for e in data.get("leftOut", []) if e["scenario"] == name})
+                    if why:
+                        print(f"    skip  {name:10} no run to compare: {'; '.join(why)}")
                 if not now or not then:
                     continue
                 now_value, then_value = now["median"], then["median"]
@@ -228,8 +289,9 @@ def compare(summary_path, baseline_path, check):
                 over = now_value > limit
                 gated = gates is True or (isinstance(gates, tuple) and mode in gates)
                 mark = ("OVER" if gated else "high") if over else "ok"
+                runs = f", {now['runs']} of {data['runs']} runs" if now.get("runs", data["runs"]) < data["runs"] else ""
                 print(f"    {mark:4}  {name:10} {metric:26} {now_value:10.2f}  baseline {then_value:9.2f}  "
-                      f"{change:+6.0f}%  ({'budget' if gated else 'reported only, budget'} {limit:.2f})")
+                      f"{change:+6.0f}%  ({'budget' if gated else 'reported only, budget'} {limit:.2f}{runs})")
                 if over and gated:
                     failures.append(f"{mode} {name} {metric} {now_value:.2f} > {limit:.2f} (baseline {then_value:.2f})")
         key, ratio, allowance = MEMORY_BUDGET
@@ -255,7 +317,11 @@ def write_baseline(summary_path, baseline_path, commit=None):
     if commit:
         summary["commit"] = commit
     # Medians only: the spread belongs to one recording.
-    for data in summary["modes"].values():
+    for mode, data in summary["modes"].items():
+        left_out = data.pop("leftOut", None)
+        if left_out:
+            print(f"\nNote: the {mode} medians leave out {len(left_out)} scenario run(s) whose accessibility wasn't "
+                  "what the benchmark set up (listed above). If that's most runs of a scenario, record again.")
         for metrics in data["scenarios"].values():
             for metric, entry in metrics.items():
                 metrics[metric] = {"median": entry["median"]}
