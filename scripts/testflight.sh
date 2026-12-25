@@ -6,12 +6,15 @@
 # Sends a build that's been uploaded to App Store Connect to TestFlight:
 # waits for Apple to process it, writes its What to Test notes and adds it
 # to the Vela Team group, for the iPhone and iPad app and the Mac App Store
-# edition. scripts/release-store.sh --upload runs it after uploading; run it
-# yourself to send a build again, or one whose wait ran out.
+# edition, and with --external to an external group such as IRC Friends,
+# by way of Beta App Review. scripts/release-store.sh --upload runs it after
+# uploading; run it yourself to send a build again, or one whose wait ran
+# out.
 #
 #   scripts/testflight.sh                     # this checkout's version and build
 #   scripts/testflight.sh --build 10          # another build of this version
 #   scripts/testflight.sh --notes notes.txt   # What to Test from a file
+#   scripts/testflight.sh --external "IRC Friends"  # also to IRC Friends
 #   scripts/testflight.sh --history           # the builds App Store Connect has
 #   scripts/testflight.sh --testers           # who's in the group, and who has accepted
 #   scripts/testflight.sh --add-tester <email>  # add an App Store Connect user to the group
@@ -30,10 +33,12 @@
 #                         (default: both)
 #   --notes <file>        What to Test
 #   --group <name>        The internal TestFlight group (default: Vela Team,
-#                         or VELA_TESTFLIGHT_GROUP). An external group's
-#                         first build of a version needs Beta App Review, so
-#                         this refuses one: add those builds in App Store
-#                         Connect.
+#                         or VELA_TESTFLIGHT_GROUP)
+#   --external <name>     Also add the build to this external group (or
+#                         VELA_TESTFLIGHT_EXTERNAL's; default: none), and
+#                         send it to Beta App Review when TestFlight needs
+#                         that, as a version's first build always does. The
+#                         group's testers get it once Apple approves it.
 #   --wait <minutes>      How long to wait for processing (default: 60)
 #   --history [<n>]       Instead, list the newest n builds (default: 20):
 #                         version, platform, when, state, and whether
@@ -67,7 +72,7 @@ wrong() { print -u2 -r -- "$1 (see --help)"; exit 2; }
 
 project=Vela.xcodeproj/project.pbxproj
 bundle_id=io.github.r3volution11.Vela
-version="" build="" notes="" group="${VELA_TESTFLIGHT_GROUP:-Vela Team}"
+version="" build="" notes="" group="${VELA_TESTFLIGHT_GROUP:-Vela Team}" external="${VELA_TESTFLIGHT_EXTERNAL:-}"
 wait_minutes=60 show_history=0 history_limit=20 dry_run=0 show_testers=0 add_tester=""
 platforms=(ios mac)
 while (( $# )); do
@@ -79,6 +84,7 @@ while (( $# )); do
       platforms=("$2"); shift 2 ;;
     --notes) (( $# >= 2 )) || wrong "--notes needs a file"; notes=$2; shift 2 ;;
     --group) (( $# >= 2 )) || wrong "--group needs a name"; group=$2; shift 2 ;;
+    --external) [[ $# -ge 2 && -n "$2" ]] || wrong "--external needs a group's name"; external=$2; shift 2 ;;
     --wait) [[ $# -ge 2 && "$2" == <-> ]] || wrong "--wait needs minutes"; wait_minutes=$2; shift 2 ;;
     --history)
       show_history=1; shift
@@ -156,10 +162,13 @@ typeset -A platform_name=(ios "iPhone and iPad" mac "Mac")
 names=() wanted=()
 for p in $platforms; do names+=("$platform_name[$p]"); wanted+=("$api_platform[$p]"); done
 
-step "Vela $version ($build) to TestFlight's $group: ${(j: and :)names}"
-dry=()
+groups=$group
+[[ -z "$external" ]] || groups="$group and $external"
+step "Vela $version ($build) to TestFlight's $groups: ${(j: and :)names}"
+send_options=()
+if [[ -n "$external" ]]; then send_options+=(--external "$external"); fi
 if (( dry_run )); then
-  dry=(--dry-run)
+  send_options+=(--dry-run)
   print "    A dry run: nothing changes."
 fi
 print "    What to Test, $from:"
@@ -167,9 +176,16 @@ sed 's/^/      /' "$notes_file"
 print "    Waiting up to $wait_minutes minutes for Apple to process it…"
 "${api[@]}" send --bundle-id "$bundle_id" --version "$version" --build "$build" \
   --platform "${(j:,:)wanted}" --group "$group" --notes "$notes_file" \
-  --wait $(( wait_minutes * 60 )) "${dry[@]}" && result=0 || result=$?
+  --wait $(( wait_minutes * 60 )) "${send_options[@]}" && result=0 || result=$?
 case $result in
-  0) (( dry_run )) || print -P "%F{green}✓ Vela $version ($build) is in $group, with its What to Test.%f" ;;
+  0)
+    if (( ! dry_run )); then
+      if [[ -n "$external" ]]; then
+        print -P "%F{green}✓ Vela $version ($build) is in $group, with its What to Test, and on its way to $external (above).%f"
+      else
+        print -P "%F{green}✓ Vela $version ($build) is in $group, with its What to Test.%f"
+      fi
+    fi ;;
   3) print -P "%F{yellow}Apple is still processing it.%f Run scripts/testflight.sh --build $build again later."; exit 3 ;;
   *) exit "$result" ;;
 esac
