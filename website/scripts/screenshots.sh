@@ -125,6 +125,14 @@ shot message-format-editor 620x640 1240 --theme "Vela Night" --preset modern --s
 # Modern with each group's time at the right edge (chat.timestampPosition.grouped).
 shot timestamps-right 1280x800 1400 --theme "Vela Night" --preset modern --set chat.timestampPosition.grouped=right
 
+# Window sizes (guide/window-sizes.md), with the sizes on (a later
+# --window-sizes on wins over the clock's off): Columns in a Narrow window,
+# shown as Modern, with the card that says so held until it's answered
+# (--size-card-stays); and a Medium window with the member list shown, the
+# sidebar stepped back to its rail.
+shot size-card         480x700 960  --theme "Vela Night" --preset modern --window-sizes on --set chat.layout=columns --size-card-stays
+shot sidebar-step-back 860x640 1400 --theme "Vela Night" --preset modern --window-sizes on --set memberList.visible=true
+
 # Tab stacks: placements and roundness (top + 0.5 is preset-tabbed).
 shot tabs-title-bar 1280x800 1400 --theme "Vela Night" --preset tabbed --set tabs.placement=titleBar
 shot tabs-bottom    1280x800 1400 --theme "Vela Night" --preset tabbed --set tabs.placement=bottom
@@ -281,6 +289,10 @@ pane() {
 # Settings → Presets: the window layouts, message styles and densities, down
 # to the preview.
 pane settings-presets      820x1337 presets
+# By Window Size, open, in Settings → Messages (with Columns, so Narrow
+# and Medium name what Vela shows for it) and in Settings → Layout.
+pane settings-messages-by-size 820x900 messages --window-sizes on --set chat.layout=columns --settings-section bySize
+pane settings-layout-by-size   820x900 layout --window-sizes on --settings-section bySize
 # The Presets rows at the top of Settings → Appearance.
 pane settings-appearance-presets 820x560 appearance
 # The whole Intelligence pane: Catch Me Up, Recap, Translation, Writing
