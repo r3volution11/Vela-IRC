@@ -6,8 +6,9 @@ import XCTest
 
 /// Vela 2.7's window sizes on iPhone, turned: the message layout follows
 /// the conversation's width and the window layout the window's, as the
-/// phone turns. `--window-sizes on` turns them on for the run while
-/// `WindowSizeFeature.isEnabled` is off.
+/// phone turns. They're on in every build since 2.7; the tests still pass
+/// `--window-sizes on`, which wins over a `--window-sizes off` before it, and
+/// `--window-sizes off` where they check that Vela lays out as 2.6 did.
 ///
 /// Run them with an iPhone Simulator (the sideways rail needs a Plus or Pro
 /// Max, whose sideways layout has both lists; others skip it):

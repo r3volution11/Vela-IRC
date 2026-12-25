@@ -31,6 +31,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Accessibility', link: '/guide/accessibility' },
       { text: 'Messages & Layouts', link: '/guide/messages-and-layouts' },
       { text: 'Presets', link: '/guide/presets' },
+      { text: 'Window Sizes', link: '/guide/window-sizes' },
       { text: 'Tab Stacks', link: '/guide/tab-stacks' },
       { text: 'Tiles', link: '/guide/tiles' },
       { text: 'Sending Messages', link: '/guide/sending-messages' },

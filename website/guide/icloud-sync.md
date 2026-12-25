@@ -74,12 +74,12 @@ All three are on when you turn on sync.
 | Group | What's in it | Unless you choose otherwise |
 | --- | --- | --- |
 | **Themes** | The theme, the day and night themes, when Vela switches between them, and color customizations | Syncs |
-| **Messages** | How messages look and behave: text size, layout, spacing, timestamps, nick colors, the message box | Syncs |
+| **Messages** | How messages look and behave: text size, layout (and the layout for each [window size](/guide/window-sizes)), spacing, timestamps, nick colors, the message box | Syncs |
 | **Media and GIFs** | Link previews, images, video and GIFs | Syncs |
 | **Notifications and Activity** | Notifications, highlight words and Activity | Syncs |
 | **Connections and Channels** | [Your Nickname](/guide/adding-a-network#your-nickname), reconnecting, channels and moderation | Syncs |
 | **Intelligence and Translation** | Apple Intelligence, AI providers and translation | Syncs |
-| **Layout** | Navigation, the sidebar, tabs, tiles and the member list | Stays on each device |
+| **Layout** | Navigation (and the window layout for each [window size](/guide/window-sizes)), the sidebar, tabs, tiles and the member list | Stays on each device |
 | **Dock and Badge** | The Dock or Home Screen badge, bounces and the offline mark | Stays on each device |
 | **Typing** | Autocorrect, spelling, the send button and typing indicators | Stays on each device |
 | **App Icon** | The app icon in the Dock or on the Home Screen | Stays on each device |

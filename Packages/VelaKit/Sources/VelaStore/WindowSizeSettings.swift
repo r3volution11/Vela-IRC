@@ -16,12 +16,12 @@ import VelaFoundation
 // `WindowSizeSettingsCatalog.descriptors` in order. Keep those shapes, or
 // update the generator with them.
 
-/// Fitting the layouts to the window, while it's built: off in every build
-/// until it ships, so Vela lays out exactly as 2.6 does. `--window-sizes
-/// on` turns it on for a run (demo mode, tests, screenshots), and
-/// `--window-sizes off` keeps it off once it's on everywhere.
+/// Fitting the layouts to the window: on in every build since Vela 2.7.
+/// `--window-sizes off` turns it off for a run, so Vela lays out exactly
+/// as 2.6 does (the website's screenshots and clips, which show each
+/// layout as it's named), and `--window-sizes on` turns it on again.
 nonisolated public enum WindowSizeFeature {
-    public static let isEnabled = false
+    public static let isEnabled = true
 
     /// Whether this run fits its layouts to the window: ``isEnabled``,
     /// unless the launch arguments say otherwise.

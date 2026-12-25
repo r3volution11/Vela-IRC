@@ -1,7 +1,7 @@
 ---
 title: Member List
 description: Vela's channel member list, grouped by rank, with filtering, away status, selecting several people, and the user menu for messages, whois and moderation.
-covers: [user-menu, report-and-hide]
+covers: [user-menu, report-and-hide, window-sizes]
 ---
 
 # Member List
@@ -21,9 +21,9 @@ On iPhone, it slides over the conversation: tap the **people** icon at the right
 ::: device ipad
 On iPad, it sits on the right, beside the conversation, as on a Mac. Show or hide it with the **people** icon in the channel's title bar, and drag its edge to make it wider or narrower. With a keyboard, <kbd>⇧⌘M</kbd> and **View → Show Member List** do it too.
 
-Where the window is a little narrow for it beside the sidebar and a conversation you can read, or at the largest text sizes, it starts hidden, and showing it [steps the sidebar back](#no-room).
+In a window under 1,120 points wide, such as an iPad held upright, showing it [steps the sidebar back](#no-room) to its rail. Where there's no room for it even then, as can happen at the accessibility text sizes, it starts hidden.
 
-In a window narrower still, beside another app, it slides over the conversation instead, as on iPhone: tap the **people** icon or swipe left on the conversation, and tap **Hide Members** or the dimmed conversation to put it away. **Mention** puts it away too. Beside the conversation, it stays open when you choose **Mention**.
+In a window narrower still, under 640 points wide, beside another app, or with the Sidebar layout at the accessibility text sizes, where the same window counts as narrower ([Window Sizes](/guide/window-sizes#sizes)), it slides over the conversation instead, as on iPhone: tap the **people** icon or swipe left on the conversation, and tap **Hide Members** or the dimmed conversation to put it away. **Mention** puts it away too. Beside the conversation, it stays open when you choose **Mention**.
 :::
 
 ## When There's No Room for Both Lists <Badge text="Mac & iPad" /> {#no-room}
@@ -33,6 +33,8 @@ Lines of messages need room to be read comfortably: 300 points across at 13-poin
 - **Make Room for the Conversation**, iPad's choice. The member list starts hidden. Show it, and the sidebar steps back under the conversation, leaving a strip: the rail's icons for your networks and channels, with their unread counts. <Device mac>Click</Device><Device touch>Tap</Device> one to go there. The sidebar button at the top of the strip, **Show Sidebar**, brings the sidebar back and hides the member list, and so does moving the keyboard to the sidebar (<kbd>⌥⌘1</kbd> or <kbd>F6</kbd>). The sidebar never steps back on its own, only when you show the member list.
 - **Keep Both Open**, the Mac's choice. Both lists stay open and the conversation gets narrower, the way Vela always worked.
 
+**In a window under 910 points wide on the Mac, or 1,120 on iPad** (a [Medium](/guide/window-sizes) one, or a Narrow one on the Mac), with the Sidebar layout, Vela steps the sidebar back whenever you show the member list, room or not, until you choose here yourself, or choose **Keep Both Lists Open** on the strip's menu (below): then the sidebar does as you chose, at every size. An iPad window under 640 points wide has panels instead, as on iPhone. To choose a window layout for each size, use **By Window Size** in **Settings → Layout**: see [Window Sizes](/guide/window-sizes).
+
 <Device mac>Right-click</Device><Device touch>Touch and hold</Device> the strip and choose **Keep Both Lists Open** to switch to **Keep Both Open** from there.<Device touch> At the largest text sizes, touching and holding an icon shows its name large instead, so touch and hold the strip's sidebar button.</Device> Either way, once you show or hide the member list, Vela remembers, at every width.
 
 With tabs or in Focus, there's no sidebar to step back, so **Make Room for the Conversation** only starts the member list hidden.
@@ -40,7 +42,7 @@ With tabs or in Focus, there's no sidebar to step back, so **Make Room for the C
 ::: device ipad
 With **Rail and Channels**, the channels step back and the rail of networks stays: tap a network to bring its channels back. **Keep Both Lists Open** is in a network's menu, and at the largest text sizes, where touching and holding a network shows its name large, in **Settings → Layout**.
 
-At the largest text sizes, no iPad has room for all three, so the member list starts hidden there, and the sidebar takes its room, up to 40% of the window, so your channels' names show whole.
+At the accessibility text sizes, an iPad window is Narrow upright, and at the larger sizes sideways too, so with the Sidebar layout, the member list and the sidebar are panels, as on iPhone. Where they're beside the conversation even so (a big iPad held sideways at the first accessibility sizes, or a window layout you chose for Narrow in [By Window Size](/guide/window-sizes#by-window-size)), no iPad has room for all three, so the member list starts hidden, and the sidebar takes its room, up to 40% of the window, so your channels' names show whole.
 :::
 
 In settings.json it's [`navigation.whenNoRoom`](/reference/settings#navigation.whenNoRoom) (`"makeRoom"` or `"keepBoth"`), kept per device. For theme authors, the shadow the conversation casts on the strip is `sidebar.stepBackShadow` ([Theme Tokens](/reference/theme-tokens)).

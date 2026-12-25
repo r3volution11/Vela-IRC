@@ -556,17 +556,32 @@ struct WindowSizesTests {
         #expect(settings[.appearanceTheme] == "Nord")
     }
 
-    /// Off, a chat style reads none of the choices: the same style as
-    /// 2.6's, whatever settings.json says.
+    /// Off (`--window-sizes off`), a chat style reads none of the choices:
+    /// the same style as 2.6's, whatever settings.json says.
     @Test func offTheChatStyleHasNoChoices() throws {
         let app = AppModel.demo()
         app.settings[.chatLayoutBySizeNarrow] = .columns
         app.settings[.chatDensityBySizeShort] = .compact
         app.settings.choose(.comfortable)
-        let style = ChatStyle(settings: app.settings)
+        let style = ChatStyle(settings: app.settings, windowSizes: false)
         #expect(style.bySize == BySizeChoices())
         #expect(style.densityChoice == nil)
         #expect(style.spacingScale == 1)
         #expect(BySizeChoices(settings: app.settings).messageStyle.narrow == .columns)
+    }
+
+    /// On, as in every build since 2.7 (and in these tests), a chat style
+    /// carries the choices and the density they're made from.
+    @Test func onTheChatStyleHasTheChoices() throws {
+        #expect(WindowSizeFeature.isActive)
+        let app = AppModel.demo()
+        app.settings[.chatLayoutBySizeNarrow] = .columns
+        app.settings[.chatDensityBySizeShort] = .compact
+        app.settings.choose(.comfortable)
+        let style = ChatStyle(settings: app.settings)
+        #expect(style.bySize == BySizeChoices(settings: app.settings))
+        #expect(style.bySize.messageStyle.narrow == .columns)
+        #expect(style.bySize.shortDensity == .compact)
+        #expect(style.densityChoice == PresetChoice.comfortable.id)
     }
 }

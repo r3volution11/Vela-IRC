@@ -175,10 +175,8 @@ private struct MobileLayouts: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
-        let settings = app.settings
-        let sizes = uiState.windowSizes
-        let pick = settings.panePick(at: sizes.window, navigation: style.navigationStyle, chosen: style.bySize.windowLayout)
-        let isCompact = sizeClass == .compact || pick == .panels
+        let pick = MobileLayoutChoice.pick(settings: app.settings, uiState: uiState, style: style)
+        let isCompact = MobileLayoutChoice.isCompact(sizeClass: sizeClass, pick: pick)
         Group {
             if isCompact {
                 CompactMobileLayout()
@@ -192,6 +190,25 @@ private struct MobileLayouts: View {
             uiState.isCompactLayout = compact
             if !compact { uiState.compactPanel = nil }
         }
+    }
+}
+
+/// Which of the two layouts the window shows (`MobileLayouts`), for what
+/// outside them has to agree: Set Up Vela covers the screen exactly when
+/// the window has the compact layout (`setupGuidePresentation()`), and
+/// otherwise takes the conversation's place beside the sidebar.
+@MainActor
+enum MobileLayoutChoice {
+    /// Vela's pick for the window's committed size (`own` while the window
+    /// sizes are off).
+    static func pick(settings: SettingsStore, uiState: UIState, style: ChatStyle) -> PanePick {
+        settings.panePick(at: uiState.windowSizes.window, navigation: style.navigationStyle, chosen: style.bySize.windowLayout)
+    }
+
+    /// The compact layout: a compact size class, or Vela's panels for a
+    /// Narrow window, whatever its size class.
+    static func isCompact(sizeClass: UserInterfaceSizeClass?, pick: PanePick) -> Bool {
+        sizeClass == .compact || pick == .panels
     }
 }
 

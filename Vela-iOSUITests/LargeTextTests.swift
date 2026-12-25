@@ -88,7 +88,11 @@ final class LargeTextTests: XCTestCase {
     }
 
     private func checkColumns(position: String) {
-        launch(["--set", "chat.layout=columns", "--set", "chat.timestampPosition.columns=\(position)", "--demo-arrivals", "0"])
+        // Columns chosen for Narrow and Medium windows: at this text size an
+        // iPhone, and an iPad, is Narrow, which shows Modern otherwise (and
+        // offers Columns in a sheet: `testTheWindowSizeSheet`).
+        launch(["--set", "chat.layout=columns", "--set", "chat.layoutBySize.narrow=columns", "--set", "chat.layoutBySize.medium=columns",
+                "--set", "chat.timestampPosition.columns=\(position)", "--demo-arrivals", "0"])
         let message = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS 'the new concurrency defaults'"))
             .firstMatch
@@ -315,9 +319,11 @@ final class LargeTextTests: XCTestCase {
     /// iPad: the member list shown, so the sidebar steps back to its rail
     /// under the conversation. The rail's initials fit their tiles (they
     /// showed "…" at this size), and a touch and hold shows a name large.
+    /// With the window sizes off (`--window-sizes off`): on, at this size
+    /// every iPad window is Narrow, with panels, as on iPhone.
     func testTheSidebarSteppedBack() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
-        launch(["--set", "memberList.visible=true"])
+        launch(["--set", "memberList.visible=true", "--window-sizes", "off"])
         XCTAssertTrue(app.buttons["Show Sidebar"].waitForExistence(timeout: 10), "the sidebar stepped back")
         let swift = app.buttons.matching(NSPredicate(format: "label == '#swift'")).firstMatch
         XCTAssertTrue(swift.exists && swift.isHittable, "#swift's tile in the strip")
@@ -330,9 +336,12 @@ final class LargeTextTests: XCTestCase {
     /// their name: "@kenji", not "(kenji", which a 10-point column made of
     /// a 24-point "@". The marks are hidden from VoiceOver (a row says
     /// "operator"), so they're read off the screen with text recognition.
+    ///
+    /// On iPad with the window sizes off (`--window-sizes off`), as in
+    /// `testTheSidebarSteppedBack`; on, it's the panel, as on iPhone.
     func testTheMemberList() throws {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
-        launch(isPad ? ["--set", "memberList.visible=true"] : ["--panel", "members"])
+        launch(isPad ? ["--set", "memberList.visible=true", "--window-sizes", "off"] : ["--panel", "members"])
         let list = element(beginningWith: "Members of")
         XCTAssertTrue(list.waitForExistence(timeout: 10), "the member list")
         let wanted = ["Members", "@kenji", "+ada"]

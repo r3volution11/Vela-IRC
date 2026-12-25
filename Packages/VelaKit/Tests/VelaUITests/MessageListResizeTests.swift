@@ -144,7 +144,11 @@ extension LinkSelectionTests {
             }
 
             let size = Self.sizes(setup).wide
-            let uiState = UIState()
+            // With the window sizes off, as with `--window-sizes off`: this is
+            // a width change in one style, as in 2.6. On, Columns at 640
+            // points restyles to Modern in the drag, which
+            // `SizeSwitchHostedTests` checks the reader's place through.
+            let uiState = UIState(windowSizes: WindowSizes(isActive: false))
             let themeStore = ThemeStore(
                 userThemesDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("VelaResize-\(UUID().uuidString)"),
                 settings: ThemeSettings(settings: app.settings)

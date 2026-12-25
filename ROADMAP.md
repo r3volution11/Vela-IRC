@@ -117,6 +117,11 @@
 - [x] **A Custom message layout:** each message drawn in a format, Name Above, Instant Message, Time After the Text or Log File, or one you write
 - [x] A format editor with buttons to insert fields and styles, a live preview, and plain words for what's wrong with a template
 
+## Milestone 9: window sizes (2.7)
+
+- [x] **Layouts that fit the window:** each window, conversation and tile is Narrow, Medium, Wide or Short, and Vela picks what fits there, as a responsive website does
+- [x] **By Window Size** in Settings → Messages and Settings → Layout, to choose the message style, the density and the window layout for each size
+
 ## Later
 
 - **Private Cloud Compute for long catch-ups** in releases (opt-in, macOS 27; built, in development builds for now), once Apple grants Vela the entitlement

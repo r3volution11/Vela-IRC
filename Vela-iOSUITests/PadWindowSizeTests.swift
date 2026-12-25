@@ -11,9 +11,13 @@ import XCTest
 /// it, at the newest line and scrolled up. (An iPhone's turn once blanked
 /// the list as a restyle landed inside UIKit's animation.)
 ///
+/// And the window layout each size picks: held upright, the sidebar at
+/// its rail by the member list, and at the largest text size, iPhone's
+/// panels.
+///
 /// The narrow window needs iPadOS's Windowed Apps (a new Simulator's
-/// setting): the test drags the window's corner, as `PadSidebarTests`
-/// does, and is skipped with Full Screen Apps.
+/// setting): the resize test drags the window's corner, as
+/// `PadSidebarTests` does, and is skipped with Full Screen Apps.
 ///
 ///     xcodebuild test -project Vela.xcodeproj -scheme Vela-iOS \
 ///       -destination 'platform=iOS Simulator,name=iPad Air 11-inch (M4)' \
@@ -37,8 +41,9 @@ final class PadWindowSizeTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    private func launch(_ arguments: [String]) {
-        XCUIDevice.shared.orientation = .landscapeLeft
+    /// Sideways, or `upright`.
+    private func launch(_ arguments: [String], upright: Bool = false) {
+        XCUIDevice.shared.orientation = upright ? .portrait : .landscapeLeft
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--demo-clock", "9:41", "--select", "Libera.Chat/#vela"] + arguments
         app.launch()
@@ -46,7 +51,7 @@ final class PadWindowSizeTests: XCTestCase {
         XCTAssertTrue(app.textViews["composer"].firstMatch.waitForExistence(timeout: 30), "the conversation")
         waitForStill()
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
-        screenWidth = max(screen.width, screen.height)
+        screenWidth = upright ? min(screen.width, screen.height) : max(screen.width, screen.height)
         // iPadOS keeps a window's size from launch to launch.
         if app.windows.firstMatch.frame.width < screenWidth - 1 { try? resizeWindow(fill: true) }
     }
@@ -142,5 +147,54 @@ final class PadWindowSizeTests: XCTestCase {
         waitForStill()
         XCTAssertFalse(newest.isHittable, "still up the conversation after the drag out")
         shot("scrolled up, full width again")
+    }
+
+    /// Held upright, a full-screen iPad is Medium: with the member list
+    /// shown, the sidebar steps back to its rail, though both lists would
+    /// fit, and the rail's sidebar button brings it back and hides the
+    /// list. At the largest text size every iPad window is Narrow, with
+    /// iPhone's panels (and Set Up Vela over the whole screen:
+    /// `LargeTextTests`' Customize Appearance tests). With the window sizes
+    /// off, both lists stay side by side, and the largest text keeps the
+    /// iPad's own layout, as in 2.6.
+    func testUprightAndAtTheLargestTextTheLayoutFollowsTheSize() throws {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for on in [true, false] {
+            let sizes = ["--window-sizes", on ? "on" : "off"]
+            launch(sizes + ["--set", "memberList.visible=true"], upright: true)
+            let showSidebar = app.buttons["Show Sidebar"]
+            let sidebar = app.sliders["Sidebar width"]
+            let members = app.sliders["Member list width"]
+            XCTAssertTrue(members.waitForExistence(timeout: 10), "the member list")
+            if on {
+                XCTAssertTrue(showSidebar.waitForExistence(timeout: 10), "Medium: the sidebar at its rail by the member list")
+                XCTAssertFalse(sidebar.exists, "the tree under the conversation")
+                shot("upright, the rail")
+                showSidebar.tap()
+                XCTAssertTrue(members.waitForNonExistence(timeout: 5), "the member list hidden for the sidebar")
+                XCTAssertTrue(sidebar.waitForExistence(timeout: 5), "the whole sidebar back")
+                XCTAssertTrue(showSidebar.waitForNonExistence(timeout: 5), "no rail")
+                shot("upright, the sidebar back")
+            } else {
+                XCTAssertTrue(sidebar.waitForExistence(timeout: 10), "off: the sidebar")
+                waitForStill()
+                XCTAssertFalse(showSidebar.exists, "off: both lists, as in 2.6")
+                shot("upright, both lists (off)")
+            }
+            app.terminate()
+
+            launch(sizes + largest, upright: true)
+            let panelButton = app.buttons["Show Networks and Channels"]
+            if on {
+                XCTAssertTrue(panelButton.waitForExistence(timeout: 10), "Narrow: the sidebar a panel, as on iPhone")
+                XCTAssertFalse(app.sliders["Sidebar width"].exists, "no sidebar beside the conversation")
+                shot("largest text, the panels")
+            } else {
+                XCTAssertTrue(app.sliders["Sidebar width"].waitForExistence(timeout: 10), "off: the sidebar beside the conversation")
+                XCTAssertFalse(panelButton.exists, "off: no panels")
+                shot("largest text, the iPad's own layout (off)")
+            }
+            app.terminate()
+        }
     }
 }

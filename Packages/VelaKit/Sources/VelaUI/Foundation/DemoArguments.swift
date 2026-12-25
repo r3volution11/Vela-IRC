@@ -98,9 +98,9 @@ import VelaTheme
 /// temporary one, empty unless `--themes-dir <folder>` copies that folder's
 /// theme files in (the folder itself is left alone).
 ///
-/// `--window-sizes on` fits the layouts to the window (Vela 2.7, off until
-/// it ships: `WindowSizeFeature`), and `--window-size narrow,short` holds
-/// every size at one (`forcedWindowSize(from:)`).
+/// `--window-sizes off` lays Vela out as 2.6 did, whatever the window's
+/// size (`WindowSizeFeature`, on since 2.7), and `--window-size
+/// narrow,short` holds every size at one (`forcedWindowSize(from:)`).
 ///
 /// Not demo mode's, but often given with it: `--show-touches` (Vela Dev
 /// only, demo or not) draws touches, clicks and the keys pressed over the
@@ -180,9 +180,9 @@ enum DemoArguments {
     /// `--window-size narrow`, `medium`, `wide`, or one of them with
     /// `,short` (`narrow,short`): in demo mode, the size the window and
     /// every tile commit, whatever their measure, for screenshots of a
-    /// size (`WindowSizes`). Only with the window sizes on (`--window-sizes
-    /// on` until they ship); `--window-sizes off` is Vela as 2.6 lays it
-    /// out, which the site's screenshots pin.
+    /// size (`WindowSizes`). Only with the window sizes on, as they are
+    /// unless `--window-sizes off`, which is Vela as 2.6 lays it out and
+    /// which the site's screenshots pin.
     static func forcedWindowSize(from arguments: [String]) -> WindowSize? {
         guard arguments.contains("--demo"), let value = value(after: "--window-size", in: arguments) else { return nil }
         let parts = value.split(separator: ",").map(String.init)

@@ -43,8 +43,9 @@ final class KeyboardHostedWindow {
     /// `MainWindowView`, or `content`, with the app's environment, after
     /// `configure` has set up the demo app. `resizable`: it fills the
     /// window, which a test can resize, rather than being `size` big.
-    /// `windowSizes`: the window's own (`UIState.windowSizes`), to turn them
-    /// on.
+    /// `windowSizes`: the window's own (`UIState.windowSizes`), to force a
+    /// size or to turn them off (`WindowSizes(isActive: false)`, as with
+    /// `--window-sizes off`).
     static func show(
         size: CGSize = CGSize(width: 1100, height: 700),
         configure: (AppModel) -> Void = { _ in },

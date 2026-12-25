@@ -215,9 +215,12 @@ import VelaFoundation
 @Suite struct SettingsCatalogTests {
     @Test func catalogIsCompleteAndUnique() {
         let keys = SettingKey.allKnownKeys.map(\.key)
-        // Tiling's six are listed only while it's on (Vela Dev, --tiles).
-        #expect(keys.count == 157 + (TilingFeature.isEnabled ? 6 : 0))
+        // Tiling's six are listed only while it's on (Vela Dev, --tiles),
+        // and the window sizes' nine while they're on for the run (since
+        // 2.7, unless --window-sizes off).
+        #expect(keys.count == 157 + (TilingFeature.isEnabled ? 6 : 0) + (WindowSizeFeature.isActive ? 9 : 0))
         #expect(keys.contains("navigation.activeTile") == TilingFeature.isEnabled)
+        #expect(keys.contains("chat.layoutBySize.narrow") == WindowSizeFeature.isActive)
         #expect(Set(keys).count == keys.count)
         #expect(keys.allSatisfy { $0.contains(".") })
         #expect(SettingKey.allKnownKeys.allSatisfy { !$0.summary.isEmpty })

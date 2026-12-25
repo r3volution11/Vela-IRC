@@ -24,14 +24,17 @@ struct WindowSizeSettingsTests {
 
     // MARK: The catalog
 
-    /// Off, as in every build until 2.7 (and in these tests), none is
-    /// listed: Settings, the editor, the palette and the validator know
-    /// nothing of them, as in 2.6.
-    @Test func offTheCatalogListsNone() {
-        #expect(!WindowSizeFeature.isActive)
-        #expect(WindowSizeSettingsCatalog.descriptors.isEmpty)
-        let listed = Set(SettingsCatalog.all.map(\.key))
-        #expect(listed.isDisjoint(with: keys))
+    /// On, as in every build since 2.7 (and in these tests), all nine are
+    /// listed, once each, in order: Settings, the editor, the palette and
+    /// the validator know them. (`--window-sizes off` lists none, as 2.6
+    /// had none: `theLaunchArgumentsTurnItOnOrOff` covers the switch.)
+    @Test func onTheCatalogListsThemAll() {
+        #expect(WindowSizeFeature.isActive)
+        #expect(WindowSizeSettingsCatalog.descriptors.map(\.key) == keys)
+        let listed = SettingsCatalog.all.map(\.key)
+        for key in keys {
+            #expect(listed.filter { $0 == key }.count == 1, "\(key) listed once")
+        }
         #expect(SettingsCatalog.all.count == Set(SettingsCatalog.all.map(\.key)).count, "no key twice")
     }
 
@@ -40,8 +43,11 @@ struct WindowSizeSettingsTests {
         #expect(descriptors.map(\.key) == keys)
         #expect(descriptors.allSatisfy { $0.defaultValue == .string("automatic") })
         #expect(descriptors.allSatisfy { !$0.summary.isEmpty })
-        // Nothing clashes with a key the catalog already has.
-        #expect(Set(SettingsCatalog.all.map(\.key)).isDisjoint(with: descriptors.map(\.key)))
+        // Nothing clashes with a key the catalog already has: the catalog
+        // without them has none of their keys.
+        let others = SettingsCatalog.all.filter { !WindowSizeSettingsCatalog.contains($0.key) }
+        #expect(Set(others.map(\.key)).isDisjoint(with: descriptors.map(\.key)))
+        #expect(SettingsCatalog.all.count == others.count + descriptors.count)
         let byKey = Dictionary(uniqueKeysWithValues: descriptors.map { ($0.key, $0) })
         #expect(byKey["chat.layoutBySize.narrow"]?.enumValues == ["automatic", "classic", "grouped", "columns", "custom"])
         #expect(byKey["chat.densityBySize.short"]?.enumValues == ["automatic", "compact", "standard", "comfortable"])

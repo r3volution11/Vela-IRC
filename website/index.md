@@ -107,7 +107,7 @@ Your themes, layouts and channels, laid out for the screen in your hand.
 - **A message style.** Classic IRC `[12:01] <nick> text` like [irssi](https://irssi.org), Modern like [Slack](https://slack.com) or [Discord](https://discord.com), Columns like [WeeChat](https://weechat.org), which [makes room for the messages](/guide/messages-and-layouts#small-screens-and-narrow-windows) on small screens, or [Custom](/guide/messages-and-layouts#custom): a format you pick or write, like `<nick> [12:01]` above the message.
 - **A density**, from Compact to Comfortable.
 
-Presets never change your theme, and the same picks work on iPhone and iPad, [fitted to the screen](/guide/getting-around).
+Presets never change your theme, and the same picks work on iPhone and iPad, [fitted to the screen](/guide/getting-around) and to [each window's size](/guide/window-sizes).
 
 </LayoutShowcase>
 

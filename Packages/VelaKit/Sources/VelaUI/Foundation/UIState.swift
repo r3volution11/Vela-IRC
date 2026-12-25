@@ -132,6 +132,13 @@ public final class UIState {
     /// Find in Conversation (⌘F), while it's open: what's typed and what it
     /// found (`ConversationFindModel`).
     var conversationFind: ConversationFindModel?
+    /// The window's tile areas on screen (`TileArea`): two for a moment as
+    /// one layout gives way to another (an iPad's compact layout and its
+    /// regular one, as the window sizes pick), the new one appearing before
+    /// the old one goes. The tiles unfold only once none is left, or the
+    /// old one's going would unfold the new one's folded tiles, and a
+    /// hidden tile's lines would count as read.
+    @ObservationIgnored var tileAreasOnScreen = 0
     #if os(iOS)
     /// Shows the system's find bar over the conversation: set by the
     /// conversation while it's on screen (`ConversationFindTouch`).

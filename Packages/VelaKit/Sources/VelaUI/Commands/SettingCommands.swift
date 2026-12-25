@@ -269,6 +269,9 @@ enum SettingCommands {
         "drawer": "Hidden",
         // navigation.rotation ("iPhone" keeps its small i)
         "withDevice": "With the iPhone",
+        // chat.layoutBySize.*, as Settings → Messages names the style
+        // (chat.layout itself has the Message Style commands)
+        "grouped": "Modern",
     ]
 
     /// The palette's sentence for each setting it offers (see
@@ -340,5 +343,16 @@ enum SettingCommands {
         "sync.networks": "Shares your networks and their channels through iCloud",
         "sync.passwords": "Shares passwords and AI keys through iCloud Keychain, encrypted",
         "sync.themes": "Shares the themes in your Themes folder through iCloud",
+        // The window sizes' (WindowSizeSettings.swift): Settings → Messages
+        // and Settings → Layout, By Window Size.
+        "chat.layoutBySize.narrow": "Chooses the message style in narrow windows and tiles",
+        "chat.layoutBySize.medium": "Chooses the message style in medium-width windows and tiles",
+        "chat.layoutBySize.wide": "Chooses the message style in wide windows and tiles",
+        "chat.layoutBySize.short": "Chooses the message style in short windows and tiles",
+        "chat.densityBySize.short": "Chooses the spacing between messages in short windows and tiles",
+        "navigation.layoutBySize.narrow": "Chooses the window layout in narrow windows",
+        "navigation.layoutBySize.medium": "Chooses the window layout in medium-width windows",
+        "navigation.layoutBySize.wide": "Chooses the window layout in wide windows",
+        "navigation.layoutBySize.short": "Chooses the window layout in short windows",
     ]
 }

@@ -84,6 +84,15 @@ shots=(
   # Message layouts, timestamps on the right, and Focus.
   'layout-classic             both   night  --set chat.layout=classic'
   'layout-columns             both   night  --set chat.layout=columns --window-sizes on --set chat.layoutBySize.narrow=columns'
+  # Window sizes (guide/window-sizes.md), with the sizes on: the card
+  # saying Columns shows as Modern, held until it's answered, on an iPhone
+  # upright and on the iPad held as Narrow (a conversation that wide has it
+  # in the corner); the iPad held as Medium with the member list shown, the
+  # sidebar stepped back to its rail; and By Window Size open in Settings.
+  'size-card                  both   night  --window-sizes on --window-size narrow --set chat.layout=columns --size-card-stays'
+  'sidebar-step-back          ipad   night  --window-sizes on --window-size medium --set memberList.visible=true'
+  'settings-messages-by-size  both   night  --window-sizes on --set chat.layout=columns --settings-pane messages --settings-section bySize'
+  'settings-layout-by-size    both   night  --window-sizes on --settings-pane layout --settings-section bySize'
   # Custom in Name Above, and its format editor over Settings → Messages,
   # with the keyboard up (on iPhone, the insert buttons are above it).
   'layout-custom              both   night  --set chat.layout=custom'

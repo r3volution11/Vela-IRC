@@ -103,7 +103,7 @@ test('covers: names real features, and only pages outside their homes', () => {
 })
 
 test('every setting belongs to a feature, and every settings prefix to a setting', () => {
-  const files = ['VelaStore/SettingKeys.swift', 'VelaStore/NavigationSettings.swift', 'VelaStore/TileSettings.swift', 'VelaStore/Sync/SyncSettings.swift']
+  const files = ['VelaStore/SettingKeys.swift', 'VelaStore/NavigationSettings.swift', 'VelaStore/TileSettings.swift', 'VelaStore/Sync/SyncSettings.swift', 'VelaStore/WindowSizeSettings.swift']
   const keys = files.flatMap((file) => [...readFileSync(join(repo, sources, file), 'utf8').matchAll(/\.init\(\s*"([a-zA-Z]+\.[a-zA-Z.]+)",\s*default:/g)].map((m) => m[1]))
   assert.ok(keys.length > 100, `only ${keys.length} settings found; have the sources changed shape?`)
   for (const key of keys) assert.ok(featuresForSetting(key).length > 0, `${key} belongs to no feature: add it (or its prefix) to a feature's settings`)
