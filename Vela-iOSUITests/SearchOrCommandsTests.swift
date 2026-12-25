@@ -28,6 +28,19 @@ final class SearchOrCommandsTests: XCTestCase {
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 30), "the conversation")
+        // iPadOS keeps a window's size from launch to launch: start each
+        // test with the window filling the screen.
+        if UIDevice.current.userInterfaceIdiom == .pad, app.windows.firstMatch.frame.width < screenWidth - 1 {
+            XCTAssertTrue(restoreWindow(to: CGRect(x: 0, y: 0, width: screenWidth, height: 0)),
+                          "the window filling the screen: \(app.windows.firstMatch.frame)")
+        }
+    }
+
+    /// The screen's width as the iPad is held (SpringBoard's frame stays
+    /// upright).
+    private var screenWidth: CGFloat {
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
+        return XCUIDevice.shared.orientation.isLandscape ? max(screen.width, screen.height) : min(screen.width, screen.height)
     }
 
     private func shot(_ name: String) {
@@ -55,6 +68,43 @@ final class SearchOrCommandsTests: XCTestCase {
         for character in text {
             app.typeKey(String(character), modifierFlags: [])
         }
+    }
+
+    /// Until the window's frame stops moving.
+    private func waitForStill(timeout: TimeInterval = 5) {
+        var last = ""
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            let now = "\(app.windows.firstMatch.frame)"
+            if now == last { return }
+            last = now
+        }
+    }
+
+    /// Puts the window back to `frame`'s width with the Zoom button among
+    /// iPadOS's window controls (the window's corner can be under the
+    /// keyboard's shortcuts bar once the message box has the keyboard),
+    /// and says whether it got there.
+    @discardableResult
+    private func restoreWindow(to frame: CGRect) -> Bool {
+        guard let app, app.state == .runningForeground else { return false }
+        let window = app.windows.firstMatch
+        guard window.frame.width < frame.width - 1 else { return true }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let controls = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'window-controls:'")).firstMatch
+        guard controls.waitForExistence(timeout: 5) else { return false }
+        controls.tap()
+        let zoom = springboard.buttons["Zoom-button"]
+        guard zoom.waitForExistence(timeout: 5) else { return false }
+        zoom.tap()
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline, window.frame.width < frame.width - 1 {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
+        waitForStill()
+        return window.frame.width >= frame.width - 1
     }
 
     private func row(beginningWith prefix: String) -> XCUIElement {
@@ -208,21 +258,31 @@ final class SearchOrCommandsTests: XCTestCase {
     /// A narrow iPad window (Windowed Apps or Stage Manager) has the
     /// iPhone's magnifying glass, and its panel a field of its own. Runs
     /// where the iPad has Windowed Apps on, dragging the window's corner
-    /// in; full screen, where it doesn't move, it's skipped.
+    /// in; full screen, where it doesn't move, it's skipped. The window
+    /// goes back to its size after, as iPadOS keeps it for the next launch.
     func testANarrowIPadWindowHasAMagnifyingGlass() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
         // VELA_SEARCH_THEME picks the theme, for stills in both.
         launch(ProcessInfo.processInfo.environment["VELA_SEARCH_THEME"].map { ["--theme", $0] } ?? [])
         let window = app.windows.firstMatch
-        for _ in 0..<3 where window.frame.width > 560 {
+        let start = window.frame
+        // If the test stops early, the next launch fills the window.
+        addTeardownBlock { @MainActor in self.restoreWindow(to: start) }
+        // Narrower than the regular layout's 700 points, and wider than an
+        // iPhone mini's 375, where the title bar folds its buttons into
+        // More. A window filling the screen shrinks about its middle, by
+        // twice the drag, so each drag is half of what's left to go.
+        for _ in 0..<4 where window.frame.width >= 700 {
             let frame = window.frame
             let origin = app.coordinate(withNormalizedOffset: .zero)
             let corner = origin.withOffset(CGVector(dx: frame.maxX - 4, dy: frame.maxY - 4))
-            corner.press(forDuration: 0.6, thenDragTo: origin.withOffset(CGVector(dx: frame.minX + 500, dy: frame.maxY - 4)))
-            RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+            let by = (frame.width - 560) / 2
+            corner.press(forDuration: 0.6, thenDragTo: origin.withOffset(CGVector(dx: frame.maxX - 4 - by, dy: frame.maxY - 4)))
+            waitForStill()
         }
         // Full Screen Apps has no corner to drag: nothing to narrow.
         try XCTSkipIf(window.frame.width >= 700, "Full Screen Apps: no window to narrow")
+        XCTAssertGreaterThan(window.frame.width, 400, "narrow, but no narrower than an iPhone: \(window.frame)")
         XCTAssertTrue(opener.waitForExistence(timeout: 10))
         XCTAssertEqual(opener.elementType, .button, "a magnifying glass")
         shot("narrow window")
@@ -237,6 +297,9 @@ final class SearchOrCommandsTests: XCTestCase {
         type("> unread")
         XCTAssertTrue(row(beginningWith: "Go: Next Unread").waitForExistence(timeout: 10))
         shot("narrow window, commands")
+        app.typeKey(".", modifierFlags: .command)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(restoreWindow(to: start), "the window back as it was: \(window.frame), not \(start)")
     }
 
     /// At the largest text size, a magnifying glass on the iPad too (on
