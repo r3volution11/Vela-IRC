@@ -30,8 +30,12 @@ final class ColumnsSmallScreenTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         // --columns-samples: oskar_away's line and felix's join near the end.
+        // Columns chosen for Narrow windows, as Keep Columns chooses it: an
+        // iPhone held upright is Narrow, which shows Modern otherwise
+        // (`WindowSizeTests`).
         app.launchArguments = [
-            "--demo", "--set", "chat.layout=columns", "--set", "chat.timestampPosition.columns=\(position)",
+            "--demo", "--set", "chat.layout=columns", "--set", "chat.layoutBySize.narrow=columns",
+            "--set", "chat.timestampPosition.columns=\(position)",
             "--columns-samples", "--demo-arrivals", "0",
         ]
         app.launch()

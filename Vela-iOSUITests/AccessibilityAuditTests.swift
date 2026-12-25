@@ -381,10 +381,12 @@ final class AccessibilityAuditTests: XCTestCase {
     /// (`PaneDefaults`). With Keep Both Open (`navigation.whenNoRoom`), as
     /// someone may have it, both lists are beside the conversation. On
     /// iPhone the member list is a panel, audited on its own
-    /// (`testTheMemberPanel`).
+    /// (`testTheMemberPanel`). Both with the window sizes off
+    /// (`--window-sizes off`): on, at this size every iPad window is
+    /// Narrow, with panels, as on iPhone.
     func testBothListsAtTheLargestTextSize() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
-        launch(["--set", "memberList.visible=true", "--set", "navigation.whenNoRoom=keepBoth"], largestText: true)
+        launch(["--set", "memberList.visible=true", "--set", "navigation.whenNoRoom=keepBoth", "--window-sizes", "off"], largestText: true)
         XCTAssertTrue(app.sliders["Sidebar width"].waitForExistence(timeout: 10), "the sidebar")
         audit("conversation, member list, largest text")
     }
@@ -394,7 +396,7 @@ final class AccessibilityAuditTests: XCTestCase {
     /// the conversation, its covered rows out of VoiceOver's reach.
     func testTheSidebarSteppedBackAtTheLargestTextSize() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only: on iPhone the member list is a panel")
-        launch(["--set", "memberList.visible=true"], largestText: true)
+        launch(["--set", "memberList.visible=true", "--window-sizes", "off"], largestText: true)
         XCTAssertTrue(app.buttons["Show Sidebar"].waitForExistence(timeout: 10), "the sidebar stepped back")
         audit("conversation, member list, sidebar stepped back, largest text")
     }

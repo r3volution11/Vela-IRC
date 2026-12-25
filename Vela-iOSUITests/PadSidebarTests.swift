@@ -39,11 +39,17 @@ final class PadSidebarTests: XCTestCase {
         try await super.tearDown()
     }
 
+    /// With the window sizes off (`--window-sizes off`): these are the
+    /// sidebar's own ways, as 2.6 lays them out. On, an iPad held upright
+    /// is Medium, whose sidebar steps back whenever the member list shows,
+    /// and at the largest text size every iPad window is Narrow, with
+    /// panels
+    /// (`PadWindowSizeTests.testUprightAndAtTheLargestTextTheLayoutFollowsTheSize`).
     private func launch(_ settings: [String], largestText: Bool = false) throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] } + (largestText ? Self.largestText : [])
+        app.launchArguments = ["--demo", "--window-sizes", "off"] + settings.flatMap { ["--set", $0] } + (largestText ? Self.largestText : [])
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")

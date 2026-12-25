@@ -547,6 +547,10 @@ final class CompactPanelTests: XCTestCase {
         let window = app.windows.firstMatch
         XCTAssertTrue(waitUntil { window.frame.width > window.frame.height }, "landscape")
         let divider = app.sliders.matching(NSPredicate(format: "label BEGINSWITH 'Divider between'")).firstMatch
+        // The biggest iPhones held sideways (Medium) have the sidebar beside
+        // the tiles, at its rail by the member list: no panels to keep
+        // away, and each tile near its narrowest.
+        try XCTSkipIf(app.buttons["Show Sidebar"].waitForExistence(timeout: 3), "the sidebar's rail and the member list beside the tiles: no panels")
         if !divider.waitForExistence(timeout: 10) {
             let folded = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Tiles, '")).firstMatch.exists
             try XCTSkipIf(folded, "the tiles fold to one at this text size: no divider")
