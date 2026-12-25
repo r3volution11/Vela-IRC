@@ -60,13 +60,13 @@ extension VelaCommandCatalog {
 
     private static func settingCommand(_ descriptor: SettingDescriptor, kind: SettingCommands.Kind, settings: SettingsStore, uiState: UIState) -> VelaCommand {
         let key = descriptor.key
-        let current = settings.value(forKey: key) ?? descriptor.defaultValue
+        let current = SettingCommands.current(of: descriptor, in: settings)
         let title = SettingCommands.titles[key] ?? descriptor.name
         let group = descriptor.settingsCategory?.title ?? descriptor.groupTitle
         let keywords = [key, descriptor.groupTitle.lowercased(), "setting"]
         switch kind {
         case .toggle:
-            let isOn = current.boolValue ?? false
+            let isOn = current?.boolValue ?? false
             return VelaCommand(
                 id: "setting.\(key)", category: .settings, categoryTitle: group, title: title,
                 summary: SettingCommands.summaries[key], keywords: keywords, isChecked: isOn
@@ -92,6 +92,25 @@ extension VelaCommandCatalog {
 
 /// Which settings the palette sets, and what it calls them.
 enum SettingCommands {
+    /// What the palette ticks for `descriptor`: what's set, or else its
+    /// default, except for a setting Vela decides until it's set, which
+    /// ticks nothing until someone chooses (`decidesUntilSet`).
+    static func current(of descriptor: SettingDescriptor, in settings: SettingsStore) -> JSONValue? {
+        if let value = settings.value(forKey: descriptor.key) { return value }
+        // Not a ternary: JSONValue takes `nil` as a literal, so one would
+        // give `.null` rather than no value.
+        if decidesUntilSet(descriptor.key) { return nil }
+        return descriptor.defaultValue
+    }
+
+    /// Settings Vela decides by itself until someone sets them, so their
+    /// default isn't what the window does: `navigation.whenNoRoom`, while
+    /// the window sizes are on (a Medium window's sidebar steps back to its
+    /// rail until it's set, `PaneDefaults.pick`).
+    static func decidesUntilSet(_ key: String) -> Bool {
+        key == "navigation.whenNoRoom" && WindowSizeFeature.isActive
+    }
+
     /// A switch, or a choice of values (each with its title).
     enum Kind {
         case toggle

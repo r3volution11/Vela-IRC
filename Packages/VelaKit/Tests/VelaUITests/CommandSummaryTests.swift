@@ -149,7 +149,8 @@ struct CommandSummaryTests {
         let uiState = UIState()
         let descriptor = try #require(SettingsCatalog.all.first { descriptor in
             guard case .choice = SettingCommands.Kind(descriptor) else { return false }
-            return SettingCommands.offers(descriptor.key)
+            // Not one Vela decides until it's set, which ticks nothing yet.
+            return SettingCommands.offers(descriptor.key) && !SettingCommands.decidesUntilSet(descriptor.key)
         })
         let command = try #require(VelaCommandCatalog.settingCommands(settings: settings, uiState: uiState).first { $0.id == "setting.\(descriptor.key)" })
         #expect(command.title.hasSuffix("…"))

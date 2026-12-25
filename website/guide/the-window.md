@@ -100,7 +100,7 @@ Make the window narrower, beside another app or on a small screen, and Vela rear
 
 - **Search or Commands** becomes a magnifying glass in the header.
 - **Tabs shrink to fit**, the longest names first, then scroll, with every tab in the **»** menu. Tabs in the title bar move under it while fewer than three fit there, or wherever you choose. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
-- **The sidebar steps back** to its rail while you show the member list, in a window under 910 points wide (Medium or Narrow) with the Sidebar layout. Hide the member list, or click the rail's sidebar button, and it's back. Once you set **When There's No Room for Both Lists** in **Settings → Layout** yourself, the sidebar does as you set it there. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **The sidebar steps back** to its rail while you show the member list, in a window under 910 points wide (Medium or Narrow) with the Sidebar layout. Hide the member list, or click the rail's sidebar button, and it's back. Once you set **When There's No Room for Both Lists** in **Settings → Layout** yourself (neither choice is selected until you do), the sidebar does as you set it there. See [When There's No Room for Both Lists](/guide/member-list#no-room).
 - **Columns becomes Modern** in a conversation or tile too narrow for its columns, and a card says so, with **Keep Columns**. See [The Card](/guide/window-sizes#the-card).
 - **In a short window or tile,** under 390 points tall, Comfortable density becomes Standard.
 - **Tiles fold** to the one you're in, with "2 of 4" in its header, once there isn't room for each. See [When the Tiles Don't Fit](/guide/tiles#folding).
