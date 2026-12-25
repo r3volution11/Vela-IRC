@@ -260,7 +260,7 @@ struct BySizeWords {
         case (.windowLayout, .medium): "The sidebar steps back to its rail while the member list shows."
         case (.messageStyle, .narrow): "Columns becomes Modern."
         case (.messageStyle, .medium): "Columns stays while its text has 25 em; otherwise Modern."
-        case (_, .short): "As the window's width has it."
+        case (_, .short): "The window's width decides."
         case (_, .wide): "As you chose."
         }
     }
@@ -282,7 +282,7 @@ struct BySizeWords {
         case .narrow: ownStyle == .columns ? "Modern" : own
         case .medium: ownStyle == .columns ? "Columns If It Fits" : own
         case .wide: own
-        case .short: "As the Width Has It"
+        case .short: "By Width"
         }
         return (.automatic, "Automatic (\(pick))")
     }
@@ -291,10 +291,10 @@ struct BySizeWords {
         let own = ownWindowLayout?.name ?? "Customized"
         let sidebar = ownWindowLayout?.id == PresetChoice.sidebar.id
         let pick: String = switch size {
-        case .narrow: sidebar ? (hasPanels ? "Sidebar as a Panel" : "Sidebar, Rail by Members") : own
-        case .medium: sidebar ? "Sidebar, Rail by Members" : own
+        case .narrow: sidebar ? (hasPanels ? "Sidebar as a Panel" : "Sidebar, Rail with Members") : own
+        case .medium: sidebar ? "Sidebar, Rail with Members" : own
         case .wide: own
-        case .short: "As the Width Has It"
+        case .short: "By Width"
         }
         return (.automatic, "Automatic (\(pick))")
     }

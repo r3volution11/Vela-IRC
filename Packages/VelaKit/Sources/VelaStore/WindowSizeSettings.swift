@@ -103,7 +103,7 @@ extension SettingKey where Value == MessageStyleBySize {
     }
     public static var chatLayoutBySizeShort: SettingKey<MessageStyleBySize> {
         .init("chat.layoutBySize.short", default: .automatic,
-              summary: "The message style in a short window or tile, under 30 em tall, whatever its width. automatic goes as the width has it. Or classic, grouped, columns or custom in every short window.")
+              summary: "The message style in a short window or tile, under 30 em tall, whatever its width. automatic goes by the width. Or classic, grouped, columns or custom in every short window.")
     }
 
     /// The key for a width.
@@ -138,7 +138,7 @@ extension SettingKey where Value == WindowLayoutBySize {
     }
     public static var navigationLayoutBySizeShort: SettingKey<WindowLayoutBySize> {
         .init("navigation.layoutBySize.short", default: .automatic,
-              summary: "The window layout in a short window, under 30 em tall, whatever its width. automatic goes as the width has it. Or sidebar, tabsOnTop, tabsInTitleBar or focus in every short window.")
+              summary: "The window layout in a short window, under 30 em tall, whatever its width. automatic goes by the width. Or sidebar, tabsOnTop, tabsInTitleBar or focus in every short window.")
     }
 
     /// The key for a width.

@@ -317,7 +317,10 @@ struct WindowNoticeActions {
 /// The size card goes by itself after a few moments if nobody answers it
 /// (`SizeSwitchCardTimer`), keeping what Vela picked; never while the
 /// pointer or the keyboard's focus is on it, nor while VoiceOver or Switch
-/// Control is on, nor during a resize or a drag. Esc in it is its ×.
+/// Control is on, nor during a resize or a drag. Going by itself, it fades
+/// out first (`SizeSwitchCardTimer.fade`), the same with Reduce Motion,
+/// since it only fades; then it goes, and what's below closes the gap at
+/// once, as when it's answered. Esc in it is its ×.
 struct WindowNoticeCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -331,6 +334,9 @@ struct WindowNoticeCard: View {
     @State private var isHovered = false
     @State private var focusedButtons = 0
     @State private var wasHeld = false
+    /// Fading out, unanswered: the pointer or the keyboard's focus coming
+    /// back to it in the meantime holds it again, and it's back at once.
+    @State private var isLeaving = false
 
     private struct TimerKey: Equatable {
         var notice: WindowNotice
@@ -345,6 +351,7 @@ struct WindowNoticeCard: View {
         NoticeCard(words: actions.words(notice), docked: docked, arrives: uiState.arrivedNotice != notice, close: actions.close(notice)) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: docked ? .dock : .card)
         }
+        .opacity(isLeaving ? 0 : 1)
         .environment(\.noticeFocusChanged) { focused in
             focusedButtons = max(0, focusedButtons + (focused ? 1 : -1))
         }
@@ -359,6 +366,7 @@ struct WindowNoticeCard: View {
         .onAppear { uiState.arrivedNotice = notice }
         .task(id: TimerKey(notice: notice, isHeld: isHeld, assistive: assistive)) {
             guard notice.isSizeSwitch else { return }
+            if isLeaving { isLeaving = false }
             guard let wait = SizeSwitchCardTimer.wait(isHeld: isHeld, wasHeld: wasHeld, assistive: assistive) else {
                 if isHeld { wasHeld = true }
                 return
@@ -371,6 +379,9 @@ struct WindowNoticeCard: View {
                 try? await Task.sleep(for: .milliseconds(100))
                 if sizes.isSettled { try? await Task.sleep(for: SizeSwitchCardTimer.afterDrag) }
             }
+            guard !Task.isCancelled, app.notices.shown == notice else { return }
+            withAnimation(.easeOut(duration: SizeSwitchCardTimer.fadeSeconds)) { isLeaving = true }
+            try? await Task.sleep(for: SizeSwitchCardTimer.fade)
             guard !Task.isCancelled, app.notices.shown == notice else { return }
             actions.timedOut(notice)
         }
@@ -412,6 +423,18 @@ enum SizeSwitchCardTimer {
     /// Once the pointer or the keyboard's focus leaves it: a moment more,
     /// rather than going the instant they do.
     static let afterHold: Duration = .seconds(3)
+    /// Going by itself, unanswered, it fades out over this long first:
+    /// something leaving with nobody touching it is easier to follow as a
+    /// fade than as a jump (the maintainer's pick, Dec 24). Answered, it
+    /// goes at once, as every notice does.
+    static let fadeSeconds: Double = 0.3
+    static var fade: Duration {
+        #if DEBUG
+        return .seconds(fadeSeconds) * scale
+        #else
+        return .seconds(fadeSeconds)
+        #endif
+    }
     /// Its time up during a resize or a drag: once the layout settles, a
     /// moment more, as after a hold.
     static var afterDrag: Duration {
