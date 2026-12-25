@@ -1,7 +1,7 @@
 ---
 title: Messages & Layouts
 description: Vela's message layouts (Classic, Modern, Columns and Custom formats), fonts and spacing, timestamps, join/part display, nick colors, mIRC formatting, hidden messages, unread messages and scrollback.
-covers: [history-and-logs]
+covers: [history-and-logs, window-sizes]
 ---
 
 # Messages & Layouts
@@ -9,6 +9,8 @@ covers: [history-and-logs]
 Vela can lay out a conversation four ways. Switch with the **Layout** cards at the top of **Settings → Messages**, or pick a [message style](/guide/presets#message-style) in **Settings → Presets**, <Device mac>**View → Message Style**</Device><Device ipad>the menu bar's **View → Message Style**</Device> or [Search or Commands](/guide/command-palette#run-a-command) (type `>message style`). The change applies instantly.
 
 A message style also sets the monospaced font: **Classic IRC** turns it on, **Modern**, **Columns** and **Custom** turn it off. The cards in **Settings → Messages** change only the layout. In settings.json it's [`chat.layout`](/reference/settings#chat.layout): `"classic"`, `"grouped"` (Modern, the default), `"columns"` or `"custom"`.
+
+Your layout shows at every size of window, but for Columns: in a narrow window or tile, where its columns would squeeze the messages, Vela shows Modern in its place. **By Window Size**, under the **Layout** cards, chooses a layout for each size, and for short windows a density. See [Window Sizes](/guide/window-sizes).
 
 ## Classic
 
@@ -38,6 +40,8 @@ Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, 
 
 ### Small Screens and Narrow Windows
 
+Out of the box, where the messages would get less than 25 em of room, in a Narrow window or tile and a Medium one too tight for the columns, Vela shows Modern in place of Columns, with a card that offers **Keep Columns** ([Window Sizes](/guide/window-sizes#the-card)). With Columns chosen for that size, in **Settings → Messages → By Window Size** or with **Keep Columns**, Columns stays and makes room for the messages instead.
+
 When the messages would get less than 25 em of room (25 times the chat text size: 400 points with 16-point text), Columns makes room for them, a step at a time. Each step comes only if the messages still need room after the one before:
 
 1. The name column gives up its empty room, down to 9 characters. Longer nicks end in "…".
@@ -47,7 +51,7 @@ When the messages would get less than 25 em of room (25 times the chat text size
 5. If the messages would still get less than 15 em, the time leaves its column, on the left or at the right edge, and goes under the name, small. An event's time goes under its symbol.
 6. If they'd still get less than 8 em, the columns stack: the name and the time go on a line above each message, which then gets the whole width. That's what you see on a small iPhone at the largest text sizes.
 
-<Device mac>On the Mac, that's in a narrow window or tile, or with big chat text.</Device><Device touch>On iPhone, Columns makes some room at every text size: on a 375-point iPhone (12 mini, 13 mini, SE) at the standard size, the time is under the name. On iPad, it's in a narrow window or tile, or at the larger text sizes.</Device> As the conversation gets wider again, each step goes back. Changing the window's size moves the name column a character at a time, without animation.
+<Device mac>On the Mac, that's in a narrow window or tile, or with big chat text.</Device><Device touch>On iPhone held upright, with Columns chosen for Narrow windows, Columns makes some room at every text size: on a 375-point iPhone (12 mini, 13 mini, SE) at the standard size, the time is under the name. On iPad, it's in a narrow window or tile, or at the larger text sizes.</Device> As the conversation gets wider again, each step goes back. Changing the window's size moves the name column a character at a time, without animation.
 
 With the time on the **Right**, it gets shorter in its column at the right edge the same way, and on the smallest screens it goes under the name too, as a time on the left does. On the **Top** or **Bottom** it keeps its line and its whole format. Only the drawing changes: VoiceOver reads the whole nick and the whole time, a nick cut short still opens [the person's menu](/guide/user-menu), and copying a message or selecting its text works as before.
 
@@ -137,7 +141,7 @@ The **Spacing** section sets the three spaces in a conversation, the same in eve
 - **Grouped message spacing** is the space between the messages one person sends close together: 0 to 12 points. At 0, the default, a group reads as one message.
 - **Group messages within** sets how close together that is: 5 minutes by default.
 
-A mention's highlight, the hover color and a selection cover the message itself, evenly above and below it, and not the space around it. The preview at the top of **Settings → Messages** is spaced just like the conversation. In settings.json they're [`chat.lineSpacing`](/reference/settings#chat.lineSpacing), [`chat.messageSpacing`](/reference/settings#chat.messageSpacing), [`chat.groupedMessageSpacing`](/reference/settings#chat.groupedMessageSpacing) and [`chat.groupingInterval`](/reference/settings#chat.groupingInterval). The [density](/guide/presets#density) in **Settings → Presets**<Device mac> (or **View → Density**)</Device> sets line and message spacing at once: **Compact** (2 and 4 points), **Standard** (3 and 10) or **Comfortable** (6 and 18). It never changes the font size or the grouped message spacing.
+A mention's highlight, the hover color and a selection cover the message itself, evenly above and below it, and not the space around it. The preview at the top of **Settings → Messages** is spaced just like the conversation. In settings.json they're [`chat.lineSpacing`](/reference/settings#chat.lineSpacing), [`chat.messageSpacing`](/reference/settings#chat.messageSpacing), [`chat.groupedMessageSpacing`](/reference/settings#chat.groupedMessageSpacing) and [`chat.groupingInterval`](/reference/settings#chat.groupingInterval). The [density](/guide/presets#density) in **Settings → Presets**<Device mac> (or **View → Density**)</Device> sets line and message spacing at once: **Compact** (2 and 4 points), **Standard** (3 and 10) or **Comfortable** (6 and 18). It never changes the font size or the grouped message spacing. In a short window or tile, such as an iPhone held sideways, Comfortable shows as Standard, unless you choose otherwise for short windows ([Window Sizes](/guide/window-sizes)).
 
 ## Timestamps
 

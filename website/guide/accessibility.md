@@ -1,7 +1,7 @@
 ---
 title: Accessibility
 description: Use Vela with VoiceOver, the keyboard, larger text, Reduce Motion, Increase Contrast and Differentiate Without Color on Mac, iPhone and iPad, and the choices in Settings → Accessibility.
-covers: [themes, messages, tiles, inline-media, keyboard-shortcuts]
+covers: [themes, messages, tiles, inline-media, keyboard-shortcuts, window-sizes]
 ---
 
 # Accessibility
@@ -62,7 +62,8 @@ This page is organized by need. The settings it names are also among the command
 - **A channel in Discover, Find Channels and the welcome screen is one button,** read with its network, how many people are in it and its topic, and whether you're in it. Its hint says what it does (joins it, opens it, or opens Quick Connect for a network you haven't added), and its actions are **Copy Link**, **Hide This Channel** and **Report…**. On a Mac with keyboard navigation on, <kbd>Tab</kbd> reaches each one, and <kbd>Space</kbd> or <kbd>Return</kbd> joins it; in a network's channel list, <kbd>Return</kbd> joins the selected channel.
 - **The setup guide** ([Already Use Vela?, Choose a Nickname and Customize Appearance](/guide/first-launch#already-use-vela)) reads each page's title, with where it is in Customize Appearance and Set Up Vela, "Choose a Theme, step 2 of 5", and moves there as the page changes. A nickname that can't be one says why, in words and with a symbol, and VoiceOver reads it with the field. On the first launch's Choose a Nickname, **Skip**, **Set Up a Bouncer…** and **Add a Network…** come after the fields and **Continue**, and stay in view at every text size and with the keyboard up.
 - **A network asking for another nickname** has a badge on its sidebar row, read as "needs another nickname". Its sheet over the console takes VoiceOver to its title and keeps the focus inside it; the escape gesture<Device mac>, <kbd>Esc</kbd> and <kbd>⌘.</kbd></Device> put it off. Other conversations' bubble is read in order with its button. See [Nickname in Use](/help/troubleshooting#nickname-in-use).
-- **Cards in the main window** (your history still being saved, Customize Appearance for Vela 1 upgraders) are announced when they come, and read after the messages with their buttons. At the largest text sizes on iPhone and iPad they come as sheets instead, their words scrolling above their buttons.
+- **Cards in the main window** (your history still being saved, Customize Appearance for Vela 1 upgraders, Modern shown in place of Columns in a narrow window) are announced when they come, and read after the messages with their buttons. At the largest text sizes on iPhone and iPad they come as sheets instead, their words scrolling above their buttons.
+- **The window size's card** ("Messages are in Modern here: Columns needs a wider window.") goes by itself after a few seconds for most people, but never while VoiceOver or Switch Control is on: it stays until you choose **Keep Columns**, **Layout Settings…** or its **×**, and the escape gesture is its ×. With VoiceOver on, a conversation keeps its message style while you resize the window or drag a divider, and changes once you let go, so VoiceOver stays on the message it was on. See [Window Sizes](/guide/window-sizes#the-card).
 - **Settings → Networks** has **Move Up** and **Move Down** on each network, besides dragging it. On iPhone and iPad, its menu (touch and hold) has them too, as **Move Network Up** and **Move Network Down**.
 - **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
 
@@ -138,6 +139,8 @@ On iPad, at the accessibility sizes, a conversation you can read leaves no room 
 ::: device mac
 Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (<kbd>⌘−</kbd>) and **Actual Size** (<kbd>⌘0</kbd>), or **Settings → Accessibility → Text → Size**, from 9 to 28 points ([`chat.fontSize`](/reference/settings#chat.fontSize)). The sidebar's text size is in **Settings → Layout**.
 :::
+
+[Window sizes](/guide/window-sizes) are measured in the chat text's size, so with bigger text the same window counts as smaller, and the conversation keeps room for as many words: Columns gives way to Modern, and the sidebar steps back for the member list, in wider windows than at the standard size.
 
 ## Motion and Transparency {#motion}
 

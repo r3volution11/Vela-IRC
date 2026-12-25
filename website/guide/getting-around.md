@@ -5,7 +5,7 @@ devices: [iphone, ipad]
 alternative:
   text: The Window
   link: /guide/the-window
-covers: [member-list, tab-stacks, tiles, presets, app-icon, keyboard-shortcuts]
+covers: [member-list, tab-stacks, tiles, presets, app-icon, keyboard-shortcuts, window-sizes]
 ---
 
 # Getting Around on iPhone and iPad {#getting-around}
@@ -19,7 +19,7 @@ On iPhone, the conversation fills the screen, and the sidebar and the member lis
 :::
 
 ::: device ipad
-On iPad, the sidebar, the conversation and the member list sit side by side, as in a Mac window. In a narrow window, such as beside another app, it works like iPhone.
+On iPad, the sidebar, the conversation and the member list sit side by side, as in a Mac window. In a narrow window, such as beside another app, it works like iPhone ([Window Sizes](/guide/window-sizes)).
 
 <Screenshot device="ipad" src="/screenshots/ios/ipad-wide.webp" light="/screenshots/ios/ipad-wide-light.webp" alt="Vela on iPad: the sidebar with networks and channels on the left, the conversation in the middle and the member list on the right" caption="The sidebar, the conversation and the member list on iPad." eager />
 :::
@@ -53,7 +53,7 @@ Choose how the sidebar shows in **Settings → Layout → iPhone and Narrow Wind
 
 In settings.json these are [`sidebar.compactStyle`](/reference/settings#sidebar.compactStyle) (`"drawer"` or `"rail"`) and [`navigation.panelButtons`](/reference/settings#navigation.panelButtons).
 
-An iPad window too narrow for the panes side by side, beside another app or in a small window, works the same way, with the same settings.
+An iPad window too narrow for the panes side by side (under 640 points wide, a [Narrow](/guide/window-sizes) one), beside another app or in a small window, works the same way, with the same settings.
 
 ## The Title Bar {#title-bar}
 
@@ -104,7 +104,7 @@ Tap anywhere in a tile to make it the one you type in. With a keyboard, <kbd>⌘
 
 ## The Wide Layout on iPad <Badge text="iPad" /> {#ipad}
 
-On iPad, the sidebar, the conversation and the member list sit side by side, as on the Mac (and so they do on the biggest iPhones held sideways). The **people** button in the title bar shows or hides the member list, and dragging its edge makes it wider or narrower. Where the window is too narrow for both lists beside a conversation you can read, as in a narrow window or at the largest [text sizes](/guide/accessibility#text-size), the member list starts hidden, and showing it steps the sidebar back to a strip under the conversation: tap the strip's sidebar button to bring the sidebar back. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+On iPad, the sidebar, the conversation and the member list sit side by side, as on the Mac (and so they do on the biggest iPhones held sideways). The **people** button in the title bar shows or hides the member list, and dragging its edge makes it wider or narrower. In a window under 1,120 points wide, such as an iPad held upright, showing the member list steps the sidebar back to its rail under the conversation, so the conversation keeps its room ([Window Sizes](/guide/window-sizes)): tap the rail's sidebar button to bring the sidebar back, which hides the member list. Where there's no room for the member list even beside the rail, as at the largest [text sizes](/guide/accessibility#text-size), it starts hidden. See [When There's No Room for Both Lists](/guide/member-list#no-room).
 
 **Settings → Layout → iPad** has two choices:
 
@@ -136,14 +136,16 @@ Tap the sidebar button at the top of the sidebar and it collapses to [the rail](
 Vela arranges itself for the room it has, and rearranges as you turn your iPhone or iPad, or resize a window beside another app:
 
 - **iPhone** uses the iPhone layout upright: the conversation fills the screen, and the sidebar and members are panels. Most iPhones keep it when held sideways. The biggest ones, such as the Pro Max models, switch to the [wide layout](#ipad) sideways, with the sidebar, the conversation and the member list side by side, and switch back when upright. To keep Vela one way round, see [Keep Vela Upright or Sideways](#rotate).
-- **iPad** uses the wide layout. In a narrow window, beside another app or in a small Stage Manager window, it uses the iPhone layout, with the same settings ([The Sidebar and Members on iPhone](#iphone-panels)).
-- **The member list** starts hidden where there's no room for both lists beside a conversation you can read, and showing it steps the sidebar back. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **iPad** uses the wide layout. In a window under 640 points wide, beside another app or in a small Stage Manager window, it uses the iPhone layout, with the same settings ([The Sidebar and Members on iPhone](#iphone-panels)).
+- **Showing the member list** steps the sidebar back to its rail in a window under 1,120 points wide (an iPad held upright, or the biggest iPhones held sideways), and the list starts hidden where there's no room for it even then. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **Columns becomes Modern** where its columns would squeeze the messages: on an iPhone held upright, in a narrow iPad window, or in a narrow tile. A card says so, with **Keep Columns**. See [The Card](/guide/window-sizes#the-card).
+- **On an iPhone held sideways,** which is short as well as wide, Comfortable density becomes Standard, so more messages fit.
 - **Tabs in the title bar** move under it, or wherever you choose, while fewer than three fit there, as on an iPhone held upright. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
 - **Tiles** stack upright and sit side by side sideways on iPhone. When there isn't room for each, they fold to the one you're in, with "2 of 2" in its header. That happens at the accessibility text sizes, in a narrow iPad window, and can happen beside both lists on a big iPhone held sideways. See [When the Tiles Don't Fit](/guide/tiles#folding).
 
 Through all of it, each conversation keeps your place. One following the newest messages goes on following them. One you've scrolled up in keeps the message at the top where it is, with **Jump to Present** there to take you back down, and so does a tile folded away when it comes back.
 
-Turn back, or make the window wider, and the layout is back as it was. Message style, density and text size stay as you set them at any size.
+Turn back, or make the window wider, and the layout is back as it was. A turn lays the conversation out in the style it had, and a new message style comes in once the turn is over. Your text size stays as you set it at any size. To choose the message style, density or window layout for each size, or keep yours at every size, use **By Window Size** in **Settings → Messages** and **Settings → Layout**: see [Window Sizes](/guide/window-sizes).
 
 ### Keep Vela Upright or Sideways <Badge text="iPhone" /> {#rotate}
 

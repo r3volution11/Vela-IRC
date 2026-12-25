@@ -1,7 +1,7 @@
 ---
 title: Troubleshooting & FAQ
 description: Fix common Vela problems on Mac, iPhone and iPad, such as connecting, TLS errors, ZNC logins, link previews, notifications, Catch Me Up, AI providers, Siri and links, and find or reset Vela's files.
-covers: [networks, background, inline-media, reactions-replies-typing, notifications, window, tiles, message-box, apple-intelligence, ai-providers, siri-shortcuts, automation, theme-files, settings-file, history-and-logs, keyboard-shortcuts, install, updates, search-or-commands, sync]
+covers: [networks, background, inline-media, reactions-replies-typing, notifications, window, tiles, message-box, apple-intelligence, ai-providers, siri-shortcuts, automation, theme-files, settings-file, history-and-logs, keyboard-shortcuts, install, updates, search-or-commands, sync, window-sizes]
 ---
 
 # Troubleshooting & FAQ
@@ -141,7 +141,7 @@ If the sidebar is a thin rail of icons, it's collapsed: tap the sidebar button a
 :::
 
 ::: device mac
-If the sidebar is a thin rail of icons beside an open member list, under the conversation's edge, it has stepped back to make room for both: click the sidebar button at its top, which hides the member list, or right-click it and choose **Keep Both Lists Open** (see [When There's No Room for Both Lists](/guide/member-list#no-room)).
+If the sidebar is a thin rail of icons beside an open member list, under the conversation's edge, it has stepped back to make room for both, as it does in a window under 910 points wide ([Window Sizes](/guide/window-sizes)): click the sidebar button at its top, which hides the member list, or right-click it and choose **Keep Both Lists Open** (see [When There's No Room for Both Lists](/guide/member-list#no-room)).
 :::
 
 See [Focus](/guide/presets#focus).
@@ -355,6 +355,10 @@ Chat logs are the exception: unless you chose another folder, they're in the Fil
 <Device mac>Type what you're looking for in the **Search** field at the top of the Settings sidebar.</Device><Device touch>Open **Settings → Advanced** and type what you're looking for in its **Search** field, or choose **Settings: Search…** in Search or Commands.</Device> Vela searches every setting, by name, key, description and value, and shows the matches in **Settings → Advanced**. See [Settings editor](/customize/settings-editor#search).
 
 Two settings have moved: **Reconnect automatically** is in **Settings → Networks**, and **Keep messages** is in **Settings → Messages → History**.
+
+### Columns Turned Into Modern {#columns-became-modern}
+
+In a narrow window or tile, Columns' time and name columns would leave the messages a word or two a line, so Vela shows Modern there instead, and Columns again once there's room. A card says so the first time, with **Keep Columns**. To keep Columns at every size, choose **Columns** for **Narrow** and **Medium** in **Settings → Messages → By Window Size**. The sidebar stepping back to its rail while the member list shows, and Comfortable spacing showing as Standard in a short window, work the same way. See [Window Sizes](/guide/window-sizes).
 
 ### My Messages Are Gone After I Restart Vela {#history-gone}
 

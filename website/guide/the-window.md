@@ -5,7 +5,7 @@ devices: [mac]
 alternative:
   text: Getting Around on iPhone and iPad
   link: /guide/getting-around
-covers: [tab-stacks, tiles, member-list, search-or-commands, presets, notifications, accessibility]
+covers: [tab-stacks, tiles, member-list, search-or-commands, presets, notifications, accessibility, window-sizes]
 ---
 
 # The Window
@@ -92,18 +92,20 @@ To see several conversations at once, split the conversation into **tiles**: **V
 
 ## The Member List
 
-The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it. In a window too narrow for both lists, **Make Room for the Conversation** in **Settings → Layout** has the sidebar step back to its rail while the member list shows: see [When There's No Room for Both Lists](/guide/member-list#no-room).
+The list of people in the channel, grouped by rank. See [Member list](/guide/member-list). Drag its edge to resize it. In a window under 910 points wide, the sidebar steps back to its rail while the member list shows ([Window Sizes](/guide/window-sizes)), and **When There's No Room for Both Lists** in **Settings → Layout** chooses what gives way: see [When There's No Room for Both Lists](/guide/member-list#no-room).
 
 ## When the Window Gets Narrower {#narrow-windows}
 
-Make the window narrower, beside another app or on a small screen, and Vela rearranges it so the conversation keeps room to be read:
+Make the window narrower, beside another app or on a small screen, and Vela rearranges it so the conversation keeps room to be read. Each window, and each conversation in it, is Narrow, Medium or Wide, and Short when it isn't very tall, and Vela fits the layouts to each ([Window Sizes](/guide/window-sizes)):
 
 - **Search or Commands** becomes a magnifying glass in the header.
 - **Tabs shrink to fit**, the longest names first, then scroll, with every tab in the **»** menu. Tabs in the title bar move under it while fewer than three fit there, or wherever you choose. See [When Tabs Don't Fit](/guide/tab-stacks#when-tabs-dont-fit).
-- **The sidebar can step back** to a strip of icons when you show the member list, if you choose **Make Room for the Conversation** in **Settings → Layout**. The Mac keeps both lists open unless you do. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **The sidebar steps back** to its rail while you show the member list, in a window under 910 points wide (Medium or Narrow) with the Sidebar layout. Hide the member list, or click the rail's sidebar button, and it's back. Once you set **When There's No Room for Both Lists** in **Settings → Layout** yourself, the sidebar does as you set it there. See [When There's No Room for Both Lists](/guide/member-list#no-room).
+- **Columns becomes Modern** in a conversation or tile too narrow for its columns, and a card says so, with **Keep Columns**. See [The Card](/guide/window-sizes#the-card).
+- **In a short window or tile,** under 390 points tall, Comfortable density becomes Standard.
 - **Tiles fold** to the one you're in, with "2 of 4" in its header, once there isn't room for each. See [When the Tiles Don't Fit](/guide/tiles#folding).
 
-Make the window wider again, and everything is back as it was. Message style, density and text size stay as you set them at any size.
+Make the window wider again, and everything is back as it was. Your text size stays as you set it at any size. To choose the message style, density or window layout for each size, or keep yours at every size, use **By Window Size** in **Settings → Messages** and **Settings → Layout**: see [Choose for Each Size](/guide/window-sizes#by-window-size).
 
 <DeviceVideo name="narrow-window" devices="mac" alt="A window getting narrower on the Mac, with tabs in the title bar and the member list showing: its right edge is dragged slowly in. The tabs shrink, then move under the title bar, where Search or Commands shows as a field and then becomes a magnifying glass, and the tabs shrink again. Dragged back out, everything comes back as it was" />
 

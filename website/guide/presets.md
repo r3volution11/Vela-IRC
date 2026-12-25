@@ -1,7 +1,7 @@
 ---
 title: Presets
 description: Pick Vela's window layout, message style (Modern, Classic IRC, Columns or Custom) and density, each on its own. Presets never change your theme.
-covers: [window, tab-stacks, messages]
+covers: [window, tab-stacks, messages, window-sizes]
 ---
 
 # Presets
@@ -15,6 +15,8 @@ covers: [window, tab-stacks, messages]
 To go through these with the theme and text size, a page at a time, use [Customize Appearance](/guide/first-launch#make-it-yours): <Device mac>**Customize Appearance…** is at the top of Settings → Presets, with **Set Up Vela…**</Device><Device touch>**Customize Appearance…** is at the top of Settings' list</Device>.
 
 Pick any layout with any style and any density. Each row changes only its own settings, in one go, so choosing a layout never touches your message style, your font, your media settings or anything else you've set. **Presets never change your theme.**
+
+Your picks show at every size of window, but where they'd squeeze the conversation: Columns shows as Modern in a narrow window or tile, the Sidebar layout's sidebar steps back to its rail while the member list shows in a window under <Device mac>910</Device><Device touch>1,120</Device> points wide, and Comfortable shows as Standard in a short one. To choose for each size yourself, see [Window Sizes](/guide/window-sizes).
 
 <Screenshot src="/screenshots/settings-presets.webp" alt="Settings → Presets: Set Up Vela… and Customize Appearance… at the top, then four window layout cards, four message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-iphone="Settings → Presets: four window layout cards, four message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" alt-ipad="Settings → Presets: four window layout cards, four message style cards and three density cards, each with a little 8-bit picture in the theme's colors, and a preview of messages" />
 

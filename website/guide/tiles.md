@@ -1,7 +1,7 @@
 ---
 title: Tiles
 description: Show several conversations at once in one window, side by side, stacked or in a grid, each with its own message box. Up to six tiles on a Mac, four on iPad and two on iPhone.
-covers: [tab-stacks]
+covers: [tab-stacks, window-sizes]
 ---
 
 # Tiles
@@ -42,6 +42,8 @@ A new tile from **Split Right** or **Split Down**<Device iphone> (**Split** on i
 ## What a Tile Shows {#what-a-tile-shows}
 
 With tiles on screen, the sidebar, the tabs and **Go to Conversation…** (<kbd>⌘P</kbd>) choose what the [active tile](#active-tile) shows: the conversation you pick takes the place of the one there. If it's in a tile already, that tile becomes the active one instead.
+
+Each tile has a size of its own, by its own room, as a window does: in a narrow tile, Columns shows as Modern, and in a short one, Comfortable spacing shows as Standard, while the tile beside it keeps yours. See [Window Sizes](/guide/window-sizes#what-is-measured).
 
 In the sidebar and in Go to Conversation, a conversation that's in a tile has the tiles symbol (a square split in four) beside its name, and while the tiles are on screen, the shortcut to its tile: **⌘2** for the second. VoiceOver reads it as "In tile 2, Command 2".
 
@@ -116,6 +118,8 @@ Tap the **Tile** button (a square split in four) in a tile's header, or touch an
 <Screenshot src="/screenshots/tiles-grid.webp" light="/screenshots/tiles-grid-day.webp" devices="mac ipad" alt="Four tiles in a grid: #vela and #swift above, a private conversation with marisol and #ergo on Ergo Testnet below, each with its own header and message box. #vela is the active tile, its message box outlined. The sidebar marks the four conversations ⌘1 to ⌘4" caption="Four tiles in a grid, on two networks, in Vela Night, or in Vela Day while this site is light." />
 
 **Drag the line between two tiles** to share the room between them differently. <Device mac>Over the line, the pointer turns into a two-way arrow, or a one-way arrow where a tile can't get any smaller.</Device><Device touch>It takes a finger a little to each side of the line.</Device> A divider stops where a tile would get too small, so dragging one never [folds the tiles](#folding).
+
+As you drag, a tile whose room crosses into another [size](/guide/window-sizes#resizing) can change its message style there and then, at most once a drag, and every tile settles to what fits when you let go.
 
 **While dragging a divider**, in **Settings → Layout → Tiles**, picks what a drag shows: **Move the tiles** (the default) moves them with it, and **Show a line** shows a line where it will go, and resizes the tiles when you let go, which is lighter work for a slower <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>. If moving the tiles runs slowly, Vela offers once to show a line instead.
 
