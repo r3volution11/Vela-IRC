@@ -815,6 +815,7 @@ Without `--upload`, it does everything but the upload, and says so: run it whene
 scripts/testflight.sh                     # this checkout's version and build
 scripts/testflight.sh --build 10          # another build of this version
 scripts/testflight.sh --notes notes.txt   # What to Test from a file
+scripts/testflight.sh --external "IRC Friends"  # also to IRC Friends, by way of Beta App Review
 scripts/testflight.sh --history           # the newest 20 builds (--history 50 for more)
 scripts/testflight.sh --testers           # who's in Vela Team: invited, accepted or installed
 scripts/testflight.sh --add-tester <email>  # add an App Store Connect user to Vela Team
@@ -823,8 +824,9 @@ scripts/testflight.sh --dry-run           # what it would do, changing nothing
 
 1. **Waits** for App Store Connect to list each build and finish processing it (up to an hour; `--wait <minutes>` changes that), and says when each one is processed. If Apple can't process one, it stops and says so, as the email does.
 2. **What to Test.** It writes the build's What to Test (English, up to 4,000 characters), which testers see in the TestFlight app: `--notes`, else the message of the build's tag, else, for this checkout's build, a list drafted from git (below). It prints the notes first. Run again with the same notes, it changes nothing.
-3. **Vela Team.** It makes sure the internal group **Vela Team** has the build (`--group` or `VELA_TESTFLIGHT_GROUP` names another). Vela Team gets every build on its own (its automatic distribution is on), so today this only checks; if that's ever turned off, the script adds the build itself. It won't send a build to an external group: an external group's first build of a version goes to Beta App Review, so add those in App Store Connect.
+3. **Vela Team.** It makes sure the internal group **Vela Team** has the build (`--group` or `VELA_TESTFLIGHT_GROUP` names another). Vela Team gets every build on its own (its automatic distribution is on), so today this only checks; if that's ever turned off, the script adds the build itself.
 4. **Says whether testers can install it**, or what TestFlight is waiting for (such as export compliance).
+5. **An external group, if you name one.** `--external "IRC Friends"` (or `VELA_TESTFLIGHT_EXTERNAL`, which `release-store.sh --upload` passes on, as in `VELA_TESTFLIGHT_EXTERNAL="IRC Friends" scripts/release-store.sh --upload`) also adds the build to that external group, and sends it to Beta App Review when TestFlight needs that: a version's first build always does, and Apple often passes that version's later builds on their own. It says where each build stands: sent to Beta App Review, in review, ready for the group, or turned down (App Store Connect says why, and emails you when Apple decides). The group's testers can install it once Apple approves it, usually within a day for a first build. Run again, it adds and sends nothing twice. Without `--external`, no external group gets the build.
 
 **Testers.** A build reaches only the people in the group. `--testers` lists them, and how far each has got (invited, accepted, installed), with the App Store Connect users who could join; an internal group takes only App Store Connect users. `--add-tester <email>` adds one, and Apple emails them the invitation. Each tester accepts it once, in TestFlight on an iPhone, iPad or Mac (TestFlight is in the App Store and the Mac App Store); Vela then shows in TestFlight on every device signed in to that Apple Account. On a Mac, the TestFlight build is the Mac App Store edition, with the same bundle id as the DMG's Vela: it replaces that copy and uses its data.
 
@@ -836,7 +838,7 @@ It signs in with the same App Store Connect API key as `release-store.sh` (the A
 
 1. **Processing.** App Store Connect processes each build, usually within half an hour, and emails you when it's ready (or what's wrong with it, such as a missing privacy reason). It then shows under **TestFlight** for each platform. `release-store.sh` waits for it and sends it on ([TestFlight](#testflight)).
 2. **Export compliance** is already answered: `ITSAppUsesNonExemptEncryption` = false in both apps' `Info.plist` means App Store Connect doesn't ask, and the build doesn't wait on it.
-3. **Testers.** Vela Team (internal) can install a processed build right away. External testers need Beta App Review for the first build of a version.
+3. **Testers.** Vela Team (internal) can install a processed build right away. External testers, such as IRC Friends, need Beta App Review for the first build of a version: `scripts/testflight.sh --external "IRC Friends"` sends it ([TestFlight](#testflight)).
 4. **The [real-device check](#real-device-check-before-a-release),** on the TestFlight build, before you submit it.
 5. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
 6. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
