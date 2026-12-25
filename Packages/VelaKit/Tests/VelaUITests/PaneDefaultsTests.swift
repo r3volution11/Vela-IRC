@@ -226,6 +226,39 @@ struct PaneDefaultsTests {
         #expect(!settings.makesRoomForConversation)
     }
 
+    /// With the window sizes on, Vela decides until someone chooses: the
+    /// Layout pane selects neither choice and says so, Search or Commands
+    /// ticks neither, choosing the device's own default saves it (which a
+    /// picker showing it couldn't), and Reset Setting hands it back.
+    @Test func nothingIsChosenUntilSomeoneChooses() throws {
+        #expect(WindowSizeFeature.isActive)
+        let settings = SettingsStore(fileURL: FileManager.default.temporaryDirectory.appending(path: "VelaNoRoom-\(UUID().uuidString).json"))
+        let descriptor = try #require(SettingsCatalog.all.first { $0.key == "navigation.whenNoRoom" })
+        #expect(NoRoomChoice.choice(in: settings) == nil, "neither choice selected")
+        #expect(NoRoomChoice.detail(for: nil).hasPrefix("Vela decides by the window's size."))
+        #expect(SettingCommands.current(of: descriptor, in: settings) == nil)
+
+        let uiState = UIState()
+        let command = try #require(VelaCommandCatalog.settingCommands(settings: settings, uiState: uiState).first { $0.id == "setting.navigation.whenNoRoom" })
+        #expect(command.detail == nil, "no value beside the name")
+        command.perform()
+        guard case .actions(let actions) = uiState.commandPalette else {
+            Issue.record("a choice opens its values")
+            return
+        }
+        #expect(actions.items.count == 2)
+        #expect(actions.items.allSatisfy { $0.isChecked == false }, "neither ticked")
+
+        let ownDefault = try #require(actions.items.first { $0.id == "setting.navigation.whenNoRoom.\(WhenNoRoom.deviceDefault.rawValue)" })
+        ownDefault.perform()
+        #expect(settings.isSet(.navigationWhenNoRoom), "the device's default, saved")
+        #expect(NoRoomChoice.choice(in: settings) == WhenNoRoom.deviceDefault)
+        #expect(SettingCommands.current(of: descriptor, in: settings) == .string(WhenNoRoom.deviceDefault.rawValue))
+
+        settings.reset(.navigationWhenNoRoom)
+        #expect(NoRoomChoice.choice(in: settings) == nil, "Reset Setting hands it back to Vela")
+    }
+
     @Test func theSettingIsNamedAsSettingsShowsIt() throws {
         let descriptor = try #require(SettingsCatalog.all.first { $0.key == "navigation.whenNoRoom" })
         #expect(descriptor.name == "When There's No Room for Both Lists")

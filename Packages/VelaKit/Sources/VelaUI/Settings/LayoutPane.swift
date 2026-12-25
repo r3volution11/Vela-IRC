@@ -353,25 +353,49 @@ struct LayoutPane: View {
 
 /// `navigation.whenNoRoom`: what gives way where the sidebar, a readable
 /// conversation and the member list don't all fit (`PaneDefaults`).
-private struct NoRoomChoice: View {
+///
+/// With the window sizes on, Vela decides until the person chooses: a
+/// Medium window steps the sidebar back to its rail while the member list
+/// shows, whatever the device's default (`PaneDefaults.pick`). So while the
+/// key is unset, neither choice is selected, and the note says what Vela
+/// does, rather than the picker showing the default, which wouldn't be
+/// what the window does, and which choosing couldn't save: a picker
+/// doesn't set what it already shows. Reset Setting, in the settings
+/// editor, hands the choice back to Vela.
+struct NoRoomChoice: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
 
     static let title = "When There's No Room for Both Lists"
     static let footer = "That's when the window is too narrow for the sidebar, the member list and lines of messages long enough to read comfortably at your text size."
 
+    /// Whether Vela decides until the person chooses: with the window sizes.
+    static var decidesBySize: Bool { WindowSizeFeature.isActive }
+
+    /// What's chosen: nil while Vela decides, until the person chooses.
+    static func choice(in settings: SettingsStore) -> WhenNoRoom? {
+        decidesBySize && !settings.isSet(.navigationWhenNoRoom) ? nil : settings[.navigationWhenNoRoom]
+    }
+
     var body: some View {
-        @Bindable var settings = app.settings
-        let chosen = settings[.navigationWhenNoRoom]
+        let settings = app.settings
+        let chosen = Self.choice(in: settings)
+        let detail = Self.detail(for: chosen)
+        let selection = Binding<WhenNoRoom?>(
+            get: { chosen },
+            set: { choice in
+                if let choice { settings[.navigationWhenNoRoom] = choice }
+            }
+        )
         VStack(alignment: .leading, spacing: 8) {
-            Picker(Self.title, selection: $settings[.navigationWhenNoRoom]) {
-                Text("Make Room for the Conversation").tag(WhenNoRoom.makeRoom)
-                Text("Keep Both Open").tag(WhenNoRoom.keepBoth)
+            Picker(Self.title, selection: selection) {
+                Text("Make Room for the Conversation").tag(WhenNoRoom?.some(.makeRoom))
+                Text("Keep Both Open").tag(WhenNoRoom?.some(.keepBoth))
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            .accessibilityHint(Self.detail(for: chosen))
-            Text(Self.detail(for: chosen))
+            .accessibilityHint(detail)
+            Text(detail)
                 .font(.ui(size: 11.5))
                 .settingsNoteForeground()
                 .fixedSize(horizontal: false, vertical: true)
@@ -382,9 +406,16 @@ private struct NoRoomChoice: View {
         .padding(.vertical, 9)
     }
 
-    /// What `choice` does, with the device's words.
-    static func detail(for choice: WhenNoRoom) -> String {
+    /// What `choice` does (nil: Vela decides), with the device's words. The
+    /// sizes go by name, as By Window Size above names them with their
+    /// points: at the largest text sizes, points would run to thousands.
+    static func detail(for choice: WhenNoRoom?) -> String {
         switch choice {
+        case nil:
+            if Platform.isMac {
+                return "Vela decides by the window's size. With the Sidebar layout, in a Narrow or Medium window, the sidebar steps back to its rail while the member list shows. In a Wide one, both lists stay open."
+            }
+            return "Vela decides by the window's size. With the Sidebar layout, in a Medium window, the sidebar steps back to its rail while the member list shows, and in a Narrow one, both lists are panels, as on iPhone. In a Wide one, the conversation gets the room, as with Make Room for the Conversation."
         case .makeRoom:
             let back = Platform.isMac
                 ? "Click the strip's sidebar button to bring the sidebar back and hide the list, or right-click the strip to keep both open."

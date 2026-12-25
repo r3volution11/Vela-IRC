@@ -56,7 +56,7 @@ Why these:
 Make the window or the tile bigger again, and your own layout is back by itself.
 
 ::: device mac ipad
-Once you've set **When There's No Room for Both Lists** yourself, in **Settings → Layout**, or with **Keep Both Lists Open** on the rail's menu, the sidebar does as you set it there at every size, rather than stepping back on its own at Medium.
+Once you've set **When There's No Room for Both Lists** yourself, in **Settings → Layout**, or with **Keep Both Lists Open** on the rail's menu, the sidebar does as you set it there at every size, rather than stepping back on its own at Medium. Until then, neither of its choices is selected, and the note under them says what Vela does. **Reset Setting**, in **Settings → Advanced**, hands the choice back to Vela.
 :::
 
 ## While You Resize {#resizing}

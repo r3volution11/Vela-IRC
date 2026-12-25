@@ -194,7 +194,7 @@ extension SettingKey where Value == WidePaneStyle {
 extension SettingKey where Value == WhenNoRoom {
     public static var navigationWhenNoRoom: SettingKey<WhenNoRoom> {
         .init("navigation.whenNoRoom", default: WhenNoRoom.deviceDefault,
-              summary: "On iPad and the Mac, when the sidebar, a readable conversation and the member list don't all fit in the window: makeRoom starts the member list hidden, and once you show it, the sidebar steps back to a strip of icons under the conversation until you tap it, which brings the sidebar back and hides the list; keepBoth keeps both lists open and makes the conversation narrower. A readable conversation is 300 points wide at 13-point text, and wider as the text grows. makeRoom by default on iPad, keepBoth on the Mac. iPhone, whose member list slides over the conversation, ignores it.")
+              summary: "On iPad and the Mac, when the sidebar, a readable conversation and the member list don't all fit in the window: makeRoom starts the member list hidden, and once you show it, the sidebar steps back to a strip of icons under the conversation until you tap it, which brings the sidebar back and hides the list; keepBoth keeps both lists open and makes the conversation narrower. A readable conversation is 300 points wide at 13-point text, and wider as the text grows. Until you set it, Vela decides by the window's size: with the Sidebar layout, the sidebar steps back to its rail while the member list shows in a Medium window (and a Narrow one on the Mac), and in a Wide one it's makeRoom on iPad and keepBoth on the Mac. Once you set it, it holds at every size; Reset Setting hands it back to Vela. iPhone, whose member list slides over the conversation, ignores it.")
     }
 }
 
