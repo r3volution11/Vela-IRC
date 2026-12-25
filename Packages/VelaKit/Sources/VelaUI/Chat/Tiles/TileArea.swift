@@ -108,7 +108,12 @@ struct TileArea: View {
         .onChange(of: app.shownBufferIDs.union(app.tiledBufferIDs), initial: true) { _, ids in
             uiState.listHandover.keepOnly(ids)
         }
-        .onDisappear { app.setTilesFolded(false) }
+        // Unfolded once no tile area is left (`UIState.tileAreasOnScreen`).
+        .onAppear { uiState.tileAreasOnScreen += 1 }
+        .onDisappear {
+            uiState.tileAreasOnScreen = max(0, uiState.tileAreasOnScreen - 1)
+            if uiState.tileAreasOnScreen == 0 { app.setTilesFolded(false) }
+        }
     }
 
     /// The tiles in an area `size` big (inside the gap around them).
