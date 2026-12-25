@@ -136,13 +136,14 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - **Custom** — each message in a format: `<nick> [time]` above the message (the default), an instant messenger's, the time after the text, a log file's, or one you write with `{nick}`, `{mode}`, `{account}`, `{time}`, `{text}`, a little Markdown and a few HTML tags
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.
+- **Layouts fit the window,** as a responsive website's do: each window, conversation and tile is Narrow, Medium or Wide, and Short when it isn't very tall. Where Columns or both lists would squeeze the conversation, Vela shows Modern, or steps the sidebar back to its rail while the member list shows, and **By Window Size** in Settings chooses the message style, density and window layout for each size.
 
 ### On iPhone and iPad
 
 - **The same Vela, laid out for the screen.** On an iPad with room, it's the Mac's window: the sidebar or tabs, the conversation and the member list side by side, or a Discord-style **Rail and Channels** sidebar. On iPhone, the conversation fills the screen, and the sidebar and members slide in with a swipe.
 - **Made for touch:** press and hold a message for reactions, **Reply**, **Copy Text** and the sender's menu, complete nicks, channels, commands and emoji from a row above the message box, and tap an image to see it full screen.
 - **iPad has the Mac's menus** in its menu bar and the same keyboard shortcuts, down to picking a message with the arrow keys.
-- **Room for the conversation:** where an iPad window is too narrow for the sidebar, the member list and lines you can read, the member list starts hidden, and showing it steps the sidebar back to a strip of icons.
+- **Room for the conversation:** in an iPad window under 1,120 points wide, such as an iPad held upright, showing the member list steps the sidebar back to a strip of icons, and where there's no room for it even then, the member list starts hidden. Under 640 points, the sidebar and the members are panels, as on iPhone.
 - **Your Home Screen icon:** the same six as the Mac's Dock icon, with a badge counting what you haven't read.
 - **Best with a bouncer.** iPhone and iPad suspend apps in the background, about 25 seconds after you leave. Vela keeps its connections open and checks them when you're back, rather than leaving and rejoining every network, but a suspended app can't stay in your channels for long. A soju or ZNC bouncer stays in them and keeps what you miss, and **Add Network** offers one first.
 
