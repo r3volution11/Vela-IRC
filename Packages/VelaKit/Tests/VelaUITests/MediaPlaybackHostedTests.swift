@@ -171,7 +171,13 @@ extension LinkSelectionTests {
             #expect(writer.startWriting())
             writer.startSession(atSourceTime: .zero)
             for frame in 0..<(seconds * 10) {
-                while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+                // A writer that fails is never ready again: stop, rather than
+                // wait for good.
+                let ready = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(5)) {
+                    input.isReadyForMoreMediaData || writer.status != .writing
+                }
+                try #require(ready, "the video writer took no frame for 30 seconds")
+                try #require(writer.status == .writing, "the video writer stopped: \(String(describing: writer.error))")
                 let pool = try #require(adaptor.pixelBufferPool)
                 var buffer: CVPixelBuffer?
                 CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
