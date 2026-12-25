@@ -235,6 +235,6 @@ struct WindowSizeRulesTests {
         #expect(WindowSizeFeature.isActive(arguments: ["Vela"]) == WindowSizeFeature.isEnabled)
         #expect(WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes"]) == WindowSizeFeature.isEnabled)
         #expect(WindowSizeFeature.isActive(arguments: ["Vela", "--window-sizes", "maybe"]) == WindowSizeFeature.isEnabled)
-        #expect(!WindowSizeFeature.isEnabled, "on before 2.7 ships")
+        #expect(WindowSizeFeature.isEnabled, "on since 2.7")
     }
 }

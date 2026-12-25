@@ -140,10 +140,13 @@ extension LinkSelectionTests {
 
         /// Short of room in the title bar, a magnifying glass, and the
         /// panel it opens has a field of its own, below the title bar.
+        /// With the window sizes off, as with `--window-sizes off`: on, a
+        /// window this wide steps the sidebar back to its rail beside the
+        /// member list, which leaves the title bar room for the field.
         @Test func aNarrowWindowHasAMagnifyingGlass() async throws {
-            let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 760, height: 600)) { app in
+            let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 760, height: 600), configure: { app in
                 app.settings[.memberListVisible] = true
-            }
+            }, windowSizes: WindowSizes(isActive: false))
             defer { hosted.close() }
             #expect(try await hosted.waitForMessageBox())
             #expect(hosted.accessibilityFrames()["Search or Commands"] != nil, "the magnifying glass")
@@ -175,12 +178,13 @@ extension LinkSelectionTests {
         /// named Close, only while the card is open, and pressing it (as
         /// VoiceOver does) or clicking it closes the card and gives the
         /// message box the keys back, as Esc does. Under the title bar's
-        /// field, and in a narrow window's panel, beside its own field.
+        /// field, and in a narrow window's panel, beside its own field (with
+        /// the window sizes off, as in `aNarrowWindowHasAMagnifyingGlass`).
         @Test(arguments: [false, true])
         func theCloseButtonClosesIt(narrow: Bool) async throws {
-            let hosted = try await KeyboardHostedWindow.show(size: narrow ? CGSize(width: 760, height: 600) : CGSize(width: 1100, height: 700)) { app in
+            let hosted = try await KeyboardHostedWindow.show(size: narrow ? CGSize(width: 760, height: 600) : CGSize(width: 1100, height: 700), configure: { app in
                 if narrow { app.settings[.memberListVisible] = true }
-            }
+            }, windowSizes: narrow ? WindowSizes(isActive: false) : nil)
             defer { hosted.close() }
             #expect(try await hosted.waitForMessageBox())
             #expect(hosted.accessibilityFrames()[CommandField.closeLabel] == nil, "nothing else is called Close")

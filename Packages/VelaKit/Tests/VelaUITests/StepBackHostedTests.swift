@@ -86,8 +86,12 @@ extension LinkSelectionTests {
             #expect(await shows(hosted) { hosted.uiState.focusedArea == .navigation }, "and the focus in it")
         }
 
+        /// With the window sizes off, as with `--window-sizes off` (on, a
+        /// 660-point window is Medium, whose rail by the member list
+        /// `aMediumWindowHasTheRailByTheMemberList` checks, and Keep Both
+        /// Lists Open set wins over it, `keepBothListsOpenWinsOverTheRail`).
         @Test func keepingBothOpenNothingStepsBack() async throws {
-            let hosted = try await KeyboardHostedWindow.show(size: Self.narrow)
+            let hosted = try await KeyboardHostedWindow.show(size: Self.narrow, windowSizes: WindowSizes(isActive: false))
             defer { hosted.close() }
             #expect(hosted.app.settings[.navigationWhenNoRoom] == .keepBoth, "the Mac's default")
             #expect(await shows(hosted) { has(hosted, "Sidebar width") && has(hosted, "Member list width") },
