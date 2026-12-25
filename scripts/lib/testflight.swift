@@ -5,14 +5,16 @@
 // The App Store Connect API calls behind scripts/testflight.sh (run with
 // `swift`, not on its own): it lists the builds App Store Connect has, and
 // sends an uploaded build to TestFlight: waits for Apple to process it,
-// writes its What to Test notes and adds it to a group of testers.
+// writes its What to Test notes and adds it to a group of testers, and, if
+// asked, to an external group, sending it to Beta App Review when
+// TestFlight needs that.
 //
 //   swift testflight.swift history --bundle-id <id> [--group <name>] [--limit <n>]
 //   swift testflight.swift testers --bundle-id <id> --group <name>
 //   swift testflight.swift add-tester --bundle-id <id> --group <name> --email <address>
 //   swift testflight.swift send --bundle-id <id> --version <x.y> --build <n>
 //         --platform IOS[,MAC_OS] --group <name> --notes <file>
-//         [--wait <seconds>] [--dry-run]
+//         [--external <name>] [--wait <seconds>] [--dry-run]
 //
 // The API key comes from the environment: VELA_ASC_KEY_PATH (the .p8),
 // VELA_ASC_KEY_ID and VELA_ASC_ISSUER_ID. Nothing here prints any of them;
@@ -357,13 +359,26 @@ func send() async throws {
     let wait = TimeInterval(options["wait"] ?? "") ?? 3600
 
     let app = try await appID(bundleID: option("bundle-id"))
+    // An external group, such as IRC Friends, looked for before the wait so
+    // a wrong name says so at once.
+    let externalName = options["external"] ?? ""
+    var external: JSON?
+    if !externalName.isEmpty {
+        guard let found = try await group(named: externalName, app: app) else {
+            fail("App Store Connect has no TestFlight group named \(externalName) for this app (TestFlight → External Testing)")
+        }
+        if attributes(found)["isInternalGroup"] as? Bool == true {
+            fail("\(externalName) is an internal group: name it with --group")
+        }
+        external = found
+    }
     guard let group = try await group(named: groupName, app: app) else {
         fail("App Store Connect has no TestFlight group named \(groupName) for this app (TestFlight → Internal Testing)")
     }
     let groupInfo = attributes(group)
     let allBuilds = groupInfo["hasAccessToAllBuilds"] as? Bool == true
     if groupInfo["isInternalGroup"] as? Bool != true {
-        fail("\(groupName) is an external group: its first build of a version goes to Beta App Review, so add it in App Store Connect instead")
+        fail("\(groupName) is an external group: name it with --external, which sends the build to Beta App Review when it needs that")
     }
 
     // Wait for each platform's build to be processed, all at once.
@@ -394,6 +409,8 @@ func send() async throws {
     }
 
     let members = allBuilds ? [] : try await buildIDs(in: id(group))
+    var externalMembers: Set<String> = []
+    if let external { externalMembers = try await buildIDs(in: id(external)) }
     for platform in platforms {
         let build = builds[platform]!, buildID = id(build), name = platformName(platform)
         // What to Test, in English (US): written, or rewritten.
@@ -439,6 +456,50 @@ func send() async throws {
         case nil:
             break
         }
+        if let external {
+            try await sendExternal(buildID: buildID, name: name, group: external, groupName: externalName, members: externalMembers)
+        }
+    }
+}
+
+/// Adds a build to an external group and, when TestFlight needs it, sends it
+/// to Beta App Review: a version's first build always goes there, and Apple
+/// often passes that version's later ones on their own. The group's testers
+/// can install it once Apple approves it, and App Store Connect emails when
+/// it does. Run again, it adds and sends nothing twice.
+func sendExternal(buildID: String, name: String, group: JSON, groupName: String, members: Set<String>) async throws {
+    if members.contains(buildID) {
+        say("    \(name): already in \(groupName)")
+    } else if dryRun {
+        say("    \(name): would add it to \(groupName)")
+    } else {
+        try await api("POST", "/v1/betaGroups/\(id(group))/relationships/builds", body: ["data": [["type": "builds", "id": buildID]]])
+        say("    \(name): added to \(groupName)")
+    }
+    let detail = attributes(try await api("GET", "/v1/builds/\(buildID)/buildBetaDetail")["data"] as? JSON ?? [:])
+    switch detail["externalBuildState"] as? String {
+    case "READY_FOR_BETA_SUBMISSION":
+        if dryRun {
+            say("    \(name): would send it to Beta App Review for \(groupName)")
+        } else {
+            try await api("POST", "/v1/betaAppReviewSubmissions", body: ["data": [
+                "type": "betaAppReviewSubmissions",
+                "relationships": ["build": ["data": ["type": "builds", "id": buildID]]],
+            ]])
+            say("    \(name): sent to Beta App Review; \(groupName) can install it once Apple approves it")
+        }
+    case "WAITING_FOR_BETA_REVIEW", "IN_BETA_REVIEW":
+        say("    \(name): in Beta App Review; \(groupName) can install it once Apple approves it")
+    case "BETA_APPROVED", "READY_FOR_BETA_TESTING", "IN_BETA_TESTING":
+        say("    \(name): \(groupName) can install it")
+    case "BETA_REJECTED":
+        say("    \(name): Beta App Review turned it down; App Store Connect → TestFlight says why")
+    case "MISSING_EXPORT_COMPLIANCE":
+        say("    \(name): waiting on export compliance before Beta App Review: answer it in App Store Connect → TestFlight")
+    case let state?:
+        say("    \(name): for \(groupName), TestFlight says \(state.lowercased())")
+    case nil:
+        break
     }
 }
 

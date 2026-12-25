@@ -38,7 +38,9 @@
 #      from the commits since the last build's tag), and runs
 #      scripts/testflight.sh: it waits for Apple to process the builds
 #      (usually within half an hour), writes their What to Test and adds
-#      them to Vela Team. --no-testflight leaves that for later.
+#      them to Vela Team, and with VELA_TESTFLIGHT_EXTERNAL set (such as to
+#      "IRC Friends") to that external group too, by way of Beta App
+#      Review. --no-testflight leaves that for later.
 # A summary of every check ends the output.
 #
 # Signing is automatic: xcodebuild signs in to App Store Connect with the
