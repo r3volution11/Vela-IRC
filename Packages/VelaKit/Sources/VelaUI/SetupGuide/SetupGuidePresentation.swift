@@ -65,15 +65,24 @@ extension View {
 private struct SetupGuidePresentation: ViewModifier {
     @Environment(AppModel.self) private var app
     #if os(iOS)
-    /// Compact (an iPhone, a narrow iPad window): the guide covers the
-    /// screen. Read here rather than from `UIState.isCompactLayout`, which
-    /// the window sets after its first frame.
+    /// With the compact layout (an iPhone, a narrow iPad window, or with
+    /// the window sizes on, any Narrow window, such as a full-screen iPad
+    /// at an accessibility text size), the guide covers the screen: that
+    /// layout has no place beside the sidebar for it. Decided as the
+    /// layout decides (`MobileLayoutChoice`), rather than read from
+    /// `UIState.isCompactLayout`, which the window sets after its first
+    /// frame.
+    @Environment(UIState.self) private var uiState
+    @Environment(\.chatStyle) private var style
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        let coversScreen = app.setupGuide.isShowing && sizeClass == .compact
+        let coversScreen = app.setupGuide.isShowing && MobileLayoutChoice.isCompact(
+            sizeClass: sizeClass,
+            pick: MobileLayoutChoice.pick(settings: app.settings, uiState: uiState, style: style)
+        )
         content
             // Under the guide, VoiceOver reads only the guide, and the
             // welcome scene's snow and Santa stop. (With `isEnabled`: an
