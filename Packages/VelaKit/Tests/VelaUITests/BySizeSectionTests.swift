@@ -47,7 +47,7 @@ struct BySizeSectionTests {
         #expect(words.detail(.narrow, axis: .messageStyle) == "Under 520 pt wide, like an iPhone upright. Columns becomes Modern.")
         #expect(words.detail(.medium, axis: .messageStyle).hasSuffix("Columns stays while its text has 25 em; otherwise Modern."))
         #expect(words.detail(.wide, axis: .messageStyle).hasSuffix("As you chose."))
-        #expect(words.detail(.short, axis: .messageStyle).hasSuffix("As the window's width has it."))
+        #expect(words.detail(.short, axis: .messageStyle).hasSuffix("The window's width decides."))
         #expect(words.densityDetail == "Under 390 pt tall, like an iPhone sideways. Comfortable becomes Standard.")
         // The Mac has no panels: Narrow has the rail, as Medium does.
         words.hasPanels = false
@@ -55,7 +55,7 @@ struct BySizeSectionTests {
         words.hasPanels = true
         #expect(words.explanation(.narrow, axis: .windowLayout) == "The sidebar and the member list become panels, so the conversation has the width.")
         #expect(words.explanation(.medium, axis: .windowLayout) == "The sidebar steps back to its rail while the member list shows.")
-        #expect(words.explanation(.short, axis: .windowLayout) == "As the window's width has it.")
+        #expect(words.explanation(.short, axis: .windowLayout) == "The window's width decides.")
     }
 
     /// Automatic names Vela's pick for what the person chose.
@@ -65,14 +65,14 @@ struct BySizeSectionTests {
         #expect(columns.automaticMessageStyle(.narrow).title == "Automatic (Modern)")
         #expect(columns.automaticMessageStyle(.medium).title == "Automatic (Columns If It Fits)")
         #expect(columns.automaticMessageStyle(.wide).title == "Automatic (Columns)")
-        #expect(columns.automaticMessageStyle(.short).title == "Automatic (As the Width Has It)")
+        #expect(columns.automaticMessageStyle(.short).title == "Automatic (By Width)")
         #expect(columns.automaticWindowLayout(.narrow).title == "Automatic (Sidebar as a Panel)")
-        #expect(columns.automaticWindowLayout(.medium).title == "Automatic (Sidebar, Rail by Members)")
+        #expect(columns.automaticWindowLayout(.medium).title == "Automatic (Sidebar, Rail with Members)")
         #expect(columns.automaticWindowLayout(.wide).title == "Automatic (Sidebar)")
-        #expect(columns.automaticWindowLayout(.short).title == "Automatic (As the Width Has It)")
+        #expect(columns.automaticWindowLayout(.short).title == "Automatic (By Width)")
         #expect(columns.automaticDensity.title == "Automatic (Standard)")
         columns.hasPanels = false
-        #expect(columns.automaticWindowLayout(.narrow).title == "Automatic (Sidebar, Rail by Members)")
+        #expect(columns.automaticWindowLayout(.narrow).title == "Automatic (Sidebar, Rail with Members)")
 
         // Modern and Tabs on Top: Vela changes neither.
         let modern = BySizeWords(ownStyle: .grouped, ownWindowLayout: .tabsOnTop, ownDensity: .compact, fontSize: 13)

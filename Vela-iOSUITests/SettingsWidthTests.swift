@@ -68,7 +68,7 @@ final class SettingsWidthTests: XCTestCase {
 
     /// By Window Size, open (as the window size's card's Layout Settings…
     /// opens it), in Messages and in Layout: the page and each size's menu,
-    /// its longest Automatic too ("Automatic (Sidebar, Rail by Members)"),
+    /// its longest Automatic too ("Automatic (Sidebar, Rail with Members)"),
     /// stay within Settings.
     func testByWindowSizeFitsSettings() {
         XCUIDevice.shared.orientation = .portrait
