@@ -804,10 +804,13 @@ public final class NetworkSession: Identifiable {
             // the moment Vela is back (`checkConnectionAfterSuspension()`),
             // not after a backoff, which could fire with no time to finish.
             host?.sessionDidChangeConnection(self)
-        case .registered(let nick):
+        case .registered(let nick, let at):
             self.nick = nick
             nickRequest = nil
-            connectedAt = Date()
+            // When the client read the welcome, not now: on a busy main
+            // thread this runs seconds later, and the bouncer's own JOINs,
+            // sent right after it, would be taken for playback.
+            connectedAt = at
             reconnectAttempt = 0
             keptThroughSuspension = false
             reconnectsAtOnce = false
