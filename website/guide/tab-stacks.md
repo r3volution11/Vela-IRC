@@ -1,7 +1,7 @@
 ---
 title: Tab Stacks
 description: Use Vivaldi-style two-level tab stacks instead of the sidebar, at the top, in the title bar or above the message field, with corners from square to pill, and every tab as a card on iPhone.
-covers: [tiles]
+covers: [tiles, window-sizes]
 ---
 
 # Tab Stacks
@@ -37,6 +37,8 @@ In the title bar, your networks and the title bar's buttons come first, so the c
 - **Keep Tabs in Title Bar** (`none`): they stay, and the ones that don't fit are in the **»** menu<Device iphone> and **All Conversations**</Device>.
 
 The tabs go back into the title bar once four fit, so a window resized across the edge doesn't flip back and forth. **Placement** stays **Title bar** the whole time. Each choice is a picture of the layout, as in **Settings → Presets**. In settings.json it's [`tabs.titleBarFallback`](/reference/settings#tabs.titleBarFallback), and like the rest of the layout, each device keeps its own.
+
+With tabs, Vela keeps your window layout at every [window size](/guide/window-sizes): only **When Tabs Don't Fit** moves the tabs, and it goes by how many fit, not by the size. To choose a window layout for a size yourself, such as **Tabs on Top** in Narrow windows and **Tabs in Title Bar** in the rest, use **By Window Size**, under the **Navigation** cards in **Settings → Layout** ([Choose for Each Size](/guide/window-sizes#by-window-size)). Tabs in the title bar follow **When Tabs Don't Fit** at whichever size you choose them for.
 
 ### Hide the Channel Title Bar
 
