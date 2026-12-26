@@ -213,4 +213,4 @@ Choose Vela's icon in **Settings → Appearance → App Icon**: the same six as 
 
 With a keyboard, iPad has Vela's menus in its menu bar (**File**, **Edit**, **View**, **Theme**, **Go**, **Network** and the rest) and the same keyboard shortcuts as the Mac: hold <kbd>⌘</kbd> to see them. <kbd>⌘P</kbd> goes to any conversation, <kbd>⇧⌘P</kbd> opens the commands in Search or Commands, <kbd>⌘,</kbd> opens Settings, and <kbd>F6</kbd> moves between the sidebar, the messages, the message box and the member list.
 
-In the message box, <kbd>Return</kbd> sends, <kbd>⇧Return</kbd> starts a new line, <kbd>Tab</kbd> completes and <kbd>↑</kbd> brings back what you sent, as on the Mac. See [Keyboard Shortcuts](/reference/keyboard-shortcuts#iphone-and-ipad) for the ones that differ.
+In the message box, <kbd>Return</kbd> sends, <kbd>⇧Return</kbd> starts a new line, <kbd>Tab</kbd> completes and <kbd>↑</kbd> brings back what you sent, as on the Mac. The keys stay there as you go to another conversation, with <kbd>⌥⌘↓</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, say. See [Keyboard Shortcuts](/reference/keyboard-shortcuts#iphone-and-ipad) for the ones that differ.
