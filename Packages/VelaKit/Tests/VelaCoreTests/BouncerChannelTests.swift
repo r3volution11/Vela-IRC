@@ -269,7 +269,9 @@ struct BouncerChannelTests {
         // Join Channel: back on the list where it was, joined with its key.
         app.rejoin(secret)
         try await waitUntil { secret.isJoined }
-        #expect(second.sentLines.last == "JOIN #Secret hunter2")
+        // Its last JOIN, not its last line: once joined, Vela asks for the
+        // channel's modes, and that can go out before this looks.
+        #expect(second.sentLines.last { $0.hasPrefix("JOIN") } == "JOIN #Secret hunter2")
         #expect(session.config.autoJoin == [
             AutoJoinChannel(name: "#a"), AutoJoinChannel(name: "#Secret", hasKey: true), AutoJoinChannel(name: "#c"),
         ])
