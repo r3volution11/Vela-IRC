@@ -115,7 +115,7 @@ With a keyboard, the Mac's keys work:
 - <kbd>Return</kbd> or <kbd>Esc</kbd> goes back to the message box, and <kbd>⌘.</kbd> works as <kbd>Esc</kbd> everywhere.
 - With [tiles](/guide/tiles), <kbd>F6</kbd> stops at each tile in turn, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘1</kbd>–<kbd>⌘4</kbd> switch tiles.
 
-In a window too narrow for the panes side by side, and with the Sidebar layout at the accessibility text sizes, held upright and at the larger of them sideways too ([Text Size](#text-size)), the sidebar and the members are panels over the conversation, as on iPhone. <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, and <kbd>Esc</kbd> puts them away.
+In a window too narrow for the panes side by side, the sidebar and the members are panels over the conversation, as on iPhone. With the Sidebar layout at the accessibility text sizes, an iPad counts as narrower, so they're panels when it's upright, and at the larger of those sizes when it's sideways too ([Text Size](#text-size)). <kbd>⌃⌘S</kbd> shows or hides the sidebar's panel and <kbd>⇧⌘M</kbd> the members', with the keyboard in them. <kbd>⌥⌘1</kbd>, <kbd>⌥⌘4</kbd> and <kbd>F6</kbd> open them too, and <kbd>Esc</kbd> puts them away.
 :::
 
 ::: device iphone

@@ -380,7 +380,7 @@ With the sidebar, the tabs or the member list:
 | Back to the message box | <kbd>Return</kbd> or <kbd>Esc</kbd> |
 | Works as <kbd>Esc</kbd>, everywhere | <kbd>⌘.</kbd> |
 
-On iPhone (but for the biggest ones held sideways), and in an iPad window too narrow for the side panes, the sidebar and the members are panels over the conversation. So they are on iPad with the Sidebar layout at the accessibility text sizes, where the same window counts as narrower: held upright, and at the larger of those sizes held sideways too ([Window Sizes](/guide/window-sizes#sizes)):
+On iPhone, and in an iPad window too narrow for the side panes, the sidebar and the members are panels over the conversation; the biggest iPhones held sideways show them side by side instead. With the Sidebar layout at the accessibility text sizes, an iPad counts as narrower, so they're panels when it's upright, and at the larger of those sizes when it's sideways too ([Window Sizes](/guide/window-sizes#sizes)):
 
 | Action | Shortcut |
 | --- | --- |
