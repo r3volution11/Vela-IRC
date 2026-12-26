@@ -102,7 +102,7 @@ struct InputBar: View {
             case .ready:
                 switch buffer.kind {
                 case .channel, .query: return "Message \(buffer.name)"
-                case .server: return "Type /commands for the server"
+                case .server: return "Type a command, like /join #channel"
                 }
             }
         }
@@ -112,7 +112,7 @@ struct InputBar: View {
         func command(in kind: BufferKind) -> String? {
             switch self {
             case .notJoined: "/join"
-            case .ready where kind == .server: "/commands"
+            case .ready where kind == .server: "/join"
             default: nil
             }
         }
