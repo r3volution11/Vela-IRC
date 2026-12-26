@@ -493,6 +493,82 @@ extension LinkSelectionTests {
             print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 740 to 1180 pt in one drag with the member list: \(changes(in: drag.frames, from: first).joined(separator: "; ")); let go to Columns \(Int(drag.letGo)) ms (indicative only)")
         }
 
+        /// 1,000 rows in Columns at the newest line, the window size's card
+        /// showing at 680 points (Modern), and the edge dragged back out to
+        /// 1180, 4 points a frame, as one drag: Columns comes back mid-drag,
+        /// and the card goes with it (#144), a frame or more after the
+        /// restyle, fading out and then taken away, which changes the room
+        /// after the newest message. That last part is the pass a drag
+        /// didn't have before (the card went after the let-go): it's never
+        /// the restyle's frame, nor the frame after it.
+        ///
+        /// Prints how long the main thread stalled in the restyle's frame,
+        /// as the card began to fade, as it went, and in the drag's other
+        /// frames: indicative only.
+        @Test func aDragBackToColumnsTakesTheCardWithIt() async throws {
+            let hosted = try await host(sizesOn: true) { app in app.notices.windowAppeared(at: .distantPast) }
+            defer { hosted.close() }
+            let sizes = hosted.uiState.windowSizes
+            let tile = hosted.app.activeTileID
+            let settings = hosted.app.settings
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                sizes.tiles[tile] != nil && sizes.window != nil
+            })
+            let list = try #require(list(in: hosted))
+            try await resize(hosted, to: CGSize(width: 680, height: Self.wide.height))
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(15), every: .milliseconds(30)) {
+                hosted.app.notices.shown?.isSizeSwitch == true
+            }, "the card, at 680 points")
+            _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return list.isPinnedToBottom && list.scrollDriver == .idle
+            }
+            try await Task.sleep(for: .milliseconds(500))
+
+            struct Frame {
+                var stall: Double
+                var style: ChatLayout?
+                var leaving: Bool
+                var shown: Bool
+            }
+            let window = hosted.window
+            let clock = ContinuousClock()
+            var frames: [Frame] = []
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: window)
+            for width in stride(from: 684.0, through: Self.wide.width, by: 4) {
+                let start = clock.now
+                window.setFrame(CGRect(origin: window.frame.origin, size: CGSize(width: width, height: Self.wide.height)), display: true)
+                window.contentView?.layoutSubtreeIfNeeded()
+                var longest = clock.now - start
+                var last = clock.now
+                repeat {
+                    try await Task.sleep(for: .milliseconds(1))
+                    let now = clock.now
+                    longest = max(longest, now - last)
+                    last = now
+                } while clock.now < start + .milliseconds(16)
+                frames.append(Frame(
+                    stall: Self.ms(longest), style: sizes.shownLayout(in: tile, settings: settings),
+                    leaving: hosted.app.notices.leaving != nil, shown: hosted.app.notices.shown != nil
+                ))
+            }
+            let wasLive = sizes.isLive
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: window)
+
+            let restyle = try #require(frames.firstIndex { $0.style == .columns }, "Columns back mid-drag")
+            let fades = try #require(frames.firstIndex { $0.leaving }, "the card faded mid-drag")
+            let gone = try #require(frames.firstIndex { !$0.shown }, "the card went mid-drag")
+            #expect(wasLive)
+            #expect(fades > restyle, "not in the restyle's frame")
+            #expect(gone > restyle + 1, "nor in the frame after it")
+            // The frames that changed nothing, nor followed a change.
+            let busy = Set([restyle, restyle + 1, fades, fades + 1, gone, gone + 1])
+            let quiet = frames.indices.filter { !busy.contains($0) }.map { frames[$0].stall }.sorted()
+            func worst(_ index: Int) -> Int { Int(max(frames[index].stall, index + 1 < frames.count ? frames[index + 1].stall : 0)) }
+            print("SizeSwitchHostedCard: \(Self.rows) rows, 680 to 1180 pt at the newest line with the card: Columns back at frame \(restyle) (\(worst(restyle)) ms); the card fading from frame \(fades) (\(worst(fades)) ms) and gone at frame \(gone) (\(worst(gone)) ms); frames otherwise median \(Int(quiet[quiet.count / 2])) ms, longest \(Int(quiet.last ?? 0)) ms, of \(frames.count)")
+        }
+
         /// Up the conversation, a drag that changes no style holds the row
         /// being read at the top, frame after frame, and lets go of it once
         /// it's over: the row is still there, and the list holds where it

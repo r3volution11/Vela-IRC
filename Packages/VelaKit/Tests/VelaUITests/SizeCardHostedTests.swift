@@ -16,9 +16,11 @@ extension LinkSelectionTests {
     /// and a moment later the card says so, docked above the message box.
     /// Keep Columns brings Columns back at once and remembers it for the
     /// size; × keeps Modern; unanswered it goes by itself, except while
-    /// VoiceOver is on, and never during a drag. It never comes or goes
-    /// during a drag either, nor in the turn the layout changes. With
-    /// tiles, it goes in the tile it's about when that's the active one.
+    /// VoiceOver is on, and never during a drag. It never comes during a
+    /// drag either, but it goes with Columns, fading, a frame or more
+    /// after the restyle that brought Columns back, mid-drag too; never in
+    /// the turn the layout changes. With tiles, it goes in the tile it's
+    /// about when that's the active one.
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
@@ -197,21 +199,25 @@ extension LinkSelectionTests {
             }
         }
 
-        /// What changed at each turn: the sizes' commits and the card shown,
-        /// with when each was first seen.
+        /// What changed at each turn: the sizes' commits (with the style
+        /// each left the conversation in), the card shown and the card
+        /// leaving, with when each was first seen.
         @MainActor
         private final class Turns {
-            private(set) var commits: [(turn: Int, at: ContinuousClock.Instant)] = []
+            private(set) var commits: [(turn: Int, at: ContinuousClock.Instant, style: ChatLayout?)] = []
             private(set) var cards: [(turn: Int, at: ContinuousClock.Instant, shown: WindowNotice?)] = []
+            private(set) var leavings: [(turn: Int, at: ContinuousClock.Instant)] = []
             private var turn = 0
             private var commitID: Int
             private var shown: WindowNotice?
+            private var leaving: WindowNotice?
             private let hosted: KeyboardHostedWindow
 
             init(_ hosted: KeyboardHostedWindow) {
                 self.hosted = hosted
                 commitID = hosted.uiState.windowSizes.commitID
                 shown = hosted.app.notices.shown
+                leaving = hosted.app.notices.leaving
             }
 
             func look() {
@@ -220,12 +226,21 @@ extension LinkSelectionTests {
                 let sizes = hosted.uiState.windowSizes
                 if sizes.commitID != commitID {
                     commitID = sizes.commitID
-                    commits.append((turn, now))
+                    commits.append((turn, now, sizes.shownLayout(in: hosted.app.activeTileID, settings: hosted.app.settings)))
                 }
                 if hosted.app.notices.shown != shown {
                     shown = hosted.app.notices.shown
                     cards.append((turn, now, shown))
                 }
+                if hosted.app.notices.leaving != leaving {
+                    leaving = hosted.app.notices.leaving
+                    if leaving != nil { leavings.append((turn, now)) }
+                }
+            }
+
+            /// The commit that brought Columns back.
+            var columnsBack: (turn: Int, at: ContinuousClock.Instant, style: ChatLayout?)? {
+                commits.first { $0.style == .columns }
             }
 
             /// Each card's coming or going: never in a turn that committed
@@ -242,31 +257,80 @@ extension LinkSelectionTests {
         }
 
         /// Shown, then the window dragged wider without letting go: the
-        /// messages go back to Columns mid-drag, and the card stays, as
-        /// long as the drag goes on. Let go, it goes, a frame or more after
-        /// the layout's last commit, never in the same turn.
-        @Test func theCardStaysThroughADragAndGoesOnceItSettles() async throws {
-            let hosted = try await host()
+        /// messages go back to Columns mid-drag, and the card goes with
+        /// them (#144, the maintainer's decision of Dec 26). It starts to
+        /// fade a frame or more after the restyle that brought Columns
+        /// back, and goes once it has faded, never in a commit's turn, all
+        /// while the edge is still held; unanswered, and not timed out.
+        /// With Reduce Motion the same, since it only fades.
+        @Test(arguments: [true, false])
+        func theCardGoesWithColumnsMidDrag(reduceMotion: Bool) async throws {
+            let hosted = try await host(reduceMotion: reduceMotion)
             defer { hosted.close() }
             #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
             let turns = Turns(hosted)
             NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
             try await dragEdge(hosted, to: 1180, watch: turns.look)
             #expect(shownLayout(hosted) == .columns, "Columns again, mid-drag")
-            for _ in 0..<60 {
+            // Still held: it goes all the same.
+            #expect(await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(1)) {
+                turns.look()
+                return hosted.app.notices.shown == nil
+            }, "gone while the edge is held")
+            #expect(hosted.uiState.windowSizes.isLive, "before the drag ends")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !showsCard(hosted) })
+
+            let back = try #require(turns.columnsBack, "the commit that brought Columns back")
+            let leaving = try #require(turns.leavings.first, "it faded out first")
+            #expect(turns.leavings.count == 1)
+            #expect(leaving.turn > back.turn, "not in the restyle's turn")
+            #expect(leaving.at - back.at >= .milliseconds(15), "a frame or more after the restyle: \(leaving.at - back.at)")
+            let gone = try #require(turns.cards.last { $0.shown == nil })
+            #expect(gone.at - leaving.at >= SizeSwitchCardTimer.fade * 0.95, "once it had faded: \(gone.at - leaving.at)")
+            #expect(turns.cards.count == 1, "it only went")
+            #expect(turns.cardsKeptApart().isEmpty, "\(turns.cardsKeptApart())")
+            print("SizeCardHostedTests: Reduce Motion \(reduceMotion ? "on" : "off"): Columns back mid-drag; the card faded from \(leaving.at - back.at) after and was gone \(gone.at - back.at) after")
+
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { hosted.uiState.windowSizes.isSettled })
+            #expect(hosted.app.notices.shown == nil, "it doesn't come back with Columns")
+            #expect(!hosted.app.notices.isAnswered(Self.offer), "gone, not answered")
+            #expect(hosted.app.launchRecord.event("windowSize.messageStyle.narrow.columns.timedOut") == nil, "nor timed out")
+        }
+
+        /// With VoiceOver or Switch Control on, the drag's restyles wait for
+        /// its end, and the card stays through it, its words still true;
+        /// let go, Columns comes back and the card goes a frame or more
+        /// after that, fading as it does otherwise.
+        @Test func withVoiceOverTheCardGoesOnceColumnsIsBackAtTheEnd() async throws {
+            SizeSwitchCardTimer.assumesAssistive = true
+            defer { SizeSwitchCardTimer.assumesAssistive = false }
+            let hosted = try await host()
+            defer { hosted.close() }
+            hosted.uiState.windowSizes.restylesWaitForTheEnd = { true }
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            let turns = Turns(hosted)
+            NotificationCenter.default.post(name: NSWindow.willStartLiveResizeNotification, object: hosted.window)
+            try await dragEdge(hosted, to: 1180, watch: turns.look)
+            for _ in 0..<30 {
                 try await Task.sleep(for: .milliseconds(20))
                 turns.look()
             }
-            #expect(hosted.app.notices.shown == Self.offer, "still there while the edge is held")
+            #expect(shownLayout(hosted) == .grouped, "Modern until the drag ends")
+            #expect(hosted.app.notices.shown == Self.offer, "the card too")
+            #expect(hosted.app.notices.leaving == nil)
+
             NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
             #expect(await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(1)) {
                 turns.look()
                 return hosted.app.notices.shown == nil
-            }, "gone once it's let go")
-            #expect(turns.cards.count == 1)
+            }, "gone once Columns is back")
+            #expect(shownLayout(hosted) == .columns)
+            let back = try #require(turns.columnsBack)
+            let leaving = try #require(turns.leavings.first)
+            #expect(leaving.at - back.at >= .milliseconds(15), "a frame or more after the restyle: \(leaving.at - back.at)")
             #expect(turns.cardsKeptApart().isEmpty, "\(turns.cardsKeptApart())")
-            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { !showsCard(hosted) })
-            #expect(!hosted.app.notices.isAnswered(Self.offer), "gone, not answered")
+            #expect(!hosted.app.notices.isAnswered(Self.offer))
         }
 
         /// Dragged narrower, from Columns to Modern mid-drag, and held there

@@ -194,20 +194,63 @@ struct WindowNoticesTests {
         #expect(!next.isAnswered(Self.mediumColumns))
     }
 
-    /// Wider again, it no longer applies: it goes, unanswered.
+    /// Wider again, it no longer applies: it fades out first, still shown
+    /// while it's leaving, then goes once the window says it has faded,
+    /// unanswered.
     @Test func theSizeCardGoesWhenTheSizeNoLongerApplies() {
         let record = LaunchRecord.inMemory()
         let notices = makeNotices(record)
         notices.update(candidates: [Self.narrowColumns], isCalm: true, now: later(5))
         notices.update(candidates: [Self.narrowColumns], isCalm: true, now: later(7))
         #expect(notices.shown == Self.narrowColumns)
-        notices.update(candidates: [], isCalm: true, now: later(8))
+        #expect(notices.leaving == nil)
+        notices.update(candidates: [], isCalm: false, now: later(8))
+        #expect(notices.shown == Self.narrowColumns, "fading out")
+        #expect(notices.leaving == Self.narrowColumns)
+        notices.left(Self.narrowColumns)
         #expect(notices.shown == nil)
+        #expect(notices.leaving == nil)
         #expect(!record.isNoticeAnswered(Self.narrowColumns.answerID))
-        // Narrow again: it can come again.
+        #expect(record.event(SizeSwitchOffer(size: .narrow, own: .columns, shown: .grouped).timeoutEvent) == nil, "nor timed out")
+        // Narrow again: it can come again, after its second.
         notices.update(candidates: [Self.narrowColumns], isCalm: true, now: later(12))
+        #expect(notices.shown == nil)
         notices.update(candidates: [Self.narrowColumns], isCalm: true, now: later(14))
         #expect(notices.shown == Self.narrowColumns)
+    }
+
+    /// Leaving, it goes for good: applying again meanwhile doesn't hold
+    /// it, nor move it, and nothing else comes until it's gone. Answered
+    /// meanwhile, it goes at once, as any answered card does.
+    @Test func aLeavingSizeCardGoesForGood() {
+        let record = LaunchRecord.inMemory()
+        let notices = makeNotices(record)
+        let tile = TileID()
+        let inTile = WindowNotice.sizeSwitch(SizeSwitchOffer(size: .narrow, own: .columns, shown: .grouped, tile: tile))
+        notices.update(candidates: [inTile], isCalm: true, now: later(5))
+        notices.update(candidates: [inTile], isCalm: true, now: later(7))
+        #expect(notices.sizeCardTile == tile)
+        notices.update(candidates: [], isCalm: true, now: later(8))
+        #expect(notices.leaving == inTile)
+        notices.update(candidates: [Self.narrowColumns, Self.mediumColumns], isCalm: true, now: later(20))
+        #expect(notices.leaving == inTile, "still leaving")
+        #expect(notices.shown == inTile)
+        #expect(notices.sizeCardTile == tile, "where it was")
+        // Another call to go than its own changes nothing.
+        notices.left(Self.mediumColumns)
+        #expect(notices.shown == inTile)
+        notices.left(inTile)
+        #expect(notices.shown == nil)
+
+        notices.update(candidates: [Self.mediumColumns], isCalm: true, now: later(30))
+        notices.update(candidates: [Self.mediumColumns], isCalm: true, now: later(32))
+        #expect(notices.shown == Self.mediumColumns)
+        notices.update(candidates: [], isCalm: true, now: later(33))
+        #expect(notices.leaving == Self.mediumColumns)
+        notices.answer(Self.mediumColumns, at: later(33.1))
+        #expect(notices.shown == nil, "answered, at once")
+        #expect(notices.leaving == nil)
+        #expect(record.isNoticeAnswered(Self.mediumColumns.answerID))
     }
 
     /// Gone by itself, unanswered: the first time, it can come again at the

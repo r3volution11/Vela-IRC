@@ -82,9 +82,11 @@ When Vela shows Modern in place of your Columns, a card of one line says so: "Me
 
 Whichever you choose, the card doesn't come again for that size on this <Device mac>Mac</Device><Device iphone>iPhone</Device><Device ipad>iPad</Device>. Each device asks once, for each size (Narrow and Medium), and answers aren't synced.
 
-**If you don't answer,** it goes away by itself after about 8 seconds, and Vela keeps Modern. While the pointer is on it or the keyboard is in it, it stays, and it goes 3 seconds after they leave. It never goes in the middle of a resize: if its time runs out then, it goes 3 seconds after you let go. A card that went by itself can come once more, in a later launch; if that one goes by itself too, Vela takes it as keeping Modern.
+**Once there's room for Columns again,** the card fades out as Columns comes back, even in the middle of a resize. That doesn't answer it: it can come again the next time Vela shows Modern there.
 
-**With VoiceOver or Switch Control on,** the card never goes by itself: it stays until you choose. VoiceOver says it as it comes ("Messages are in Modern here: Columns needs a wider window. An offer below the messages."), and the escape gesture<Device touch> (a two-finger scrub)</Device> is its ×.
+**If you don't answer,** it goes away by itself after about 8 seconds, and Vela keeps Modern. While the pointer is on it or the keyboard is in it, it stays, and it goes 3 seconds after they leave. It never goes by itself in the middle of a resize: if its time runs out then, it goes 3 seconds after you let go. A card that went by itself can come once more, in a later launch; if that one goes by itself too, Vela takes it as keeping Modern.
+
+**With VoiceOver or Switch Control on,** the card never goes by itself: it stays until you choose, or until there's room for Columns again. With VoiceOver on, that's once you let go of a resize, when Columns comes back. VoiceOver says it as it comes ("Messages are in Modern here: Columns needs a wider window. An offer below the messages."), and the escape gesture<Device touch> (a two-finger scrub)</Device> is its ×.
 
 ::: device touch
 At the accessibility text sizes, where a card wouldn't fit beside the messages, it's a sheet with **Keep Columns** and **Layout Settings…**. It doesn't go by itself, and swiping it down is its ×.
