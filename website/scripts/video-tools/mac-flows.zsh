@@ -627,6 +627,27 @@ flow_narrow_window() {
   finish 1.4
 }
 
+# Vela 2.7's, with the input shown, as 2.5's and 2.6's.
+
+# Window sizes: the home page's and the Window Sizes guide's. Columns in
+# #vela with the member list, the window sizes on, and the window's right
+# edge dragged slowly in from 1280 points (Wide) to 740 (Medium): the
+# messages become Modern and the sidebar steps back to its rail, and once
+# it's let go, the card says so. A pause on that, then back out: Columns
+# comes back, and the card goes. Beside it, the plain backdrop.
+flow_window_sizes() {
+  park=(1270 720)                  # the member list, below its rows
+  launch_shown --window-sizes on --message-style columns
+  plain_backdrop
+  local edge=$(( window[1] + window[3] )) y=$(( window[2] + 420 )) medium=$(( window[1] + 740 ))
+  record
+  $V drag $edge $y $medium $y 2.2
+  hold 2.5                         # the card comes a second or so after it's let go
+  $V drag $medium $y $edge $y 2.1
+  rest
+  finish 0.6
+}
+
 # Window sizes (Vela 2.7): only when named, not on velairc.app yet.
 # Columns in #vela, with 1,000 older lines above the demo's own
 # (--demo-history, Vela Dev only) and the member list, the window sizes
