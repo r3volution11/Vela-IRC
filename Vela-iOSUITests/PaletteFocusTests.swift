@@ -73,8 +73,31 @@ final class PaletteFocusTests: XCTestCase {
     }
 
     /// ⇧⌘P, a few letters typed, a command: the keys go back to the
-    /// message box.
+    /// message box, and the next letter goes in. (In the Simulator,
+    /// GameController never sees the keys XCUITest types as a keyboard:
+    /// ⇧⌘P itself says there's one.)
     func testWithAKeyboardTheMessageBoxGetsTheKeysBack() {
+        let field = openWithTheKeyboard()
+        for key in "bigger" { app.typeKey(String(key), modifierFlags: []) }
+        let command = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Text: Bigger'")).firstMatch
+        XCTAssertTrue(command.waitForExistence(timeout: 10), "Text: Bigger")
+        command.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the palette, closed")
+        expectTheKeysInTheMessageBox()
+    }
+
+    /// ⇧⌘P, then Esc (⌘. in the Simulator) with no command run: the keys
+    /// go back to the message box too.
+    func testWithAKeyboardEscGivesTheKeysBack() {
+        let field = openWithTheKeyboard()
+        app.typeKey(".", modifierFlags: .command)
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the palette, closed")
+        expectTheKeysInTheMessageBox()
+    }
+
+    /// The demo with the keys in the message box, then ⇧⌘P: the field,
+    /// once it has the keys.
+    private func openWithTheKeyboard() -> XCUIElement {
         launch(palette: false)
         app.prepareForKeyboardShortcuts()
         app.typeKey("p", modifierFlags: [.command, .shift])
@@ -82,12 +105,20 @@ final class PaletteFocusTests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the palette")
         expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
         waitForExpectations(timeout: 10)
-        for key in "bigger" { app.typeKey(String(key), modifierFlags: []) }
-        let command = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Text: Bigger'")).firstMatch
-        XCTAssertTrue(command.waitForExistence(timeout: 10), "Text: Bigger")
-        command.tap()
-        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the palette, closed")
-        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: app.textViews["composer"])
+        return field
+    }
+
+    /// The message box has the keys, and a letter typed goes in (as "J",
+    /// starting a sentence). The Simulator shows its on-screen keyboard
+    /// whenever a field takes the keys, whatever was typed, so it isn't
+    /// checked here.
+    private func expectTheKeysInTheMessageBox() {
+        let composer = app.textViews["composer"]
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
+        let before = (composer.value as? String) ?? ""
+        app.typeKey("j", modifierFlags: [])
+        expectation(for: NSPredicate(format: "value ==[c] %@", before + "j"), evaluatedWith: composer)
         waitForExpectations(timeout: 10)
     }
 }
