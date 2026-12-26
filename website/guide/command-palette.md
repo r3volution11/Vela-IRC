@@ -53,6 +53,7 @@ Tap the magnifying glass at the top of the conversation (or press <kbd>⇧⌘F</
 - Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>, and <kbd>Page Up</kbd> <kbd>Page Down</kbd>), and press <kbd>Return</kbd> to choose.
 - **To close it,** <Device mac>click</Device><Device touch>tap</Device> the **×** at the end of the line at the top of the list (beside the field, when the list has one of its own), <Device mac>click</Device><Device touch>tap</Device> outside the list, or press <kbd>Esc</kbd><Device touch> with a keyboard</Device>.
 - Pressing <kbd>⇧⌘F</kbd> or <kbd>⇧⌘P</kbd> again closes it; the other one switches it to its own list.
+- **After a command, or when you close it,** the keys go back to the message box, unless the command takes them somewhere else, as **Go: Focus Messages** does.<Device touch> That's with a keyboard: when you opened it with <kbd>⇧⌘F</kbd> or <kbd>⇧⌘P</kbd>, or with a keyboard attached. Opened by touch without one, from **Commands…** or the magnifying glass, the on-screen keyboard goes away with the list rather than coming back for the message box, and a command for typing, such as **Go: Focus Message Box**, brings it up.</Device>
 
 The line at the top of the list says which list it's showing, and how to get to the other one.<Device mac> In the Settings window, <kbd>⌘F</kbd> searches settings (and finds text in settings.json's view).</Device>
 
