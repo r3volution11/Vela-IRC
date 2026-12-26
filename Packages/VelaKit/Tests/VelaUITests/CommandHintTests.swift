@@ -50,7 +50,7 @@ nonisolated enum CommandHint: String, CaseIterable, Sendable, CustomTestStringCo
     var text: String {
         switch self {
         case .notInChannel: "Not in channel — /join to rejoin"
-        case .console: "Type /commands for the server"
+        case .console: "Type a command, like /join #channel"
         case .notConnected: "Not connected. Use /connect to connect to Test."
         case .chatInConsole: "You can't chat in the server buffer. Join a channel with /join #channel, or send raw commands with /raw."
         case .partOutsideAChannel: "/part must be used in a channel or with a channel name"
@@ -109,9 +109,8 @@ struct CommandHintTests {
         vela.expectNoErrors(since: errors)
     }
 
-    /// A network's console says to type `/commands`, which Vela doesn't
-    /// have: it goes to the server as COMMANDS, and most servers (Solanum,
-    /// on Libera.Chat and OFTC) answer "Unknown command".
+    /// A network's console says to type a command, like `/join #channel`,
+    /// which joins #channel.
     private func console() async throws {
         let vela = try await Harness()
         defer { vela.finish() }
@@ -119,15 +118,15 @@ struct CommandHintTests {
         let status = InputBar.Availability(session: vela.session, buffer: console)
         #expect(status == .ready)
         #expect(status.placeholder(session: vela.session, buffer: console) == CommandHint.console.text)
+        vela.expectKnown(.console)
         let command = try #require(status.command(in: console.kind))
 
         let errors = vela.errorIDs
-        await withKnownIssue("Vela has no /commands: it's sent to the server, which doesn't know it either (421)") {
-            vela.expectKnown(.console)
-            vela.type(command, from: .console, in: console)
-            try await vela.settle()
-            vela.expectNoErrors(since: errors)
-        }
+        vela.type(command, adding: "#channel", from: .console, in: console)
+        try await vela.waitFor(since: errors) { vela.session.buffer(named: "#channel")?.isJoined == true }
+        try await vela.settle()
+        #expect(vela.server.sent.contains("JOIN #channel"))
+        vela.expectNoErrors(since: errors)
     }
 
     /// Offline, a command that needs a connection says to use `/connect`,
