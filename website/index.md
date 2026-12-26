@@ -21,14 +21,14 @@ features:
     link: /customize/themes
     linkText: Choosing a Theme
   - title: Your Layout, Your Rules
-    details: A sidebar, tab stacks or nothing but the conversation, and tiles for several at once. Modern, Classic IRC or Columns messages, or a format of your own, at the density you like. Mix them freely; your theme never changes.
+    details: A sidebar, tab stacks or nothing but the conversation, and tiles for several at once. Modern, Classic IRC or Columns messages, or a format of your own, at the density you like. Mix them freely, fitted to each window's size; your theme never changes.
     link: /guide/presets
     linkText: Presets
   - title: Modern IRC
     details: IRCv3 reactions, replies, typing and history, SASL and client certificates, and first-class ZNC and soju support.
     link: /reference/ircv3
     linkText: IRCv3 Support
-covers: [tiles, themes, touch-layout, presets, messages, inline-media, ircv3, bouncers, apple-intelligence, integrations, privacy]
+covers: [tiles, themes, touch-layout, presets, window-sizes, messages, inline-media, ircv3, bouncers, apple-intelligence, integrations, privacy]
 ---
 
 <script setup>
@@ -110,6 +110,29 @@ Your themes, layouts and channels, laid out for the screen in your hand.
 Presets never change your theme, and the same picks work on iPhone and iPad, [fitted to the screen](/guide/getting-around) and to [each window's size](/guide/window-sizes).
 
 </LayoutShowcase>
+
+<ShowcaseRow
+  eyebrow="Window Sizes"
+  title="Fits Every Window"
+  video="window-sizes"
+  alt="A Mac window with Columns chosen, its right edge dragged in from wide to narrow: #vela's messages change from Columns to Modern, the sidebar steps back to its rail of icons beside the member list, and a card says “Messages are in Modern here: Columns needs a wider window.”, with Layout Settings… and Keep Columns. Dragged back out, the sidebar and Columns come back"
+  iphone="/screenshots/ios/iphone-size-card.webp"
+  alt-iphone="Vela on an iPhone held upright with Columns chosen and its messages shown as Modern: above the message box, a card saying “Messages are in Modern here: Columns needs a wider window.”, with Layout Settings…, Keep Columns and a close button"
+  ipad="/screenshots/ios/ipad-sidebar-step-back.webp"
+  alt-ipad="Vela on iPad in a Medium window with the member list shown: the sidebar stepped back to its rail of network icons, with their unread counts, beside #vela's messages, and the member list on the right"
+  link="/guide/window-sizes"
+  linkText="Window Sizes"
+>
+
+Vela fits its layout to the room it has, <Device mac ipad>in every window and tile</Device><Device iphone>upright or sideways, and in every tile</Device>, as a website does. When there's room again, your own layout is back.
+
+- **Columns makes way for Modern** <Device mac ipad>in a narrow window or tile</Device><Device iphone>on an iPhone held upright, or in a narrow tile</Device>, where its columns would squeeze the messages.
+- **The sidebar steps back** to its rail, unread counts and all, while the member list shows <Device mac ipad>in a window too narrow for both</Device><Device iphone>on the biggest iPhones held sideways</Device>.<Device ipad> Narrower still, both become panels, as on iPhone.</Device>
+- <Device mac ipad>**In a short window or tile,**</Device><Device iphone>**Held sideways, or in a short tile,**</Device> Comfortable density becomes Standard, so more messages fit.
+- **A card says so** when your Columns shows as Modern. **Keep Columns** brings it back at that size, and remembers.
+- **Your choice, size by size.** **By Window Size**, in **Settings → Messages** and **Settings → Layout**, chooses for Narrow, Medium, Wide and Short, or keeps your own layout at every size.
+
+</ShowcaseRow>
 
 <ShowcaseRow
   eyebrow="Inline Media"
