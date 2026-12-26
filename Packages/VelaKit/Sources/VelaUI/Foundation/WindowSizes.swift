@@ -38,10 +38,11 @@ import VelaStore
 /// least a frame apart (``stepDelay``), the panes first: the window's size
 /// (the sidebar at its rail, the panels), then the tiles' (each tile's
 /// message style and density, measured where the new panes left them),
-/// then, with nothing live, ``settledTiles`` (the window size's card, which
-/// changes the room after the newest message). Laid out in one pass, the
-/// panes and every row's style together cost the lazy list several times
-/// what each costs alone.
+/// then the card's: ``steppedTiles``, by which the window size's card
+/// goes, even mid-drag, and with nothing live ``settledTiles``, by which
+/// it comes (the card changes the room after the newest message). Laid
+/// out in one pass, the panes and every row's style together cost the
+/// lazy list several times what each costs alone.
 ///
 /// Off (`WindowSizeFeature.isActive`), nothing is measured and all stay
 /// empty, so Vela lays out as 2.6 does.
@@ -81,10 +82,15 @@ final class WindowSizes {
     /// is its one tile).
     private(set) var tiles: [TileID: TileSize] = [:]
     /// The tiles' sizes once they've settled: ``tiles`` a frame after their
-    /// last commit, with nothing live. What the window size's card goes by
-    /// (`WindowNoticeCandidates.sizeSwitch`), so it never comes or goes
-    /// during a drag, nor in the pass that restyles.
+    /// last commit, with nothing live. What the window size's card comes by
+    /// (`WindowNoticeCandidates.sizeSwitch`), so it never comes during a
+    /// drag, nor in the pass that restyles.
     private(set) var settledTiles: [TileID: TileSize] = [:]
+    /// The tiles' sizes a frame after their last commit, live or not: what
+    /// the window size's card goes by, so it goes with the style that
+    /// brought it (Columns back, mid-drag too), but never in the pass that
+    /// restyles. The decision of Dec 26 (#144): it goes with Columns.
+    private(set) var steppedTiles: [TileID: TileSize] = [:]
     /// Goes up with each commit that changed something.
     private(set) var commitID = 0
 
@@ -145,11 +151,19 @@ final class WindowSizes {
     /// come: the layout has settled, the card's sizes too.
     var isSettled: Bool {
         live.isEmpty && step == nil && settleTask == nil
-            && pendingWindow == window && pendingTiles == tiles && settledTiles == tiles
+            && pendingWindow == window && pendingTiles == tiles && settledTiles == tiles && steppedTiles == tiles
     }
 
     /// A part committed a frame ago, and the next waits for that frame.
     var isWaitingAFrame: Bool { step != nil }
+
+    /// Something else changed the conversations' room in this pass (the
+    /// size card going, mid-drag): in a drag, the next part waits a frame,
+    /// so it's never laid out in the same pass.
+    func holdAFrame() {
+        guard isActive, commitsCrossings, step == nil else { return }
+        afterAFrame()
+    }
 
     /// Only drags are live: what crosses commits as it does.
     private var commitsCrossings: Bool {
@@ -335,9 +349,10 @@ final class WindowSizes {
     }
 
     /// The next part that's changed, unless one committed a frame ago: the
-    /// window's size (its panes), else the tiles', else, with nothing live,
-    /// the card's, which never goes in the pass that committed. Each commit
-    /// waits a frame, then looks again.
+    /// window's size (its panes), else the tiles', else the card's, which
+    /// never change in the pass that committed: those it goes by, live or
+    /// not, and with nothing live, those it comes by. Each commit waits a
+    /// frame, then looks again.
     private func flush(afterStep: Bool = false) {
         guard step == nil, live.isEmpty || commitsCrossings else { return }
         if pendingWindow != window {
@@ -350,6 +365,13 @@ final class WindowSizes {
             apply { commitTiles(next) }
             afterAFrame()
             return
+        }
+        if steppedTiles != tiles {
+            guard afterStep else {
+                afterAFrame()
+                return
+            }
+            steppedTiles = tiles
         }
         guard live.isEmpty else { return }
         // A drag's parts have all committed: the lists let go of the rows

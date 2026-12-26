@@ -103,6 +103,9 @@ public struct SizeSwitchOffer: Hashable, Sendable {
 /// comes of what the person did: it isn't held to one offer a launch, it
 /// waits ``sizeSwitchSettle`` (a second) once it applies rather than the
 /// launch's three, and unanswered it goes by itself (``timedOut(_:at:)``).
+/// No longer applying (Columns back), it fades out first, as when it goes
+/// by itself: it's ``leaving`` until the window says it has faded
+/// (``left(_:)``).
 @MainActor
 @Observable
 public final class WindowNotices {
@@ -114,6 +117,11 @@ public final class WindowNotices {
     /// when that's the active tile (``SizeSwitchOffer/tile``), or nil for
     /// where the window's cards go.
     public private(set) var sizeCardTile: TileID?
+    /// The size card showing, going because it no longer applies: still
+    /// ``shown`` while it fades out, where it is, then gone (``left(_:)``).
+    /// It goes for good: applying again meanwhile doesn't hold it, and
+    /// nothing is recorded, so it can come again later.
+    public private(set) var leaving: WindowNotice?
 
     @ObservationIgnored private let record: LaunchRecord
     @ObservationIgnored private let version: String
@@ -158,7 +166,7 @@ public final class WindowNotices {
     public func answer(_ notice: WindowNotice, at now: Date = Date()) {
         record.recordNoticeAnswered(notice.answerID, version: version)
         answers += 1
-        if shown == notice { shown = nil }
+        if shown == notice { hide() }
         quietUntil = now.addingTimeInterval(Self.settleDelay)
     }
 
@@ -166,15 +174,16 @@ public final class WindowNotices {
     /// in order (status first); `isCalm` says nobody's typing and nothing
     /// is over the window. A card showing stays while it applies, calm or
     /// not; a new one waits for calm, for the launch to settle and for the
-    /// quiet after an answer.
+    /// quiet after an answer. A card that no longer applies goes at once,
+    /// but the size card, which fades out first (``leaving``).
     public func update(candidates: [WindowNotice], isCalm: Bool, now: Date = Date()) {
         let open = candidates.filter { !isAnswered($0) }
-        if let shown, !open.contains(shown) {
-            self.shown = nil
+        if let shown, shown != leaving, !open.contains(shown) {
+            if shown.isSizeSwitch { leaving = shown } else { hide() }
         }
         // The size card follows the tile it's about as the active tile
-        // changes.
-        if let shown, case .sizeSwitch(let offer)? = open.first(where: { $0 == shown }) {
+        // changes; going, it stays where it is.
+        if let shown, shown != leaving, case .sizeSwitch(let offer)? = open.first(where: { $0 == shown }) {
             moveSizeCard(to: offer.tile)
         }
         // When each size card began to apply, for its moment's wait.
@@ -200,6 +209,19 @@ public final class WindowNotices {
         if sizeCardTile != tile { sizeCardTile = tile }
     }
 
+    /// No card shows.
+    private func hide() {
+        shown = nil
+        if leaving != nil { leaving = nil }
+    }
+
+    /// The size card that no longer applied has faded out (``leaving``):
+    /// it goes, unanswered, and with nothing recorded.
+    public func left(_ notice: WindowNotice) {
+        guard leaving == notice, shown == notice else { return }
+        hide()
+    }
+
     /// Whether one of `candidates` could still show this launch: one not
     /// answered, and status, a size card, or an offer while none has shown
     /// yet.
@@ -220,7 +242,7 @@ public final class WindowNotices {
         }
         timedOutThisLaunch.insert(notice.answerID)
         answers += 1
-        if shown == notice { shown = nil }
+        if shown == notice { hide() }
         quietUntil = now.addingTimeInterval(Self.settleDelay)
     }
 
