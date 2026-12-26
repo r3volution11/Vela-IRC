@@ -167,7 +167,7 @@ private func config(
         }
         #expect(sasl?.0 == true)
         #expect(sasl?.1 == "vela")
-        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "vela")
+        #expect(await events.next { if case .registered(let nick, _) = $0 { nick } else { nil } } == "vela")
         let isupport = await events.next { if case .isupportChanged(let isupport) = $0 { isupport } else { nil } }
         #expect(isupport?.network == "Test")
         #expect(isupport?.caseMapping == .ascii)
@@ -216,7 +216,7 @@ private func config(
         #expect(result?.2 == "SASL authentication failed")
 
         mock.receive(":irc.test 001 vela :Welcome")
-        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "vela")
+        #expect(await events.next { if case .registered(let nick, _) = $0 { nick } else { nil } } == "vela")
         #expect(await client.account == nil)
     }
 
@@ -350,9 +350,24 @@ private func config(
         await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
         harness.mock.receive(":old.server 421 * CAP :Unknown command")
         harness.mock.receive(":old.server 001 vela :Welcome")
-        #expect(await harness.events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "vela")
+        #expect(await harness.events.next { if case .registered(let nick, _) = $0 { nick } else { nil } } == "vela")
         #expect(await harness.client.state == .connected)
         #expect(!harness.mock.sentLines.contains("CAP END"))
+    }
+
+    /// `.registered` says when the client read the welcome: the session
+    /// dates playback against it, and may handle the event much later.
+    @Test func registeredSaysWhenTheWelcomeWasRead() async {
+        let harness = Harness(config())
+        await harness.client.connect()
+        await harness.expectSent("CAP LS 302", "NICK vela", "USER vela 0 * vela")
+        harness.mock.receive(":irc.test CAP * LS :")
+        await harness.expectSent("CAP END")
+        let before = Date()
+        harness.mock.receive(":irc.test 001 vela :Welcome")
+        let at = await harness.events.next { if case .registered(_, let at) = $0 { at } else { nil } }
+        let after = Date()
+        #expect(at.map { (before...after).contains($0) } == true)
     }
 
     /// The nick, then the backups in order; then it asks, the connection
@@ -405,7 +420,7 @@ private func config(
         mock.receive(":irc.test CAP * LS :")
         await harness.expectSent("CAP END")
         mock.receive(":irc.test 001 velacat :Welcome")
-        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "velacat")
+        #expect(await events.next { if case .registered(let nick, _) = $0 { nick } else { nil } } == "velacat")
         #expect(await client.currentNick == "velacat")
         #expect(await client.pendingNickRequest == nil)
 
@@ -1020,7 +1035,7 @@ private func config(
         #expect(await client.enabledCapabilities.isEmpty)
         #expect(await second?.nextSentLine() == "CAP LS 302")
         second?.receive(":irc.test 001 vela :Welcome back")
-        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "vela")
+        #expect(await events.next { if case .registered(let nick, _) = $0 { nick } else { nil } } == "vela")
         #expect(await client.state == .connected)
     }
 

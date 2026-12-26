@@ -224,7 +224,7 @@ private final class LoopbackServer: Sendable {
         await server.write(":loop CAP * LS :\r\n")
         #expect(await server.receivedText(waitingFor: "CAP END").hasSuffix("CAP END\r\n"))
         await server.write(":loop 001 vela :Welcome\r\nPING :loop\r\n")
-        #expect(await events.next { if case .registered(let nick) = $0 { nick } else { nil } } == "vela")
+        #expect(await events.next { if case .registered(let nick, _) = $0 { nick } else { nil } } == "vela")
         #expect(await server.receivedText(waitingFor: "PONG").hasSuffix("PONG loop\r\n"))
         await client.disconnect(reason: "bye")
         #expect(await server.receivedText(waitingFor: "QUIT").hasSuffix("QUIT bye\r\n"))

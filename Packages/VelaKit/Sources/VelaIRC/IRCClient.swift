@@ -199,8 +199,12 @@ public enum IRCClientEvent: Sendable, Equatable {
     /// The connection ended: an error/server reason, or nil after a
     /// `disconnect(reason:)` initiated by the client.
     case disconnected(reason: String?)
-    /// Registration completed (001).
-    case registered(nick: String)
+    /// Registration completed (001), `at` when the client read the
+    /// welcome. Lines a bouncer stamps well before that are replayed
+    /// history. It's taken here, since the event can be handled seconds
+    /// later when the main thread is busy, and the bouncer's own JOINs,
+    /// sent right after the welcome, would then look old.
+    case registered(nick: String, at: Date)
     /// Our own nick changed.
     case nickChanged(String)
     /// Every nickname was turned down while registering: registration
@@ -675,7 +679,7 @@ public actor IRCClient {
         connectTimeoutTask?.cancel()
         connectTimeoutTask = nil
         setState(.connected)
-        emit(.registered(nick: currentNick))
+        emit(.registered(nick: currentNick, at: Date()))
         startPingTimer(gen)
         startPumpIfNeeded()
     }

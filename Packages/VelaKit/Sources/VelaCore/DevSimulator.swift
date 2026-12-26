@@ -264,7 +264,7 @@ public final class DevSimulator {
         support.apply(["PREFIX=(qaohv)~&@%+", "CHANTYPES=#", "NETWORK=\(Self.networkName)", "CASEMAPPING=rfc1459", "NICKLEN=64"])
         session.handle(.isupportChanged(support))
         session.handle(.stateChanged(.connected))
-        session.handle(.registered(nick: Self.nick))
+        session.handle(.registered(nick: Self.nick, at: Date()))
         for buffer in session.channels {
             feed(session, ":\(Self.nick)!\(Self.nick)@simulator.invalid JOIN \(buffer.name)")
             if let roster = rosters[buffer.id.foldedName] { buffer.replaceMembers(roster) }

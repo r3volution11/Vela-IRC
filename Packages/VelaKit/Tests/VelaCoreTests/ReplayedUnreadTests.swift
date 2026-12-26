@@ -113,7 +113,7 @@ struct ReplayedUnreadTests {
         let vela = try #require(session.buffer(named: "#vela"))
         let now = Date()
         vela.lastReadAt = now.addingTimeInterval(-7200)
-        session.handle(.registered(nick: "doug"))
+        session.handle(.registered(nick: "doug", at: Date()))
 
         feed(session, [
             "@time=\(stamp(now.addingTimeInterval(-9000))) :carol!c@host PRIVMSG #vela :read already",
@@ -137,6 +137,26 @@ struct ReplayedUnreadTests {
         #expect(host.notable.count == 1)
     }
 
+    /// A busy main thread can get to the welcome seconds after the client
+    /// read it. The bouncer's own JOINs, stamped right after the welcome,
+    /// are live all the same: they're dated against when the client read
+    /// it. Dated against when the session got to it, they were taken for
+    /// playback, and Vela didn't count you as in the channels.
+    @Test func joinsRightAfterAWelcomeHandledLateAreLive() throws {
+        let (session, _) = makeSession()
+        let welcomed = Date().addingTimeInterval(-10)
+        session.handle(.registered(nick: "doug", at: welcomed))
+        feed(session, [
+            "@time=\(stamp(welcomed.addingTimeInterval(0.01))) :doug!d@host JOIN #vela",
+            // What a bouncer replays is still history.
+            "@time=\(stamp(welcomed.addingTimeInterval(-600))) :carol!c@host PRIVMSG #vela :from before",
+        ])
+        let vela = try #require(session.buffer(named: "#vela"))
+        #expect(vela.isJoined)
+        #expect(vela.lines.contains { $0.kind == .join && !$0.isHistory })
+        #expect(vela.lines.first { $0.text == "from before" }?.isHistory == true)
+    }
+
     /// The read position lasts across a reconnect, so what the bouncer
     /// replays after it counts again.
     @Test func reconnectingKeepsTheReadPosition() throws {
@@ -144,11 +164,11 @@ struct ReplayedUnreadTests {
         feed(session, [":doug!d@host JOIN #vela"])
         let vela = try #require(session.buffer(named: "#vela"))
         let now = Date()
-        session.handle(.registered(nick: "doug"))
+        session.handle(.registered(nick: "doug", at: Date()))
         vela.lastReadAt = now.addingTimeInterval(-600)
 
         // Registered again, as after a reconnect.
-        session.handle(.registered(nick: "doug"))
+        session.handle(.registered(nick: "doug", at: Date()))
         #expect(vela.lastReadAt == now.addingTimeInterval(-600))
         feed(session, [
             "@time=\(stamp(now.addingTimeInterval(-900))) :carol!c@host PRIVMSG #vela :read before",
