@@ -6,7 +6,9 @@ import XCTest
 
 /// With a keyboard on iPad (and iPhone): File → Close Tab (⌘W) closes the
 /// conversation that's open, as in the Mac's main window, asking first
-/// where that asks, and leaving what's behind a sheet alone; and the
+/// where that asks, and leaving what's behind a sheet alone; the keys
+/// staying in the message box as a key moves to the next conversation
+/// (and the on-screen keyboard going down as a touch does); and the
 /// Activity list's keys: ↑ and ↓, ⌘Z and Esc (Return and Delete too, which
 /// the Simulator never passes on from XCUITest; `ActivityKey`'s unit tests
 /// check them). Runs on an iPad or an iPhone Simulator.
@@ -101,6 +103,60 @@ final class KeyboardActionsTests: XCTestCase {
         let marisol = row("Conversation with marisol")
         showSidebar(for: marisol)
         XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Settings")
+    }
+
+    // MARK: Next Conversation
+
+    /// ⌥⌘↓ with the keys in the message box: the next conversation's
+    /// message box has them, as on the Mac, and a letter typed goes in.
+    func testNextConversationKeepsTheKeysInTheMessageBox() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        let before = app.textViews["composer"].label
+        app.typeKey(.downArrow, modifierFlags: [.option, .command])
+        expectTheKeysInTheMessageBox(after: before)
+        shot("next conversation")
+    }
+
+    /// Another conversation chosen by touch, with the on-screen keyboard
+    /// up for the message box: it goes down, rather than staying up over
+    /// the messages you came to read.
+    func testATouchOnAnotherConversationPutsTheKeyboardAway() {
+        launch()
+        let composer = app.textViews["composer"]
+        composer.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "the on-screen keyboard, for the message box")
+        let before = composer.label
+        let marisol = row("Conversation with marisol")
+        showSidebar(for: marisol)
+        XCTAssertTrue(marisol.waitForExistence(timeout: 5), "marisol's conversation")
+        marisol.tap()
+        hideSidebar()
+        expectation(for: NSPredicate(format: "label != %@", before), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "the keyboard, gone with the message box it was for")
+        // And it stays down: the next message box doesn't take the keys late.
+        let deadline = Date().addingTimeInterval(2)
+        while Date() < deadline {
+            XCTAssertFalse(keyboard.exists, "the keyboard, up again for the next message box")
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        shot("another conversation, by touch")
+    }
+
+    /// The message box is another conversation's than `label`'s, has the
+    /// keys, and a letter typed goes in (as "J", starting a sentence).
+    private func expectTheKeysInTheMessageBox(after label: String) {
+        let composer = app.textViews["composer"]
+        expectation(for: NSPredicate(format: "label != %@", label), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
+        let before = (composer.value as? String) ?? ""
+        app.typeKey("j", modifierFlags: [])
+        expectation(for: NSPredicate(format: "value ==[c] %@", before + "j"), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
     }
 
     // MARK: Activity
