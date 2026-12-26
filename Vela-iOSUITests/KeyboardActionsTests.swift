@@ -118,6 +118,21 @@ final class KeyboardActionsTests: XCTestCase {
         shot("next conversation")
     }
 
+    /// ⌘1, then ⌘2, with the keys in the message box: each tab's message
+    /// box has them in turn. (⌘1 may be the tab that's open already; ⌘2 is
+    /// another.)
+    func testCommandNumberKeepsTheKeysInTheMessageBox() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        let composer = app.textViews["composer"]
+        app.typeKey("1", modifierFlags: .command)
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
+        let first = composer.label
+        app.typeKey("2", modifierFlags: .command)
+        expectTheKeysInTheMessageBox(after: first)
+    }
+
     /// Another conversation chosen by touch, with the on-screen keyboard
     /// up for the message box: it goes down, rather than staying up over
     /// the messages you came to read.
