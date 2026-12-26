@@ -716,11 +716,33 @@ struct ChannelDiscoveryTests {
 /// told not to), answers NICK for nicks in use or not allowed, logs in
 /// with SASL PLAIN when it has `accounts`, and answers JOIN as `joinReply`
 /// says (by default, it lets you in).
+///
+/// Like a real server, it welcomes a connection (001) only once it has
+/// had a nick it took, USER and CAP END, in whatever order they come.
+/// Vela can send CAP END before NICK: it reads the CAP answers while it's
+/// still sending NICK and USER. Welcoming on CAP END alone registered it
+/// before a nick it then turned away, and Vela, registered, ignored the 432.
 final class ScriptedServer: Sendable {
     private final class State: Sendable {
         /// The nick the server accepted last.
         let nick = Mutex("*")
         let log = Mutex<[String]>([])
+    }
+
+    /// What one connection's registration has had so far.
+    private struct Registration {
+        var hasNick = false
+        var hasUser = false
+        var hasCapEnd = false
+        var welcomed = false
+
+        /// Notes one more piece; true when it completes registration.
+        mutating func note(_ piece: WritableKeyPath<Registration, Bool>) -> Bool {
+            self[keyPath: piece] = true
+            guard hasNick, hasUser, hasCapEnd, !welcomed else { return false }
+            welcomed = true
+            return true
+        }
     }
 
     /// SASL PLAIN's payload: "authzid NUL authcid NUL password", base64.
@@ -747,7 +769,16 @@ final class ScriptedServer: Sendable {
         let state = State()
         self.state = state
         let nick: @Sendable () -> String = { state.nick.withLock { $0 } }
+        let welcome: @Sendable () -> [String] = {
+            guard registers else { return [] }
+            let current = nick()
+            return [":irc.test 001 \(current) :Welcome", ":irc.test 005 \(current) CHANTYPES=# PREFIX=(ov)@+ :are supported"]
+        }
         factory = MockTransportFactory { transport, _ in
+            let registration = Mutex(Registration())
+            let completes: @Sendable (WritableKeyPath<Registration, Bool>) -> Bool = { piece in
+                registration.withLock { $0.note(piece) }
+            }
             transport.setResponder { [weak transport] line in
                 state.log.withLock { $0.append(line) }
                 if line.hasPrefix("CAP LS") { return [":irc.test CAP * LS :server-time" + (accounts == nil ? "" : " sasl=PLAIN,EXTERNAL")] }
@@ -772,12 +803,10 @@ final class ScriptedServer: Sendable {
                     if nicksInUse.contains(wanted) { return [":irc.test 433 * \(wanted) :Nickname is already in use"] }
                     if nicksNotAllowed.contains(wanted) { return [":irc.test 432 * \(wanted) :Erroneous Nickname"] }
                     state.nick.withLock { $0 = wanted }
-                    return []
+                    return completes(\.hasNick) ? welcome() : []
                 }
-                if line == "CAP END", registers {
-                    let current = nick()
-                    return [":irc.test 001 \(current) :Welcome", ":irc.test 005 \(current) CHANTYPES=# PREFIX=(ov)@+ :are supported"]
-                }
+                if line.hasPrefix("USER ") { return completes(\.hasUser) ? welcome() : [] }
+                if line == "CAP END" { return completes(\.hasCapEnd) ? welcome() : [] }
                 if line.hasPrefix("JOIN ") {
                     let channel = String(line.dropFirst(5).split(separator: " ").first ?? "")
                     if let joinReply { return joinReply(channel) }

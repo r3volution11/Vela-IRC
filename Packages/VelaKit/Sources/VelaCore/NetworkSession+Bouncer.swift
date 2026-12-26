@@ -180,10 +180,15 @@ extension NetworkSession {
 
     /// Whether your PART from `channel` is the bouncer detaching it: one
     /// Vela asked for, or one soju made itself (it parts with "Detach").
+    /// A detach that was waiting in networks.json is done, too: the
+    /// bouncer's answer can be read before Vela hears the command went
+    /// out (`noteSentToBouncer`), and then nothing else would take it off.
     func confirmsDetach(of channel: String, reason: String?) -> Bool {
         guard isBouncer else { return false }
-        if let request = detachRequests.removeValue(forKey: fold(channel)) {
+        let folded = fold(channel)
+        if let request = detachRequests.removeValue(forKey: folded) {
             request.timeout?.cancel()
+            removePending(folded, from: \.pendingDetaches)
             return true
         }
         return bouncerKind == .soju && reason?.caseInsensitiveCompare("Detach") == .orderedSame

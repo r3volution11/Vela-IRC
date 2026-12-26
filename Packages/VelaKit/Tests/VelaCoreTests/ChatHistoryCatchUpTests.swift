@@ -1017,7 +1017,6 @@ struct ChatHistoryCatchUpTests {
         let wired = try await connect(soju)
         defer { wired.session.shutdown() }
         let session = wired.session
-        session.historyAnswerTimeout = .milliseconds(300)
         let vela = try wired.channel("#vela")
         soju.say("ada", in: "#vela", "seen")
         try await waitUntil { texts(vela, prefix: "seen").count == 1 }
@@ -1025,7 +1024,15 @@ struct ChatHistoryCatchUpTests {
         try await wired.drop()
         for index in 1...80 { soju.say("ada", in: "#vela", "missed \(index)") }
         soju.ignorePages()
+        // Only the page that gets no answer has the short time limit. The
+        // first is asked for with the usual one: on a busy main actor, its
+        // answer, already here, could wait longer than the short one, and
+        // the page would give up before Vela read it.
+        soju.holdPages { $0[1] == "LATEST" }
         try await wired.reconnect()
+        try await waitUntil { !soju.heldPages.isEmpty }
+        session.historyAnswerTimeout = .milliseconds(300)
+        soju.releasePages()
         try await waitUntil { session.catchingUp.isEmpty && session.historyRequests.isEmpty && vela.historyGapFloor != nil }
         #expect(texts(vela, prefix: "missed").count == 50)
         #expect(session.catchUpPagesSent == 0)
