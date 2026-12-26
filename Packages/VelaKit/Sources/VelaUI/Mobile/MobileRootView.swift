@@ -81,7 +81,7 @@ struct MobileRootView: View {
         .commandFieldOverlay()
         .overlay(alignment: .top) {
             if let mode = uiState.commandPalette {
-                CommandPaletteView(mode: mode)
+                CommandPaletteView(mode: mode, byShortcut: uiState.commandPaletteByShortcut)
                     .id(mode)
             }
         }

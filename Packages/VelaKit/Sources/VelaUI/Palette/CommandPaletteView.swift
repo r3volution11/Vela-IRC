@@ -60,14 +60,20 @@ struct CommandPaletteView: View {
     @State private var appeared = false
     @State private var previewTask: Task<Void, Never>?
     @State private var isPreviewingTheme = false
-    /// A keyboard was attached as the palette opened (`keyboardAttached`).
+    /// A keyboard was attached as the palette opened (`keyboardAttached`),
+    /// or it was opened by its shortcut.
     @State private var openedWithKeyboard: Bool
+    /// Opened from the menu bar or by its shortcut, ⌘P or ⌃⌘T
+    /// (`MenuInvocation`): a key was pressed, so a keyboard is attached,
+    /// whatever GameController says.
+    @State private var openedByShortcut: Bool
     @LargeText private var isLargeText
 
-    init(mode: CommandPaletteMode) {
+    init(mode: CommandPaletteMode, byShortcut: Bool = false) {
         self.mode = mode
         _list = State(initialValue: Self.list(for: mode))
-        _openedWithKeyboard = State(initialValue: Self.keyboardAttached)
+        _openedWithKeyboard = State(initialValue: byShortcut || Self.keyboardAttached)
+        _openedByShortcut = State(initialValue: byShortcut)
     }
 
     var body: some View {
@@ -87,6 +93,9 @@ struct CommandPaletteView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear {
+            // Read as it opened (`init`): a palette opened next by touch
+            // isn't.
+            uiState.commandPaletteByShortcut = false
             reload()
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.1)) { appeared = true }
         }
@@ -450,10 +459,10 @@ struct CommandPaletteView: View {
     }
 
     /// iPhone and iPad: the search field takes the keyboard with one
-    /// attached as the palette opens (as the message box does), and always
-    /// for a message's actions, which only a key opens. Without one, the
-    /// on-screen keyboard would come up over the list unasked. (The Mac's
-    /// always does.)
+    /// attached as the palette opens (as the message box does), or opened
+    /// by its shortcut, and always for a message's actions, which only a
+    /// key opens. Without one, the on-screen keyboard would come up over
+    /// the list unasked. (The Mac's always does.)
     private var takesFocus: Bool {
         actions != nil || openedWithKeyboard
     }
@@ -509,20 +518,23 @@ struct CommandPaletteView: View {
     /// where a list of actions came from.
     ///
     /// On iPhone and iPad the message box gets it back only when the
-    /// palette opened with a keyboard attached, and so took the keys
-    /// itself. Opened by touch, the palette leaves it where it is: the
-    /// on-screen keyboard its field brought up goes away with it, rather
-    /// than staying up for the message box after every command. (Read as
-    /// the palette opens: by the time it closes, keys typed in its field
-    /// count as a keyboard attached in the Simulator.) A command that's for
-    /// typing, such as Focus Message Box, asks for the keyboard itself.
+    /// palette opened with a keyboard attached, or by its shortcut, and so
+    /// took the keys itself. Opened by touch, the palette leaves it where it
+    /// is: the on-screen keyboard its field brought up goes away with it,
+    /// rather than staying up for the message box after every command.
+    /// (Read as the palette opens: by the time it closes, keys typed in its
+    /// field count as a keyboard attached in the Simulator.) Opened by its
+    /// shortcut, the message box takes them as for something to type, as
+    /// Search or Commands' does: a plain request waits for GameController
+    /// to report a keyboard. A command that's for typing, such as Focus
+    /// Message Box, asks for the keyboard itself.
     private func close() {
         endThemePreview()
         uiState.commandPalette = nil
         if let actions, actions.returnsFocusTo != .messageBox {
             uiState.focus(actions.returnsFocusTo)
         } else if openedWithKeyboard {
-            uiState.focusInput()
+            uiState.focusInput(forTyping: openedByShortcut)
         }
     }
 

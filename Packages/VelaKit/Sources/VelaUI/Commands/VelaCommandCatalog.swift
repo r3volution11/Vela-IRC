@@ -146,12 +146,15 @@ struct VelaCommandCatalog {
 
     /// Opens the palette in `mode`, or closes it when it's already showing
     /// that mode (pressing the shortcut again toggles, like Spotlight).
+    /// Opened from the menu bar or by its shortcut (⌘P, ⌃⌘T), its field
+    /// takes the keys (`MenuInvocation`).
     static func togglePalette(_ mode: CommandPaletteMode, uiState: UIState, openWindow: OpenWindowAction) {
         if uiState.commandPalette == mode {
             uiState.commandPalette = nil
             return
         }
         uiState.commandPalette = mode
+        uiState.commandPaletteByShortcut = MenuInvocation.isRunning
         uiState.commandField = nil
         uiState.isActivityShown = false
         // The palette lives in the main window; bring it forward when the
