@@ -103,6 +103,8 @@ The **Layout** cards in **Settings → Messages** change only the layout, not th
 
 Standard is Vela's default. Compact fits the most messages on screen while keeping Modern's groups apart; Comfortable is for easy reading. For tighter spacing still, set it in **Settings → Messages** (the row then shows **Customized**).
 
+**In a short window or tile,** under <Device mac>390</Device><Device touch>480</Device> points tall<Device iphone>, as on an iPhone held sideways</Device>, Comfortable shows as Standard, so more messages fit. Compact, Standard and spacing you set yourself stay as they are, and this row still shows your choice. To choose the density there, use **Density in Short Windows**, under **By Window Size** in **Settings → Messages** ([Choose for Each Size](/guide/window-sizes#by-window-size)).
+
 **Density never changes your font size**, so it never undoes a size you chose yourself. Change that <Device mac>with **View → Bigger** (<kbd>⌘+</kbd>) and **Smaller** (<kbd>⌘−</kbd>), or </Device>in **Settings → Messages**<Device touch>, or with your text size in the Settings app</Device>.
 
 ## Customized
