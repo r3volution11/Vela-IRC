@@ -933,6 +933,36 @@ struct BouncerChannelTests {
         #expect(try second.saved()?.pendingDetaches.isEmpty == true)
     }
 
+    /// The bouncer's answer to a waiting detach can be read before Vela
+    /// hears the command went out: it can come back while the line is
+    /// still being written. The detach is done either way, so it comes off
+    /// networks.json, and the next connection doesn't ask again (which
+    /// would detach the channel again if another client had attached it).
+    @Test func aDetachAnsweredBeforeItsSentNoteIsntAskedAgain() async throws {
+        var config = Self.config(.znc)
+        config.pendingDetaches = ["#quiet"]
+        let session = NetworkSession(config: config, database: nil)
+        let host = FakeHost()
+        session.host = host
+        session.nick = "doug"
+        session.connectionState = .connected
+        var support = ISupport()
+        support.apply(["CHANTYPES=#", "CASEMAPPING=rfc1459"])
+        session.isupport = support
+        session.sendPendingBouncerChanges()
+        feed(session, ":doug!d@host JOIN #quiet")
+
+        // ZNC's answer first, then the note that the command was written.
+        feed(session, ":doug!d@host PART #quiet", ":*status!znc@znc.in PRIVMSG doug :Detached 1 channel")
+        session.handle(.sent(IRCMessage(command: "PRIVMSG", params: ["*status", "detach #quiet"])))
+
+        #expect(session.config.pendingDetaches.isEmpty)
+        #expect(session.detachRequests.isEmpty)
+        let quiet = try #require(session.buffer(named: "#quiet"))
+        #expect(quiet.isDetached)
+        #expect(!quiet.isJoined)
+    }
+
     /// The network editor works on an older copy of the network: saving it
     /// keeps what's waiting for the bouncer.
     @Test func editingTheNetworkKeepsWhatsWaiting() throws {
