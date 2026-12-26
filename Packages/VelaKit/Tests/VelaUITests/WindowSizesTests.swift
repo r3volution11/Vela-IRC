@@ -101,8 +101,9 @@ struct WindowSizesTests {
 
     /// A drag from 1180 to 640 points: the tile commits as its own room
     /// crosses its line, before the window's does; the window's crossing
-    /// waits the frame after; the card's sizes wait for the drag to end,
-    /// and a frame more.
+    /// waits the frame after; the sizes the card goes by follow a frame
+    /// after that, and those it comes by wait for the drag to end, and a
+    /// frame more.
     @Test func aDragCommitsEachPartAsItsOwnRoomCrosses() async {
         let clock = ManualClock()
         let sizes = sizes(clock: clock)
@@ -130,11 +131,14 @@ struct WindowSizesTests {
         #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .narrow), columnsFit: false))
         sizes.measure(window: CGSize(width: 872, height: 740), em: 13)
         #expect(sizes.window == WindowSize(width: .wide), "not in the tile's pass")
+        #expect(sizes.steppedTiles[tile]?.size.width == .medium, "not in the tile's pass")
         await nextFrame(clock)
         #expect(sizes.window == WindowSize(width: .medium))
         #expect(sizes.commitID == before + 2)
+        #expect(sizes.steppedTiles[tile]?.size.width == .medium, "not in the panes' pass")
         await nextFrame(clock)
-        #expect(sizes.settledTiles[tile]?.size.width == .medium, "the card's sizes wait for the drag")
+        #expect(sizes.steppedTiles == sizes.tiles, "what the card goes by, a frame after")
+        #expect(sizes.settledTiles[tile]?.size.width == .medium, "what it comes by waits for the drag")
         #expect(clock.sleepers == 0, "nothing waits while it's live")
 
         sizes.endLive(.windowResize)
@@ -251,9 +255,135 @@ struct WindowSizesTests {
         #expect(sizes.commitID == commits + 1)
         #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: false))
         #expect(sizes.settledTiles[tile]?.size.width == .narrow, "the card's sizes not in the restyle's pass")
+        #expect(sizes.steppedTiles[tile]?.columnsFit == true, "the card's sizes not in the restyle's pass")
         await nextFrame(clock)
         #expect(sizes.settledTiles == sizes.tiles)
+        #expect(sizes.steppedTiles == sizes.tiles)
         #expect(sizes.isSettled)
+    }
+
+    // MARK: The card, through a drag
+
+    /// The window size's card as the window would offer it now.
+    private func card(_ app: AppModel, _ sizes: WindowSizes) -> SizeSwitchOffer? {
+        WindowNoticeCandidates.sizeSwitch(app: app, sizes: sizes)
+    }
+
+    private static let narrowCard = SizeSwitchOffer(size: .narrow, own: .columns, shown: .grouped)
+
+    /// A demo window in Columns, its one conversation `width` points wide
+    /// (511: Narrow, so Modern; 571: Medium with room for Columns' text),
+    /// settled.
+    private func columnsWindow(_ clock: ManualClock, at width: Double) async -> (AppModel, WindowSizes, TileID) {
+        let sizes = sizes(clock: clock)
+        sizes.restyles = columnsRestyles
+        sizes.restylesWaitForTheEnd = { false }
+        let app = AppModel.demo()
+        app.settings[.chatLayout] = .columns
+        let tile = app.activeTileID
+        sizes.measure(window: CGSize(width: width + 229, height: 760), em: 13)
+        sizes.measure(tiles: [tile: CGSize(width: width, height: 760)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        return (app, sizes, tile)
+    }
+
+    /// Columns back mid-drag (#144, the maintainer's decision of Dec 26):
+    /// the card may go while the drag goes on, a frame after the restyle
+    /// that brought Columns back, never in its pass.
+    @Test func theCardGoesWithColumnsMidDrag() async {
+        let clock = ManualClock()
+        let (app, sizes, tile) = await columnsWindow(clock, at: 511)
+        #expect(card(app, sizes) == Self.narrowCard, "Modern, settled: the card applies")
+
+        sizes.beginLive(.windowResize)
+        sizes.measure(tiles: [tile: CGSize(width: 571, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile] == TileSize(size: WindowSize(width: .medium), columnsFit: true), "Columns back, mid-drag")
+        #expect(card(app, sizes) == Self.narrowCard, "not in the restyle's pass")
+        await nextFrame(clock)
+        #expect(sizes.isLive)
+        #expect(sizes.settledTiles[tile]?.size.width == .narrow, "what it comes by waits for the end")
+        #expect(card(app, sizes) == nil, "a frame after the restyle, mid-drag: it goes")
+
+        sizes.endLive(.windowResize)
+        await nextFrame(clock)
+        #expect(card(app, sizes) == nil)
+        #expect(sizes.isSettled)
+    }
+
+    /// Modern mid-drag: the card never comes while the drag goes on, nor in
+    /// the let-go's pass, but a frame after it.
+    @Test func theCardNeverComesMidDrag() async {
+        let clock = ManualClock()
+        let (app, sizes, tile) = await columnsWindow(clock, at: 571)
+        #expect(card(app, sizes) == nil, "Columns")
+
+        sizes.beginLive(.windowResize)
+        sizes.measure(tiles: [tile: CGSize(width: 511, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile]?.size.width == .narrow, "Modern, mid-drag")
+        await nextFrame(clock)
+        #expect(sizes.steppedTiles == sizes.tiles)
+        #expect(card(app, sizes) == nil, "held, mid-drag: it doesn't come")
+
+        sizes.endLive(.windowResize)
+        #expect(card(app, sizes) == nil, "not in the let-go's pass")
+        await nextFrame(clock)
+        #expect(card(app, sizes) == Self.narrowCard, "settled: it applies")
+    }
+
+    /// With VoiceOver on, Columns waits for the drag's end, and so the card
+    /// stays through the drag: it goes a frame after the let-go's restyle.
+    @Test func withVoiceOverTheCardGoesAFrameAfterTheLetGo() async {
+        let clock = ManualClock()
+        let (app, sizes, tile) = await columnsWindow(clock, at: 511)
+        sizes.restylesWaitForTheEnd = { true }
+        sizes.beginLive(.windowResize)
+        sizes.measure(tiles: [tile: CGSize(width: 571, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile]?.columnsFit == false, "Columns waits for the end")
+        #expect(clock.sleepers == 0)
+        #expect(card(app, sizes) == Self.narrowCard)
+
+        sizes.endLive(.windowResize)
+        #expect(sizes.tiles[tile]?.columnsFit == true, "Columns, at the end")
+        #expect(card(app, sizes) == Self.narrowCard, "not in the restyle's pass")
+        await nextFrame(clock)
+        #expect(card(app, sizes) == nil)
+    }
+
+    /// Two Narrow tiles in Modern, and Columns back in the active one as a
+    /// tile divider is dragged: the card about it goes, and doesn't move to
+    /// the other while the drag goes on (moving there is coming there).
+    /// Once it's let go, the other's applies, where the window's cards go.
+    @Test func midDragTheCardDoesntMoveToAnotherTile() async throws {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.restyles = columnsRestyles
+        sizes.restylesWaitForTheEnd = { false }
+        let app = AppModel.demo()
+        app.settings[.chatLayout] = .columns
+        let session = try #require(app.sessions.first { $0.displayName == "Libera.Chat" })
+        app.select(try #require(session.buffer(named: "#vela")))
+        _ = app.split(.trailing, showing: try #require(session.buffer(named: "#swift")))
+        _ = app.activateTile(number: 1)
+        let ids = app.screenTiles.map(\.id)
+        try #require(ids.count == 2)
+        let (first, second) = (ids[0], ids[1])
+        #expect(app.activeTileID == first)
+        sizes.measure(window: CGSize(width: 1251, height: 760), em: 13)
+        sizes.measure(tiles: [first: CGSize(width: 511, height: 760), second: CGSize(width: 511, height: 760)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        #expect(card(app, sizes)?.tile == first)
+
+        sizes.beginLive(.tileDivider)
+        sizes.measure(tiles: [first: CGSize(width: 600, height: 760), second: CGSize(width: 422, height: 760)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[first]?.columnsFit == true, "Columns back in the first")
+        await nextFrame(clock)
+        #expect(card(app, sizes) == nil, "the card goes, and doesn't move mid-drag")
+
+        sizes.endLive(.tileDivider)
+        await nextFrame(clock)
+        let after = try #require(card(app, sizes), "the second tile's, once it's let go")
+        #expect(after == Self.narrowCard)
+        #expect(after.tile == nil, "where the window's cards go")
     }
 
     /// With VoiceOver on, a drag's restyles wait for its end (the rows

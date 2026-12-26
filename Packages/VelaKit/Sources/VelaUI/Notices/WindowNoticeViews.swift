@@ -50,24 +50,38 @@ enum WindowNoticeCandidates {
     /// doesn't fit), not one they chose for the size. About the active
     /// tile when it's one of them (the card goes there), otherwise the
     /// first in reading order. Nothing while the window sizes are off, or
-    /// for anyone not in Columns (the only style Vela switches). By the
-    /// tiles' sizes once they've settled (`WindowSizes.settledTiles`), so
-    /// the card never comes or goes during a drag, nor in the pass that
-    /// restyles.
+    /// for anyone not in Columns (the only style Vela switches).
+    ///
+    /// It comes by the tiles' sizes once they've settled
+    /// (`WindowSizes.settledTiles`), so never during a drag, nor in the pass
+    /// that restyles; and it goes by their sizes a frame after they commit
+    /// (`WindowSizes.steppedTiles`), so it goes with Columns, a frame after
+    /// it comes back, even mid-drag (the decision of Dec 26, #144). Nor does
+    /// it move to another tile during a drag: moving there is coming there.
     static func sizeSwitch(app: AppModel, sizes: WindowSizes) -> SizeSwitchOffer? {
         guard sizes.isActive else { return nil }
         let own = app.settings[.chatLayout]
         guard own == .columns else { return nil }
         let chosen = BySizeChoices(settings: app.settings).messageStyle
-        func offer(for tile: Tile) -> SizeSwitchOffer? {
-            guard tile.bufferID != nil, let size = sizes.settledTiles[tile.id], chosen.choice(at: size.size) == nil else { return nil }
+        // Vela's pick at `size`, where it isn't the person's own.
+        func switched(at size: TileSize?) -> ChatLayout? {
+            guard let size, chosen.choice(at: size.size) == nil else { return nil }
             let shown = WindowSizeRules.messageStyle(own: own, at: size, chosen: chosen)
-            return shown == own ? nil : SizeSwitchOffer(size: size.size.width, own: own, shown: shown, tile: tile.id)
+            return shown == own ? nil : shown
+        }
+        func comes(for tile: Tile) -> SizeSwitchOffer? {
+            guard tile.bufferID != nil, let size = sizes.settledTiles[tile.id], let shown = switched(at: size) else { return nil }
+            return SizeSwitchOffer(size: size.size.width, own: own, shown: shown, tile: tile.id)
+        }
+        func offer(for tile: Tile) -> SizeSwitchOffer? {
+            guard let offer = comes(for: tile), switched(at: sizes.steppedTiles[tile.id]) != nil else { return nil }
+            return offer
         }
         let tiles = app.screenTiles
         let active = app.activeTileID
-        if let tile = tiles.first(where: { $0.id == active }), let offer = offer(for: tile) {
-            return offer
+        if let tile = tiles.first(where: { $0.id == active }) {
+            if let offer = offer(for: tile) { return offer }
+            if sizes.isLive, comes(for: tile) != nil { return nil }
         }
         guard var first = tiles.lazy.compactMap(offer(for:)).first else { return nil }
         first.tile = nil
@@ -127,6 +141,13 @@ private struct WindowNoticeDriver: ViewModifier {
                     notices.update(candidates: candidates, isCalm: WindowNoticeCandidates.isCalm(app: app, uiState: uiState))
                 }
             }
+            // The size card, no longer applying: it goes once it has faded
+            // out (`WindowNoticeCard`), where it was, and with no card (a
+            // sheet) too.
+            .task(id: notices.leaving) {
+                guard let leaving = notices.leaving else { return }
+                await SizeSwitchCardTimer.leave(leaving, sizes: uiState.windowSizes) { notices.left(leaving) }
+            }
             // A question put off with Not Now comes back when you go back
             // to its console, not as you move between tiles.
             .onChange(of: app.selectedBufferID) { _, selected in
@@ -161,7 +182,9 @@ private struct WindowNoticeDriver: ViewModifier {
     /// At the accessibility text sizes no card fits beside the messages: the
     /// card comes as a sheet.
     private var touchCard: WindowNotice? {
-        guard typeSize.isAccessibilitySize, let shown = app.notices.shown, !uiState.coversConversation else { return nil }
+        // A sheet doesn't fade: no longer applying, it goes at once.
+        guard typeSize.isAccessibilitySize, let shown = app.notices.shown, shown != app.notices.leaving,
+              !uiState.coversConversation else { return nil }
         return shown
     }
 
@@ -320,7 +343,9 @@ struct WindowNoticeActions {
 /// Control is on, nor during a resize or a drag. Going by itself, it fades
 /// out first (`SizeSwitchCardTimer.fade`), the same with Reduce Motion,
 /// since it only fades; then it goes, and what's below closes the gap at
-/// once, as when it's answered. Esc in it is its ×.
+/// once, as when it's answered. No longer applying (Columns back, mid-drag
+/// too), it fades out the same way (`WindowNotices.leaving`), whatever the
+/// pointer, VoiceOver or Switch Control. Esc in it is its ×.
 struct WindowNoticeCard: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -342,16 +367,20 @@ struct WindowNoticeCard: View {
         var notice: WindowNotice
         var isHeld: Bool
         var assistive: Bool
+        var leaves: Bool
     }
 
     var body: some View {
         let actions = self.actions
         let isHeld = isHovered || focusedButtons > 0
         let assistive = SizeSwitchCardTimer.isAssistive(voiceOver: voiceOver, switchControl: switchControl)
+        // No longer applying: it fades out, and the window takes it away.
+        let leaves = app.notices.leaving == notice
         NoticeCard(words: actions.words(notice), docked: docked, arrives: uiState.arrivedNotice != notice, close: actions.close(notice)) {
             NoticeButtons(primary: actions.primary(notice), secondary: actions.secondary(notice), shape: docked ? .dock : .card)
         }
-        .opacity(isLeaving ? 0 : 1)
+        .opacity(isLeaving || leaves ? 0 : 1)
+        .animation(.easeOut(duration: SizeSwitchCardTimer.fadeSeconds), value: leaves)
         .environment(\.noticeFocusChanged) { focused in
             focusedButtons = max(0, focusedButtons + (focused ? 1 : -1))
         }
@@ -364,8 +393,8 @@ struct WindowNoticeCard: View {
             return .handled
         }
         .onAppear { uiState.arrivedNotice = notice }
-        .task(id: TimerKey(notice: notice, isHeld: isHeld, assistive: assistive)) {
-            guard notice.isSizeSwitch else { return }
+        .task(id: TimerKey(notice: notice, isHeld: isHeld, assistive: assistive, leaves: leaves)) {
+            guard notice.isSizeSwitch, !leaves else { return }
             if isLeaving { isLeaving = false }
             guard let wait = SizeSwitchCardTimer.wait(isHeld: isHeld, wasHeld: wasHeld, assistive: assistive) else {
                 if isHeld { wasHeld = true }
@@ -463,6 +492,22 @@ enum SizeSwitchCardTimer {
         #else
         return wait
         #endif
+    }
+
+    /// The size card `notice` no longer applies (Columns back): once it has
+    /// faded out (`WindowNoticeCard`, over ``fade``), `done` takes it away,
+    /// and what's below closes the gap. Never in a pass a size commits in:
+    /// a frame after one, and in a drag the next part waits a frame after
+    /// it (`WindowSizes.holdAFrame()`), since the panes, the style and the
+    /// card's room changing together cost the list every row's height.
+    static func leave(_ notice: WindowNotice, sizes: WindowSizes, done: () -> Void) async {
+        try? await Task.sleep(for: fade)
+        while !Task.isCancelled, sizes.isWaitingAFrame {
+            try? await Task.sleep(for: .milliseconds(4))
+        }
+        guard !Task.isCancelled else { return }
+        sizes.holdAFrame()
+        done()
     }
 
     /// VoiceOver or Switch Control is on: finding the card and its buttons
