@@ -22,7 +22,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `update-alfred-workflow.sh` | Refreshes the Alfred workflow Vela bundles |
 | `verify-release.sh`, `verify-appstore.sh` | Check a built disk image or store build |
 | `ci-changes.mjs` | Says which CI jobs a pull request needs, from the files it changes ([What CI Runs](../CONTRIBUTING.md#what-ci-runs)). `node scripts/ci-changes.mjs --help` |
-| `release-notes.sh` | Prints a release's short notes from `RELEASE-NOTES.md`, as Markdown or with `--plain` as text for TestFlight's What to Test and the App Store's What's New ([Release notes](../docs/RELEASING.md#release-notes)) |
+| `release-notes.sh` | Prints a release's short notes from `RELEASE-NOTES.md`, as Markdown or with `--plain` as text for TestFlight's What to Test and the App Store's What's New ([Release notes](../docs/RELEASING.md#release-notes)). `node --test scripts/release-notes.test.mjs` tests how the release scripts find each section: a stable release's dated one, and a beta's under way, `## <version> - Unreleased` or `## Unreleased` |
 
 **Only the maintainer runs these,** or someone they ask: they sign, publish, use the maintainer's keys, or take over the screen.
 
@@ -43,6 +43,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 - **The header comment is the manual.** It says what the script does, its options, its environment variables and its exit codes. `usage()` prints it for `--help`, which every new script handles before doing anything else. Unknown options stop the script, never pass through.
 - **The MPL-2.0 header** goes at the top, after the `#!` line, as in the Swift sources.
 - **Shared code goes in `lib/`:** `*.zsh` files are sourced, never run, and Swift helpers (`lib/*.swift`) run with `swift`. Scripts that run several checks report each with `check_pass`, `check_fail` or `check_skip` from `lib/release-checks.zsh`, and end with the summary.
+- **Test what a release depends on with sample files,** as `release-notes.test.mjs` does for `lib/release-notes.zsh`: Node's `node --test`, as for `ci-changes.mjs`, running the zsh functions on fixtures it writes to a temporary folder. It needs zsh, so CI's Linux jobs can't run it; run it when you change the lib.
 - **Never print a secret.** Say whether it's there and what's wrong with it, never its value. A key goes in a private temporary folder (`umask 077; mktemp -d`, files mode 600), never on a command line, and a trap on `EXIT`, `INT`, `TERM` and `HUP` deletes it however the script ends.
 - **Mind zsh's special names:** `status`, `history` and `path` (which is `$PATH`) can't be used as plain variables.
 - **Brace a variable before a colon:** in zsh, `"$ref:refs/heads/main"` reads `:r` as a modifier ("remove the extension") and pushes `HEADefs/heads/main`. Write `"${ref}:refs/heads/main"`; the same goes for `:h`, `:t`, `:e` and the other modifiers.
