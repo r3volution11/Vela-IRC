@@ -179,6 +179,46 @@ final class KeyboardActionsTests: XCTestCase {
         expectTheKeysInTheMessageBox(after: first)
     }
 
+    /// Go: Next Conversation from Search or Commands, opened with ⇧⌘P: the
+    /// field gives the keys back as it closes, and they go on to the next
+    /// conversation's message box (#101 and #149 together).
+    func testNextConversationFromSearchOrCommandsKeepsTheKeys() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        let before = app.textViews["composer"].label
+        app.typeKey("p", modifierFlags: [.command, .shift])
+        let field = app.textFields["Search or Commands"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Search or Commands")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        for key in "next" { app.typeKey(String(key), modifierFlags: []) }
+        let command = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Go: Next Conversation'")).firstMatch
+        XCTAssertTrue(command.waitForExistence(timeout: 10), "Go: Next Conversation")
+        command.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the field, closed")
+        expectTheKeysInTheMessageBox(after: before)
+    }
+
+    /// ⌘P, then a conversation chosen in its list: the palette's field
+    /// gives the keys back as it closes, and the chosen conversation's
+    /// message box has them (#150 and #149 together).
+    func testGoToConversationKeepsTheKeys() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        let before = app.textViews["composer"].label
+        app.typeKey("p", modifierFlags: .command)
+        let field = app.textFields["Go to Conversation"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Go to Conversation")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        for key in "swif" { app.typeKey(String(key), modifierFlags: []) }
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "#swift")
+        row.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the palette, closed")
+        expectTheKeysInTheMessageBox(after: before)
+    }
+
     /// Another conversation chosen by touch, with the on-screen keyboard
     /// up for the message box: it goes down, rather than staying up over
     /// the messages you came to read.
