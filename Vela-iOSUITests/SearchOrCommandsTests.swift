@@ -116,6 +116,27 @@ final class SearchOrCommandsTests: XCTestCase {
         waitForExpectations(timeout: 10)
     }
 
+    /// Checks the field still has the keys and all of `typed`, then closes
+    /// the panel with its Close button (×), beside the field, and waits for
+    /// it to go. In a narrow iPad window this, not ⌘., is what the test can
+    /// trust. Each of XCUITest's key presses attaches a hardware keyboard
+    /// and takes it away again, so the Simulator's on-screen keyboard comes
+    /// back up for a field opened by a tap, and a ⌘. pressed while it's up
+    /// can miss the field. A real iPad has no ⌘. without a keyboard, nor an
+    /// on-screen keyboard with one. On iPhone, `testTypingSearchesMessages`
+    /// closes the same panel with ⌘..
+    private func closeWithItsButton(after typed: String, file: StaticString = #filePath, line: UInt = #line) {
+        waitForFocus(field)
+        XCTAssertEqual(field.value as? String, typed, "what was typed, all in the field", file: file, line: line)
+        // Other buttons say Close too, such as a dimmed sidebar's.
+        let fieldFrame = field.frame
+        let close = app.buttons.matching(NSPredicate(format: "label == 'Close'")).allElementsBoundByIndex
+            .first { abs($0.frame.midY - fieldFrame.midY) < max(fieldFrame.height, 44) }
+        XCTAssertNotNil(close, "the panel's ×, beside its field", file: file, line: line)
+        close?.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5), "closed", file: file, line: line)
+    }
+
     /// Opens it by touch, ready to type.
     private func open() {
         XCTAssertTrue(opener.waitForExistence(timeout: 10), "the field or the magnifying glass")
@@ -291,14 +312,12 @@ final class SearchOrCommandsTests: XCTestCase {
         type("release")
         XCTAssertTrue(row(beginningWith: "nadia, reads the release notes").waitForExistence(timeout: 10))
         shot("narrow window, searching")
-        app.typeKey(".", modifierFlags: .command)
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        closeWithItsButton(after: "release")
         open()
         type("> unread")
         XCTAssertTrue(row(beginningWith: "Go: Next Unread").waitForExistence(timeout: 10))
         shot("narrow window, commands")
-        app.typeKey(".", modifierFlags: .command)
-        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+        closeWithItsButton(after: "> unread")
         XCTAssertTrue(restoreWindow(to: start), "the window back as it was: \(window.frame), not \(start)")
     }
 
