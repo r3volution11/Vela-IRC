@@ -4,7 +4,7 @@ What's new in each release, in short. Every detail, for anyone working on Vela, 
 
 ## 2.7 - Unreleased
 
-- **Layouts fit the window.** In a small window or tile, Columns becomes Modern and the sidebar steps back. Choose what each size shows in **Settings → Messages** and **Settings → Layout**.
+- **Layouts fit the window.** In a small window or tile, Columns becomes Modern and the sidebar steps back. Turn off **Fit layouts to the window**, in **Settings → Layout**, to keep yours at every size.
 - **Keep Vela upright or sideways on iPhone,** in **Settings → Layout**.
 - **Already use Vela?** A new device can bring your networks, nickname, themes and settings over from iCloud.
 - **Nick width** lines Custom formats up in columns, as in irssi and WeeChat.
