@@ -26,4 +26,5 @@ Set **Get updates** to **Stable**. Vela stays on this beta until a stable versio
 ## Learn More
 
 - Website and user guide: https://velairc.app
-- Full changelog: https://velairc.app/changelog
+- What's new in every release: https://velairc.app/changelog
+- Full changelog, with every detail: https://github.com/r3volution11/Vela-IRC/blob/main/CHANGELOG.md

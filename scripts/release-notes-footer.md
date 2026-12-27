@@ -24,4 +24,5 @@ Vela's Alfred workflow comes with the app: open **Settings → Integrations** an
 ## Learn more
 
 - Website and user guide: https://velairc.app
-- Full changelog: https://velairc.app/changelog
+- What's new in every release: https://velairc.app/changelog
+- Full changelog, with every detail: https://github.com/r3volution11/Vela-IRC/blob/main/CHANGELOG.md

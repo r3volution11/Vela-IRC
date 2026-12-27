@@ -42,7 +42,7 @@
 #      releases are, signs it with Sparkle's sign_update, checks the
 #      signature with sign_update --verify and against the old app's public
 #      key, and writes each scenario's feed with website/scripts/appcast.mjs
-#      (betas with --channel beta), release notes from CHANGELOG.md included.
+#      (betas with --channel beta), release notes from RELEASE-NOTES.md included.
 #      For each scenario it checks which item Sparkle would offer the
 #      installed app on Stable and on Beta (appcast.mjs offer).
 #   4. Serves the scenario's feed and the DMGs on localhost:<port>, and
@@ -283,8 +283,9 @@ rm -f "$tampered"
 # one what shows the channel matters.
 check_section "Feeds"
 notes="$work/notes.md"
-# The first changelog section with entries (Unreleased, while there's one).
-awk '/^## / { if (entries) exit; inside = 1; next } inside { print; if (NF) entries++ }' CHANGELOG.md > "$notes"
+# The first section of the release notes with entries (Unreleased, while
+# there's one), as releases' feed items have.
+awk '/^## / { if (entries) exit; inside = 1; next } inside { print; if (NF) entries++ }' RELEASE-NOTES.md > "$notes"
 grep -q '[^[:space:]]' "$notes" || print -r -- "- A test update." > "$notes"
 minimum_system=$(plutil -extract LSMinimumSystemVersion raw -o - "$apps/99/$display_name.app/Contents/Info.plist")
 # write_feed <file> <builds, oldest first…>
