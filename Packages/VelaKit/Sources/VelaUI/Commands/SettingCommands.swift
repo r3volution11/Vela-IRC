@@ -99,16 +99,17 @@ enum SettingCommands {
         if let value = settings.value(forKey: descriptor.key) { return value }
         // Not a ternary: JSONValue takes `nil` as a literal, so one would
         // give `.null` rather than no value.
-        if decidesUntilSet(descriptor.key) { return nil }
+        if decidesUntilSet(descriptor.key, settings: settings) { return nil }
         return descriptor.defaultValue
     }
 
     /// Settings Vela decides by itself until someone sets them, so their
     /// default isn't what the window does: `navigation.whenNoRoom`, while
-    /// the window sizes are on (a Medium window's sidebar steps back to its
-    /// rail until it's set, `PaneDefaults.pick`).
-    static func decidesUntilSet(_ key: String) -> Bool {
-        key == "navigation.whenNoRoom" && WindowSizeFeature.isActive
+    /// the layouts fit the window (a Medium window's sidebar steps back to
+    /// its rail until it's set, `PaneDefaults.pick`). With Fit layouts to
+    /// the window off, its default is what the window does, as in 2.6.
+    static func decidesUntilSet(_ key: String, settings: SettingsStore) -> Bool {
+        key == "navigation.whenNoRoom" && WindowSizeFeature.fits(in: settings)
     }
 
     /// A switch, or a choice of values (each with its title).
@@ -364,6 +365,7 @@ enum SettingCommands {
         "sync.themes": "Shares the themes in your Themes folder through iCloud",
         // The window sizes' (WindowSizeSettings.swift): Settings → Messages
         // and Settings → Layout, By Window Size.
+        "navigation.fitToWindowSize": "Fits the message style and the sidebar to each window's size",
         "chat.layoutBySize.narrow": "Chooses the message style in narrow windows and tiles",
         "chat.layoutBySize.medium": "Chooses the message style in medium-width windows and tiles",
         "chat.layoutBySize.wide": "Chooses the message style in wide windows and tiles",

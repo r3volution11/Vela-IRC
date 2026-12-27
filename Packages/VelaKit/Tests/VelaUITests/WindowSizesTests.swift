@@ -700,6 +700,116 @@ struct WindowSizesTests {
         #expect(BySizeChoices(settings: app.settings).messageStyle.narrow == .columns)
     }
 
+    // MARK: Fit layouts to the window
+
+    /// Off (`navigation.fitToWindowSize`), what was committed goes in one
+    /// transaction, and nothing measured afterwards commits: the window
+    /// lays out as 2.6 does. Its readers are told, in the same change.
+    @Test func turningTheSwitchOffClearsTheSizes() async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.measure(window: CGSize(width: 480, height: 700), em: 13)
+        sizes.measure(tiles: [tile: CGSize(width: 440, height: 650)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        #expect(sizes.window?.width == .narrow)
+        #expect(sizes.tiles[tile]?.size.width == .narrow)
+        let before = sizes.commitID
+        let told = changesObserved(of: sizes) { sizes.setFits(false) }
+        #expect(told)
+        #expect(!sizes.isActive)
+        #expect(sizes.window == nil)
+        #expect(sizes.tiles.isEmpty && sizes.settledTiles.isEmpty && sizes.steppedTiles.isEmpty)
+        #expect(sizes.commitID == before + 1, "one commit")
+        #expect(sizes.isSettled, "nothing waits")
+        #expect(!sizes.isWaitingAFrame)
+        // Measures while off commit nothing.
+        sizes.measure(window: CGSize(width: 1180, height: 740), em: 13)
+        sizes.measure(tiles: [tile: CGSize(width: 808, height: 700)], em: 13, columnsInset: 219)
+        sizes.beginLive(.windowResize)
+        #expect(!sizes.isLive)
+        #expect(sizes.window == nil && sizes.tiles.isEmpty)
+        #expect(sizes.commitID == before + 1)
+        #expect(sizes.shownLayout(in: tile, settings: AppModel.demo().settings) == nil)
+    }
+
+    /// On again, the first measures commit at once, as at launch, and Vela
+    /// picks for the size again.
+    @Test func turningTheSwitchOnCommitsTheNextMeasureAtOnce() async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        sizes.setFits(false)
+        #expect(sizes.commitID == 1)
+        sizes.measure(window: CGSize(width: 480, height: 700), em: 13)
+        #expect(sizes.window == nil)
+        sizes.setFits(true)
+        #expect(sizes.isActive)
+        #expect(sizes.window == nil, "nothing until it's measured")
+        sizes.measure(window: CGSize(width: 480, height: 700), em: 13)
+        #expect(sizes.window?.width == .narrow, "at once")
+        sizes.measure(tiles: [tile: CGSize(width: 440, height: 650)], em: 13, columnsInset: 219)
+        #expect(sizes.tiles[tile]?.size.width == .narrow, "at once: new tiles")
+    }
+
+    /// Off in the middle of a drag: it ends where it is. The lists that
+    /// held their rows through it let go, nothing it waited for commits
+    /// later, and the turn's failsafe never fires.
+    @Test func turningTheSwitchOffMidDragEndsTheDrag() async {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock)
+        var told: [Bool] = []
+        _ = sizes.watchDrags { told.append($0) }
+        sizes.measure(window: CGSize(width: 1180, height: 740), em: 13)
+        sizes.measure(tiles: [tile: CGSize(width: 808, height: 700)], em: 13, columnsInset: 219)
+        await nextFrame(clock)
+        sizes.beginLive(.windowResize)
+        #expect(told == [true])
+        sizes.measure(window: CGSize(width: 680, height: 740), em: 13)
+        // A turn too, with its failsafe waiting.
+        sizes.beginLive(.fullScreen)
+        sizes.setFits(false)
+        #expect(told == [true, false], "let go")
+        #expect(!sizes.isLive)
+        sizes.endLive(.windowResize)
+        #expect(sizes.window == nil && sizes.tiles.isEmpty)
+        #expect(sizes.isSettled)
+        // Nothing left to sleep on: no part waits for a frame.
+        try? await Task.sleep(for: .milliseconds(20))
+        #expect(clock.sleepers == 0)
+    }
+
+    /// A run with the window sizes off (`--window-sizes off`) stays off,
+    /// whatever the switch says.
+    @Test func theSwitchCantTurnOnARunWithoutThem() {
+        let clock = ManualClock()
+        let sizes = sizes(clock: clock, isActive: false)
+        sizes.setFits(true)
+        #expect(!sizes.isActive)
+        sizes.setFits(false)
+        sizes.setFits(true)
+        sizes.measure(window: CGSize(width: 680, height: 700), em: 13)
+        #expect(sizes.window == nil)
+    }
+
+    /// The chat style follows the switch: off, it reads none of the
+    /// choices for each size, as with `--window-sizes off`; on, it does.
+    /// The choices stay in the settings either way.
+    @Test func theChatStyleFollowsTheSwitch() {
+        let app = AppModel.demo()
+        app.settings[.chatLayoutBySizeNarrow] = .columns
+        app.settings.choose(.comfortable)
+        app.settings[.navigationFitToWindowSize] = false
+        let off = ChatStyle(settings: app.settings)
+        #expect(off.bySize == BySizeChoices())
+        #expect(off.densityChoice == nil)
+        #expect(app.settings[.chatLayoutBySizeNarrow] == .columns, "kept")
+        app.settings[.navigationFitToWindowSize] = true
+        let on = ChatStyle(settings: app.settings)
+        #expect(on.bySize.messageStyle.narrow == .columns)
+        #expect(on.densityChoice == PresetChoice.comfortable.id)
+        // A window's own say wins: the style changes with its sizes.
+        #expect(ChatStyle(settings: app.settings, windowSizes: false).bySize == BySizeChoices())
+    }
+
     /// On, as in every build since 2.7 (and in these tests), a chat style
     /// carries the choices and the density they're made from.
     @Test func onTheChatStyleHasTheChoices() throws {

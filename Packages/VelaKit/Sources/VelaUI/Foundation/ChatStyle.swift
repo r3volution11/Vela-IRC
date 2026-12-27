@@ -115,12 +115,14 @@ public struct ChatStyle: Equatable {
     /// `textScale` multiplies the settings' sizes on iPhone and iPad (see
     /// ``touchTextScale(for:)``); the Mac ignores it.
     ///
-    /// `windowSizes`: whether the layouts fit the window (the run's
-    /// `WindowSizeFeature.isActive`; tests pass false for a run with
-    /// `--window-sizes off`). Off, the style reads none of the choices for
+    /// `windowSizes`: whether the layouts fit the window. A window passes
+    /// its own (`WindowSizes.isActive`), so the style changes in the same
+    /// pass as the window's sizes; nil is the run's and the person's
+    /// (`WindowSizeFeature.fits(in:)`); tests pass false for a run with
+    /// `--window-sizes off`. Off, the style reads none of the choices for
     /// each size.
     @MainActor
-    public init(settings: SettingsStore, locale: Locale = .autoupdatingCurrent, textScale: Double = 1, windowSizes: Bool = WindowSizeFeature.isActive) {
+    public init(settings: SettingsStore, locale: Locale = .autoupdatingCurrent, textScale: Double = 1, windowSizes: Bool? = nil) {
         layout = settings[.chatLayout]
         fontFamily = settings[.chatFontFamily]
         fontSize = settings[.chatFontSize]
@@ -170,7 +172,7 @@ public struct ChatStyle: Equatable {
         tabsShowUnreadBadges = settings[.tabsShowUnreadBadges]
         tabsShowCloseButtons = settings[.tabsShowCloseButtons]
         hidesPrefixWhenCut = settings[.navigationHidePrefixWhenCut]
-        if windowSizes {
+        if windowSizes ?? WindowSizeFeature.fits(in: settings) {
             bySize = BySizeChoices(settings: settings)
             densityChoice = settings.currentChoice(for: .density)?.id
         }
