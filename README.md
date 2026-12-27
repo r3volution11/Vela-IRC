@@ -136,7 +136,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - **Custom** — each message in a format: `<nick> [time]` above the message (the default), an instant messenger's, the time after the text, a log file's, or one you write with `{nick}`, `{mode}`, `{account}`, `{time}`, `{text}`, a little Markdown and a few HTML tags
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.
-- **Layouts fit the window,** as a responsive website's do: each window, conversation and tile is Narrow, Medium or Wide, and Short when it isn't very tall. Where Columns or both lists would squeeze the conversation, Vela shows Modern, or steps the sidebar back to its rail while the member list shows, and **By Window Size** in Settings chooses the message style, density and window layout for each size.
+- **Layouts fit the window,** as a responsive website's do: each window, conversation and tile is Narrow, Medium or Wide, and Short when it isn't very tall. Where Columns or both lists would squeeze the conversation, Vela shows Modern, or steps the sidebar back to its rail while the member list shows, and **By Window Size** in Settings chooses the message style, density and window layout for each size, or, with **Fit layouts to the window** off, keeps yours at every size.
 
 ### On iPhone and iPad
 

@@ -16,7 +16,8 @@
 # Every device has those ten. What's New in 2.5 has three more, which show
 # the touches and keys (--show-touches): tiles (iPad and Mac), and
 # find-in-conversation and search-or-commands (Mac). What's New in 2.6 has
-# two, on the Mac: custom-formats and narrow-window.
+# two, on the Mac: custom-formats and narrow-window. 2.7 has one, on the
+# Mac, for the home page and the Window Sizes guide: window-sizes.
 #
 # iPhone and iPad: it builds Vela for the Simulator (Debug, in
 # build/ios-videos, named "Vela" as the App Store's is), makes
@@ -65,11 +66,11 @@ gate=()                                 # cadence.zsh's options
 [[ ${VELA_VIDEO_CADENCE:-} == report ]] && gate=(--report)
 
 flows=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
-  tiles find-in-conversation search-or-commands custom-formats narrow-window)
+  tiles find-in-conversation search-or-commands custom-formats narrow-window window-sizes)
 devices=(iphone ipad mac)
 # The flows only some devices have; the rest are on every one.
 typeset -A only_on=(tiles "ipad mac" find-in-conversation mac search-or-commands mac
-  custom-formats mac narrow-window mac)
+  custom-formats mac narrow-window mac window-sizes mac)
 # Each flow's test in WebsiteVideoTests.
 typeset -A tests=(
   quick-connect testQuickConnect discover testDiscover navigation testNavigation tabs testTabs

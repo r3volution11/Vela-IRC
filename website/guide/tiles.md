@@ -43,7 +43,7 @@ A new tile from **Split Right** or **Split Down**<Device iphone> (**Split** on i
 
 With tiles on screen, the sidebar, the tabs and **Go to Conversation…** (<kbd>⌘P</kbd>) choose what the [active tile](#active-tile) shows: the conversation you pick takes the place of the one there. If it's in a tile already, that tile becomes the active one instead.
 
-Each tile has a size of its own, by its own room, as a window does: in a narrow tile, Columns shows as Modern, and in a short one, Comfortable spacing shows as Standard, while the tile beside it keeps yours. See [Window Sizes](/guide/window-sizes#what-is-measured).
+Each tile has a size of its own, by its own room, as a window does: in a narrow tile, Columns shows as Modern, and in a short one, Comfortable spacing shows as Standard, while the tile beside it keeps yours. With **Fit layouts to the window** off, every tile keeps yours at any size. See [Window Sizes](/guide/window-sizes#what-is-measured).
 
 In the sidebar and in Go to Conversation, a conversation that's in a tile has the tiles symbol (a square split in four) beside its name, and while the tiles are on screen, the shortcut to its tile: **⌘2** for the second. VoiceOver reads it as "In tile 2, Command 2".
 

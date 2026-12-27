@@ -14,8 +14,11 @@ import VelaStore
 // live, from the window itself (the Mac's live resize and full screen, an
 // iPhone or iPad turning) and from what's dragged. Each is on the window's
 // root, or on the divider dragged: nothing per row, and nothing at all
-// while the window sizes are off (`WindowSizeFeature`), when these leave
-// the view as it was.
+// while the window sizes are off (`WindowSizeFeature`, or the person's Fit
+// layouts to the window), when these leave the view as it was. They keep
+// the view they're on whether on or off, only adding or dropping their
+// probes, so turning the switch never makes the window anew (every list's
+// place and state would go).
 
 extension View {
     /// The window's size, for its `WindowSizes` (`UIState.windowSizes`):
@@ -40,10 +43,11 @@ private struct WindowSizeMeasuring: ViewModifier {
 
     func body(content: Content) -> some View {
         let sizes = uiState.windowSizes
-        if sizes.isActive {
-            let em = style.fontSize
-            content
-                .background {
+        let isActive = sizes.isActive
+        let em = style.fontSize
+        content
+            .background {
+                if isActive {
                     Color.clear
                         #if os(iOS)
                         // A short window is short with the keyboard down:
@@ -54,15 +58,17 @@ private struct WindowSizeMeasuring: ViewModifier {
                             sizes.measure(window: size, em: em)
                         }
                 }
-                .onChange(of: em) { _, em in sizes.measureWindowAgain(em: em) }
-                #if os(macOS)
-                .background(LiveResizeProbe(sizes: sizes))
-                #else
-                .background(SizeTransitionProbe(sizes: sizes))
-                #endif
-        } else {
-            content
-        }
+            }
+            .onChange(of: em) { _, em in sizes.measureWindowAgain(em: em) }
+            .background {
+                if isActive {
+                    #if os(macOS)
+                    LiveResizeProbe(sizes: sizes)
+                    #else
+                    SizeTransitionProbe(sizes: sizes)
+                    #endif
+                }
+            }
     }
 }
 
@@ -73,7 +79,8 @@ private struct WindowSizeLiveChange: ViewModifier {
     let isOn: Bool
 
     func body(content: Content) -> some View {
-        if let sizes = uiState?.windowSizes, sizes.isActive {
+        // Each does nothing while the sizes are off (`beginLive`, `endLive`).
+        if let sizes = uiState?.windowSizes {
             content
                 .onChange(of: isOn) { _, on in
                     if on { sizes.beginLive(change) } else { sizes.endLive(change) }

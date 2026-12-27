@@ -10,7 +10,7 @@ Vela can lay out a conversation four ways. Switch with the **Layout** cards at t
 
 A message style also sets the monospaced font: **Classic IRC** turns it on, **Modern**, **Columns** and **Custom** turn it off. The cards in **Settings → Messages** change only the layout. In settings.json it's [`chat.layout`](/reference/settings#chat.layout): `"classic"`, `"grouped"` (Modern, the default), `"columns"` or `"custom"`.
 
-Your layout shows at every size of window, but for Columns: in a narrow window or tile, where its columns would squeeze the messages, Vela shows Modern in its place. **By Window Size**, under the **Layout** cards, chooses a layout for each size, and for short windows a density. See [Window Sizes](/guide/window-sizes).
+Your layout shows at every size of window, but for Columns: in a narrow window or tile, where its columns would squeeze the messages, Vela shows Modern in its place. **By Window Size**, under the **Layout** cards, chooses a layout for each size, and for short windows a density, and its first row, **Fit layouts to the window**, turned off, keeps your layout at every size. See [Window Sizes](/guide/window-sizes).
 
 ## Classic
 
@@ -40,7 +40,7 @@ Like [WeeChat](https://weechat.org): time, a right-aligned nick, then the text, 
 
 ### Small Screens and Narrow Windows
 
-Out of the box, where the messages would get less than 25 em of room, in a Narrow window or tile and a Medium one too tight for the columns, Vela shows Modern in place of Columns, with a card that offers **Keep Columns** ([Window Sizes](/guide/window-sizes#the-card)). With Columns chosen for that size, in **Settings → Messages → By Window Size** or with **Keep Columns**, Columns stays and makes room for the messages instead.
+Out of the box, where the messages would get less than 25 em of room, in a Narrow window or tile and a Medium one too tight for the columns, Vela shows Modern in place of Columns, with a card that offers **Keep Columns** ([Window Sizes](/guide/window-sizes#the-card)). With Columns chosen for that size, in **Settings → Messages → By Window Size** or with **Keep Columns**, Columns stays and makes room for the messages instead, and so it does at every size with **Fit layouts to the window** off ([Keep Your Layout at Every Size](/guide/window-sizes#turn-it-off)).
 
 When the messages would get less than 25 em of room (25 times the chat text size: 400 points with 16-point text), Columns makes room for them, a step at a time. Each step comes only if the messages still need room after the one before:
 

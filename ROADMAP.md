@@ -121,6 +121,7 @@
 
 - [x] **Layouts that fit the window:** each window, conversation and tile is Narrow, Medium, Wide or Short, and Vela picks what fits there, as a responsive website does
 - [x] **By Window Size** in Settings → Messages and Settings → Layout, to choose the message style, the density and the window layout for each size
+- [x] **Fit layouts to the window,** one switch to turn the sizes off and keep your layout at every size, as 2.6 did
 
 ## Later
 

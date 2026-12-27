@@ -145,7 +145,7 @@ export const FEATURES = {
       ui('Settings/BySizeSection.swift'),
       ui('Notices/WindowNoticeViews.swift'),
     ],
-    settings: ['chat.layoutBySize.', 'chat.densityBySize.', 'navigation.layoutBySize.'],
+    settings: ['chat.layoutBySize.', 'chat.densityBySize.', 'navigation.layoutBySize.', 'navigation.fitToWindowSize'],
     changelog: [/window sizes?|by window size|layouts? fits? the window/i, /\b(narrow|medium|wide|short) (windows?|tiles?)\b/i, /columns needs a wider window|keep columns/i, /responsive/i],
     dev: ['docs/ARCHITECTURE.md#window-sizes', 'CONTRIBUTING.md#notices'],
   },

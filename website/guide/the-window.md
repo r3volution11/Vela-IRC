@@ -105,7 +105,7 @@ Make the window narrower, beside another app or on a small screen, and Vela rear
 - **In a short window or tile,** under 390 points tall, Comfortable density becomes Standard.
 - **Tiles fold** to the one you're in, with "2 of 4" in its header, once there isn't room for each. See [When the Tiles Don't Fit](/guide/tiles#folding).
 
-Make the window wider again, and everything is back as it was. Your text size stays as you set it at any size. To choose the message style, density or window layout for each size, or keep yours at every size, use **By Window Size** in **Settings → Messages** and **Settings → Layout**: see [Choose for Each Size](/guide/window-sizes#by-window-size).
+Make the window wider again, and everything is back as it was. Your text size stays as you set it at any size. To choose the message style, density or window layout for each size, use **By Window Size** in **Settings → Messages** and **Settings → Layout**: see [Choose for Each Size](/guide/window-sizes#by-window-size). To keep yours at every size, turn off its first row, **Fit layouts to the window** ([Keep Your Layout at Every Size](/guide/window-sizes#turn-it-off)).
 
 <DeviceVideo name="narrow-window" devices="mac" alt="A window getting narrower on the Mac, with tabs in the title bar and the member list showing: its right edge is dragged slowly in. The tabs shrink, then move under the title bar, where Search or Commands shows as a field and then becomes a magnifying glass, and the tabs shrink again. Dragged back out, everything comes back as it was" />
 

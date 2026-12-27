@@ -207,6 +207,85 @@ extension LinkSelectionTests {
             print("SizeSwitchHostedTests: \(Self.rows) rows, off: Columns to Modern by hand at 640 pt stalled \(Int(byHand)) ms (indicative only)")
         }
 
+        // MARK: Fit layouts to the window
+
+        /// The window at 740 points shows Modern for Columns. Turning Fit
+        /// layouts to the window off brings Columns back at once, in one
+        /// commit, keeping the reader's place (the newest line, or the row
+        /// they were reading at the top); on again, Modern comes back at
+        /// once, the place kept too. Prints what each flip stalled: one
+        /// restyle, as one size commit does (indicative only).
+        @Test(arguments: [false, true])
+        func theSwitchRestylesAtOnceKeepingThePlace(scrolled: Bool) async throws {
+            let hosted = try await host(sizesOn: true)
+            defer { hosted.close() }
+            let sizes = hosted.uiState.windowSizes
+            let tile = hosted.app.activeTileID
+            let settings = hosted.app.settings
+            try await resize(hosted, to: CGSize(width: 740, height: Self.wide.height))
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return sizes.isSettled && sizes.shownLayout(in: tile, settings: settings) == .grouped
+            }, "Modern for Columns at 740 points")
+            let list = try #require(list(in: hosted))
+            if scrolled { try await scrollUp(list, in: hosted) } else {
+                _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { list.isPinnedToBottom && list.scrollDriver == .idle }
+            }
+            try await Task.sleep(for: .milliseconds(500))
+
+            var notes: [String] = []
+            for fits in [false, true] {
+                let top = list.topVisibleID
+                list.restyleKeptRow = nil
+                list.landingMiss = nil
+                let commits = sizes.commitID
+                let stall = try await longestStall { settings[.navigationFitToWindowSize] = fits }
+                if fits {
+                    #expect(sizes.shownLayout(in: tile, settings: settings) == .grouped, "Modern again, at once")
+                    #expect(sizes.window?.width == .medium)
+                } else {
+                    #expect(!sizes.isActive)
+                    #expect(sizes.window == nil && sizes.tiles.isEmpty, "Columns, the person's own")
+                    #expect(sizes.commitID == commits + 1, "one commit")
+                }
+                _ = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(20)) {
+                    hosted.window.contentView?.layoutSubtreeIfNeeded()
+                    let landed = !scrolled || (list.restyleKeptRow != nil && list.landingMiss != nil)
+                    return landed && list.scrollDriver == .idle && list.landingRow == nil
+                }
+                if scrolled {
+                    let kept = try #require(list.restyleKeptRow, "the restyle kept a row")
+                    #expect(kept == top, "the row at the top as it came")
+                    #expect(list.landingMiss.map { abs($0) <= 1 } == true, "at the top: \(list.landingMiss.map { "\($0)" } ?? "-") pt off")
+                    #expect(!list.isPinnedToBottom)
+                } else {
+                    let atBottom = list.isPinnedToBottom && list.metrics.map(ScrollPinning.isAtBottom) == true
+                    #expect(atBottom, "still at the newest line")
+                }
+                notes.append("\(fits ? "on" : "off") stalled \(Int(stall)) ms")
+            }
+            print("SizeSwitchHostedTests: \(Self.rows) rows at 740 pt, \(scrolled ? "scrolled up" : "at the newest line"): Fit layouts to the window \(notes.joined(separator: ", then ")) (indicative only)")
+        }
+
+        /// Off, a drag across every line changes nothing, as with the window
+        /// sizes off for the run, and nothing a view reads changes.
+        @Test func switchedOffAResizeChangesNothing() async throws {
+            let hosted = try await host(sizesOn: true) { app in app.settings[.navigationFitToWindowSize] = false }
+            defer { hosted.close() }
+            let sizes = hosted.uiState.windowSizes
+            try await hosted.settle()
+            #expect(!sizes.isActive)
+            let commits = sizes.commitID
+            try await resize(hosted, to: Self.narrow)
+            NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: hosted.window)
+            try await hosted.settle()
+            #expect(sizes.commitID == commits)
+            #expect(sizes.window == nil && sizes.tiles.isEmpty)
+            #expect(!sizes.isLive)
+            #expect(WindowNoticeCandidates.sizeSwitch(app: hosted.app, sizes: sizes) == nil, "no card")
+        }
+
         // MARK: Dragging the window's edge
 
         /// With the member list showing, 1180 to 740 points: the window
