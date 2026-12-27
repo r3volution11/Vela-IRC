@@ -34,8 +34,8 @@
 #   5. With --upload, exports both again with destination upload, which
 #      sends them to App Store Connect, and says what it uploaded.
 #   6. After an upload, tags the commit testflight/<version>-<build>, with
-#      the build's What to Test as the tag's message (--notes, else drafted
-#      from the commits since the last build's tag), and runs
+#      the build's What to Test as the tag's message (--notes, else the
+#      version's short notes from RELEASE-NOTES.md, as plain text), and runs
 #      scripts/testflight.sh: it waits for Apple to process the builds
 #      (usually within half an hour), writes their What to Test and adds
 #      them to Vela Team, and with VELA_TESTFLIGHT_EXTERNAL set (such as to
@@ -73,8 +73,9 @@
 #   --platform <ios|mac>  Only the iPhone and iPad app, or only the Mac App
 #                         Store edition (default: both).
 #   --notes <file>        With --upload: What to Test, for TestFlight and the
-#                         tag (default: drafted from git, as
-#                         scripts/testflight.sh does).
+#                         tag (default: the version's section of
+#                         RELEASE-NOTES.md, as scripts/testflight.sh drafts
+#                         it). Write it in the same short format.
 #   --no-testflight       With --upload: tag the commit, but don't wait for
 #                         processing or send the build to Vela Team; run
 #                         scripts/testflight.sh for that later.
@@ -106,6 +107,7 @@ cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/klipy.zsh
 source scripts/lib/appstore-connect.zsh
+source scripts/lib/release-notes.zsh
 source scripts/lib/testflight.zsh
 
 usage() { sed -n '2,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
@@ -174,6 +176,12 @@ done
   || fail "The build number, $build_number, isn't a positive whole number (CURRENT_PROJECT_VERSION)."
 [[ "$version" =~ '^[0-9]+\.[0-9]+(\.[0-9]+)?$' ]] \
   || fail "The version, $version, isn't <major>.<minor> or <major>.<minor>.<patch> (MARKETING_VERSION)."
+# Without --notes, an upload's What to Test is the version's short notes,
+# read now, before the long builds.
+if (( upload )) && [[ -z "$notes_text" ]]; then
+  notes_text=$(testflight_draft_notes "$version") \
+    || fail "RELEASE-NOTES.md has no \"## $version\" section with notes to make What to Test from. Write it (docs/RELEASING.md, \"TestFlight\"), or pass --notes <file>."
+fi
 
 step "Vela $version ($build_number) for the App Store: ${(j: and :)names}"
 if (( upload )); then
@@ -424,11 +432,7 @@ if (( ${#uploaded_platforms} )); then
   check_section "TestFlight"
   tag=$(testflight_tag "$version" "$build_number")
   notes_file="$out/whats-new.txt"
-  if [[ -n "$notes_text" ]]; then
-    print -r -- "$notes_text" > "$notes_file"
-  else
-    testflight_draft_notes HEAD > "$notes_file"
-  fi
+  print -r -- "$notes_text" > "$notes_file"
   if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
     check_skip "Tag" "$tag is already there, so it's kept"
   elif git tag -a "$tag" -F "$notes_file" HEAD 2>/dev/null; then

@@ -91,11 +91,12 @@ let package = Package(
         // unchanged, with PNGs of them for iPhone and iPad
         // (scripts/render-klipy-logos.swift; KLIPY's trademarks, see
         // THIRD_PARTY_NOTICES.md).
-        // Resources/CHANGELOG.md is a symbolic link to the repository's
-        // CHANGELOG.md, for What's New; SwiftPM and Xcode both copy the file
-        // it points to. So do the headline clips at the top of What's New
-        // (`WhatsNewHeadlines`): links to the website's own videos and
-        // posters, one `.copy` each, landing at the bundle's top level.
+        // Resources/RELEASE-NOTES.md is a symbolic link to the repository's
+        // RELEASE-NOTES.md, the short notes What's New shows; SwiftPM and
+        // Xcode both copy the file it points to. So do the headline clips
+        // at the top of What's New (`WhatsNewHeadlines`): links to the
+        // website's own videos and posters, one `.copy` each, landing at
+        // the bundle's top level.
         // The welcome scene draws through Savage (on screen
         // and as SVG). Settings → Integrations reads the bundled Alfred
         // workflow's version with ZIPFoundation (already in the app for
@@ -108,7 +109,7 @@ let package = Package(
                 .product(name: "ZIPFoundation", package: "ZIPFoundation"),
             ],
             resources: [
-                .copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/CHANGELOG.md"),
+                .copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/RELEASE-NOTES.md"),
                 // What's New in 2.6's headlines (only the current release's).
                 .copy("Resources/WhatsNew/mac-custom-formats.mp4"), .copy("Resources/WhatsNew/mac-custom-formats.webp"),
                 .copy("Resources/WhatsNew/mac-narrow-window.mp4"), .copy("Resources/WhatsNew/mac-narrow-window.webp"),

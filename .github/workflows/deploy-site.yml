@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - 'website/**'
+      - 'RELEASE-NOTES.md'
       - 'CHANGELOG.md'
       - 'docs/**'
       - 'Packages/VelaKit/Sources/VelaStore/SettingKeys.swift'

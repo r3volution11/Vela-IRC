@@ -179,7 +179,7 @@ struct UpdateChannelTests {
         let content = WhatsNewContent.load(version: AppVersion(number: "1.6.1", label: "Beta 2"))
         #expect(content.version == "1.6.1")
         #expect(content.displayVersion == "1.6.1 Beta 2")
-        #expect(WhatsNewContent.make(version: "1.2.0", changelog: nil).displayVersion == "1.2.0")
+        #expect(WhatsNewContent.make(version: "1.2.0", notes: nil).displayVersion == "1.2.0")
     }
 
     // MARK: Palette

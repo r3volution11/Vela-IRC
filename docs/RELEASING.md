@@ -101,10 +101,10 @@ The checks catch what can be checked. Deciding the version, writing the changelo
    - The version is `MARKETING_VERSION` in `Vela.xcodeproj/project.pbxproj` (the Vela target's Debug and Release configurations).
    - Also bump `CURRENT_PROJECT_VERSION`, the build number, by 1 for every build you ship, betas included: it rises across both channels.
    - The easiest way is Xcode: Vela target → General → Version and Build.
-   - **Straight to stable, for now.** A patch (mostly fixes, such as a 2.5.1) always goes straight to the stable channel, with no beta round. Minor and major versions may have betas once there are testers besides the maintainer to try them and give feedback; until then, they go straight to stable too, after the maintainer's own testing and App Review. Either way, the version's changelog section stays `## <version> - Unreleased` until release day, then gets its date.
+   - **Straight to stable, for now.** A patch (mostly fixes, such as a 2.5.1) always goes straight to the stable channel, with no beta round. Minor and major versions may have betas once there are testers besides the maintainer to try them and give feedback; until then, they go straight to stable too, after the maintainer's own testing and App Review. Either way, the version's sections in `CHANGELOG.md` and `RELEASE-NOTES.md` stay `## <version> - Unreleased` until release day, then get its date.
    - *Checked:* both configurations agree, the version is newer than the previous stable release's, the build number is higher than the previous release's in either channel, and the tag `v<version>` isn't taken.
-2. **Finish the changelog.** In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <yyyy-mm-dd>`. Read it through as a user would, and move anything that isn't user-facing out. Start a new empty `## Unreleased` section above it for the next cycle. The section also becomes the [release notes](#release-notes).
-   - *Checked:* the newest version section has that heading and entries, and `## Unreleased` has none. Whether the entries read well is up to you.
+2. **Finish the changelog and the release notes.** In `CHANGELOG.md`, rename `## Unreleased` to `## <version> - <yyyy-mm-dd>`. Read it through as a user would, and move anything that isn't user-facing out. Start a new empty `## Unreleased` section above it for the next cycle. Then give the version's section of `RELEASE-NOTES.md` the same heading, date and all. That file has the short notes people read, the [release notes](#release-notes): up to five highlights, a sentence each (`- **Lead.** One sentence.`), then one `**Fixes:**` line naming the fixes people would notice, ending in "and more" when there are others. Say more only when a change needs it: something people have to do, a setting that moved or went away, privacy, or a new connection. No settings.json keys, measurements or how it works inside: every detail stays in `CHANGELOG.md`.
+   - *Checked:* in both files, the newest version section has that heading and entries, and `## Unreleased` has none. The package tests (`WhatsNewUITests`) check that every section of `RELEASE-NOTES.md` is short (five highlights at most, each with its bold lead, no subheadings, 160 words at most) and that its dated releases are `CHANGELOG.md`'s. Whether the entries read well is up to you.
 3. **Refresh the adult-domain list:** `scripts/update-adult-domains.sh`. Check its summary; see [The adult-domain list](#the-adult-domain-list).
    - *Checked:* the list was refreshed since the previous release.
 4. **Bundle the newest Alfred workflow.** If [the workflow](https://github.com/r3volution11/vela-alfred-workflow/releases) has a release newer than the one `integrations/alfred-workflow.json` records (or the record says `local build`), bundle it: `scripts/update-alfred-workflow.sh --release latest`, then commit both files. See [The Alfred workflow](#the-alfred-workflow).
@@ -116,8 +116,8 @@ The checks catch what can be checked. Deciding the version, writing the changelo
 8. **Test on the older systems.** Run the package tests on the oldest macOS Vela supports (the newest 26.x) and on 27.0, in virtual machines ([Tart](https://tart.run) images come with Xcode), since your Mac and CI's runner have newer versions. A bug that shows only on an older version gets fixed before the release, not listed as a known issue. Never copy `Config/Secrets.xcconfig` into a VM. *Not checked.*
 9. **Do the [accessibility pass](#accessibility-pass-before-a-release)** on the Mac, an iPhone and an iPad. *Not checked.*
 10. **Do the [real-device check](#real-device-check-before-a-release)** on an iPhone and an iPad, before the build goes to App Review. *Not checked.*
-11. **Check the release notes.** They're made from the changelog section and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
-   - *Checked:* before it builds anything, `--publish` checks that the changelog section has entries, or that the `--notes` file isn't empty.
+11. **Check the release notes.** They're made from the version's section of `RELEASE-NOTES.md` and a standard footer; see [Release notes](#release-notes). To write your own, pass `--notes <file>`.
+   - *Checked:* before it builds anything, `--publish` checks that the section has entries, or that the `--notes` file isn't empty.
 
 ## Accessibility pass before a release
 
@@ -156,7 +156,7 @@ What it does:
 1. Reads the version and build number from the Vela target's Release configuration.
 2. Finds your **Developer ID Application** certificate and Team ID, and checks that the `vela-notary` profile exists.
 3. Checks that `Vela/Info.plist` has the [update signing key](#the-update-signing-key)'s public half, not the placeholder (`--adhoc` only notes it), and that the [GIF key](#the-gif-key) can be read from 1Password (1Password may ask you to approve; `--adhoc` builds go on without it). With `--publish`, also checks that `gh` is installed and signed in, that the key in 1Password is the one `Vela/Info.plist` has (1Password asks you to approve), that the [update feed](#the-update-feed) takes this build, and that there are [release notes](#release-notes). If not, it stops before building anything.
-4. **Runs the [preflight checks](#preflight-checks)** (`scripts/release-preflight.sh`): git, the version and changelog, the update key and feed, the GIF key, CI, the adult-domain list, the generated files, the bundled Alfred workflow, the package tests, the website, the media sites and the scroll benchmark. If one fails, it prints the summary and stops before archiving.
+4. **Runs the [preflight checks](#preflight-checks)** (`scripts/release-preflight.sh`): git, the version, changelog and release notes, the update key and feed, the GIF key, CI, the adult-domain list, the generated files, the bundled Alfred workflow, the package tests, the website, the media sites and the scroll benchmark. If one fails, it prints the summary and stops before archiving.
 5. **Archives** a universal (Apple silicon + Intel) Release build into `build/release/Vela.xcarchive`, with the GIF key built in from a private xcconfig that's deleted as soon as the archive is done (see [The GIF key](#the-gif-key)). The build's full output is in `build/release/archive.log`.
 6. **Exports** it with Developer ID signing, the hardened runtime and a secure timestamp, signed with `Vela/Vela.entitlements`. The archive is signed automatically for development and the export with Developer ID, both with profiles Xcode makes (`-allowProvisioningUpdates`; see [One-time setup](#one-time-setup)), which allow iCloud sync's entitlements. The export signs Sparkle's framework, XPC services and helpers with your Developer ID too.
 7. **Verifies** the signature (`codesign --verify --deep --strict`), both architectures, and that the App Sandbox entitlement is present.
@@ -200,6 +200,8 @@ Skipped for `--adhoc`.
 - **Version label** (a beta only). `Vela/Info.plist` has `VelaVersionLabel` = `$(VELA_VERSION_LABEL)`, the label the app shows after its version ("Beta 2"). *If it fails:* the build doesn't have the app's channel support yet; a beta needs it.
 - **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. For a beta it's the reverse: its version has no dated section yet, since that's for its stable release. *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.
 - **Changelog Unreleased.** `## Unreleased`, if there is one, has no entries; empty `### Added`-style headings are fine. Anything listed there is in this build, so it belongs in this release's section. For a beta, `## Unreleased` must have entries: they're its release notes. *If it fails:* move the entries into `## <version> - <date>`.
+- **Release notes section.** The newest version section in `RELEASE-NOTES.md`, the short notes people read, has the same heading as `CHANGELOG.md`'s, `## <version> - <yyyy-mm-dd>`, and notes. Not checked for a beta. *If it fails:* write the version's short notes there ([Before each release](#before-each-release), step 2), or give the heading the changelog's version and date.
+- **Release notes Unreleased.** `RELEASE-NOTES.md`'s `## Unreleased`, if there is one, has no entries. For a beta, it must have them: they're the beta's release notes. *If it fails:* move them into `## <version> - <date>` (for a beta, write them under `## Unreleased`).
 
 #### Updates
 
@@ -322,7 +324,7 @@ zsh -c 'source scripts/lib/release-checks.zsh; check_app_intents build/release/e
 | `--beta-number <N>` | With `--channel beta`: which beta this is. Without it, the next number after the betas of this version tagged in your clone or on `origin`. |
 | `--preflight` | Runs only the preflight checks and builds no release. It doesn't look for your certificate. The first thing to run when you prepare a release. |
 | `--publish` | Publishes the release on GitHub once it's built and every check has passed: the tag, the release and a check of the download. See [Publishing](#publishing). It doesn't go with `--preflight`, `--adhoc`, `--skip-notarize`, `--skip-preflight` or `--allow-dirty`. |
-| `--notes <file>` | With `--publish`: use this file as the release notes, instead of making them from the changelog. A relative path is from the folder you run the script in. |
+| `--notes <file>` | With `--publish`: use this file as the release notes, instead of making them from `RELEASE-NOTES.md`. A relative path is from the folder you run the script in. |
 | `--skip-notarize` | Signs with your Developer ID but doesn't notarize, for testing the pipeline. The post-build checks skip Gatekeeper and the stapled tickets. |
 | `--adhoc` | No Developer ID at all, for testing on your own Mac only; other Macs will refuse the app. Skips the git, version and CI checks, the media check (add `--media-check` to run it) and the scroll benchmark (add `--scroll-benchmark`). The post-build checks that apply still run. |
 | `--allow-dirty` | Lets uncommitted changes through the clean working tree check, for test builds. The check shows as skipped. |
@@ -378,7 +380,7 @@ Finder caches window layouts by volume name, so give each try a new name.
 `scripts/release.sh --publish` publishes the release once the build has passed every check, and never when one failed:
 
 1. **Signs Vela.dmg for the updater.** `op read` pipes the [update signing key](#the-update-signing-key) from 1Password into Sparkle's `sign_update` (from the packages Xcode resolved for the archive, at the version `Package.resolved` pins). The key is never in a file or an argument. The signature is then checked against the `SUPublicEDKey` of the app that was built, as installed copies will check it.
-2. **Adds the release to the update feed** with `website/scripts/appcast.mjs`: version, build, minimum macOS, the DMG's URL on GitHub, its length and signature, and this version's changelog section as release notes. It commits `website/public/appcast.xml` ("Appcast: Vela <version>") on top of the commit it built. See [The update feed](#the-update-feed).
+2. **Adds the release to the update feed** with `website/scripts/appcast.mjs`: version, build, minimum macOS, the DMG's URL on GitHub, its length and signature, and this version's short notes from `RELEASE-NOTES.md` as release notes. It commits `website/public/appcast.xml` ("Appcast: Vela <version>") on top of the commit it built. See [The update feed](#the-update-feed).
 3. **Tags** the commit it built as `v<version>`, with the message `Vela <version>`.
    - The tag is signed (`git tag -s`) when git has a signing key: `user.signingkey`, or `tag.gpgSign`. With an SSH key in 1Password, 1Password asks you to approve it.
    - Otherwise it's an annotated tag (`git tag -a`), and the script prints a note saying so.
@@ -413,16 +415,25 @@ Fix what the failed check says, then run the commands. If `gh` made the release 
 
 ### Release notes
 
-Without `--notes`, the release notes are:
+What people read about a release is short, and comes from `RELEASE-NOTES.md` (**Release notes are short** in [AGENTS.md](../AGENTS.md#rules-that-always-apply)): up to five highlights, a sentence each, then a **Fixes:** line, under the same `## <version> - <date>` headings as `CHANGELOG.md`, which keeps every detail for anyone working on Vela. The version's section is:
 
-1. the body of this version's section in `CHANGELOG.md`, without its `## <version>` heading. Relative links, such as `ROADMAP.md`, point at the file on GitHub as of the tag;
-2. then `scripts/release-notes-footer.md`: Requirements, Install, Update (with how to update from 1.0, which has no updater), Alfred and Raycast (**Settings → Integrations**) and Learn more. It's the same for every release; edit it there.
+- velairc.app's [changelog](https://velairc.app/changelog) page, which shows the whole file;
+- **What's New** in the app, which bundles the file (`Packages/VelaKit/Sources/VelaUI/Resources/RELEASE-NOTES.md` is a link to it) and shows the running version's section. Its **All Releases** button opens velairc.app/changelog;
+- the update window's notes, in the [update feed](#the-update-feed);
+- the GitHub release's notes (below);
+- TestFlight's What to Test, unless you write it by hand ([TestFlight](#testflight));
+- the App Store's What's New ([The App Store's What's New](#the-app-stores-whats-new)).
+
+`scripts/release-notes.sh <version>` prints a version's section, and `--plain` prints it as plain text, for TestFlight and the App Store, which show text as it's written.
+
+Without `--notes`, the GitHub release's notes are:
+
+1. the body of this version's section in `RELEASE-NOTES.md`, without its `## <version>` heading. Relative links, such as `ROADMAP.md`, point at the file on GitHub as of the tag;
+2. then `scripts/release-notes-footer.md`: Requirements, Install, Update (with how to update from 1.0, which has no updater), Alfred and Raycast (**Settings → Integrations**) and Learn more, whose **Full changelog** is `CHANGELOG.md` on GitHub as of the tag (the footer links `blob/main/CHANGELOG.md`, and `release.sh` puts the tag in its place). It's the same for every release; edit it there.
 
 They're written to `build/release/release-notes.md` when the build starts (after the preflight checks), so you can read them while Vela builds.
 
-The changelog section can start with a short paragraph and a few highlights before its `###` headings, as 1.0.0 and 1.1.0 do. The same section is the update window's release notes and **What's New**, so highlights written there reach everyone, while a `--notes` file changes only the GitHub release.
-
-To write your own, such as a short, friendly rewrite with highlights first, pass the file: `scripts/release.sh --publish --notes ~/release-notes.md`. Link the full [changelog](https://velairc.app/changelog), and don't commit the file.
+To write your own, pass the file: `scripts/release.sh --publish --notes ~/release-notes.md`. Keep them as short, link the [changelog](https://velairc.app/changelog), and don't commit the file. A `--notes` file changes only the GitHub release: the update window and What's New show `RELEASE-NOTES.md`'s section.
 
 ### Publishing by hand
 
@@ -436,7 +447,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
   --verify-tag --title "Vela $v" --notes-file release-notes.md --latest
 ```
 
-- **Release notes:** write `release-notes.md` from the changelog section and `scripts/release-notes-footer.md`, or as you like (see [Release notes](#release-notes)). Don't commit it.
+- **Release notes:** write `release-notes.md` from `scripts/release-notes.sh "$v"` and `scripts/release-notes-footer.md`, with its **Full changelog** link at the tag, or as you like (see [Release notes](#release-notes)). Don't commit it.
 - **Don't** mark it as a pre-release: pre-releases aren't "latest", so the Download button would skip them. A beta is the opposite: tag it `v<version>-beta.<N>`, create it with `--prerelease --latest=false` instead of `--latest`, and add its feed item on `main` as [Publishing a Beta](#publishing-a-beta) describes (`appcast.mjs add … --channel beta --number <N>`).
 - **The update feed**, once the release and its download work. Sparkle's tools are in `build/DerivedData-release/SourcePackages/artifacts/sparkle/Sparkle/bin` after the archive:
 
@@ -444,7 +455,7 @@ gh release create "v$v" build/release/Vela.dmg build/release/SHA256SUMS \
   tools=build/DerivedData-release/SourcePackages/artifacts/sparkle/Sparkle/bin
   signature=$(op --account my.1password.com read --no-newline "op://Personal/Vela - Sparkle - Mac Update Signing Key/password" \
     | $tools/sign_update --ed-key-file - -p build/release/Vela.dmg)
-  awk -v v="$v" '/^## /{f=($2==v)} f' CHANGELOG.md | sed 1d > build/release/appcast-notes.md
+  scripts/release-notes.sh "$v" > build/release/appcast-notes.md
   node website/scripts/appcast.mjs add website/public/appcast.xml --version "$v" --build <build> --minimum-system 26.0 \
     --length $(stat -f %z build/release/Vela.dmg) --signature "$signature" --notes-file build/release/appcast-notes.md
   git commit -m "Appcast: Vela $v" -- website/public/appcast.xml
@@ -476,7 +487,7 @@ Vela is one app with two update channels. People choose in **Settings → Update
 | The version people see | 1.7.0 | 1.7.0 Beta 2 |
 | `VelaVersionLabel` in Info.plist | empty | `Beta 2` |
 | GitHub release | Marked Latest: the website's Download button gives it | A pre-release, never Latest: the Download button keeps the stable release |
-| Release notes | `CHANGELOG.md`'s `## 1.7.0 - <date>` section and `scripts/release-notes-footer.md` | `## Unreleased` and `scripts/release-notes-footer-beta.md` |
+| Release notes | `RELEASE-NOTES.md`'s `## 1.7.0 - <date>` section and `scripts/release-notes-footer.md` | `RELEASE-NOTES.md`'s `## Unreleased` and `scripts/release-notes-footer-beta.md` |
 | Update feed item | No `<sparkle:channel>`: offered to everyone | `<sparkle:channel>beta</sparkle:channel>`: offered only to copies set to Beta |
 
 - **The version.** A beta's `MARKETING_VERSION` is the version it leads to: 1.7.0's betas are 1.7.0 Beta 1, Beta 2…, and then 1.7.0 itself. Its number `<N>` is the next one after the betas of that version tagged in your clone or on `origin`, unless you give `--beta-number <N>`.
@@ -487,7 +498,7 @@ Vela is one app with two update channels. People choose in **Settings → Update
 ### Releasing a Beta
 
 1. **On `next`, set the version.** For the first beta of a cycle, set `MARKETING_VERSION` to the version it leads to, such as 1.7.0. Bump `CURRENT_PROJECT_VERSION` for every beta.
-2. **Write `## Unreleased`.** It's the beta's release notes, in GitHub and in the update window, so write it for people, as for a stable release. Each beta's notes are everything since the last stable release; don't date the section yet.
+2. **Write `## Unreleased`,** in both files: in `CHANGELOG.md` with every detail, and in `RELEASE-NOTES.md` in short, as for a stable release. `RELEASE-NOTES.md`'s is the beta's release notes, in GitHub and in the update window. Each beta's notes are everything since the last stable release; don't date the sections yet.
 3. **Make sure `next` contains `main`.** After a stable release, `main` has its feed commit, which `next` doesn't: `git merge origin/main` on `next`.
 4. **Commit, push `next` and wait for CI.**
 5. **Check:** `scripts/release.sh --preflight --channel beta`. Its checks are the stable ones, with the differences in [Preflight checks](#preflight-checks): on `next`, **Includes main**, the beta's tag, the version against the previous stable release, the build number against the previous release in either channel, the version label, `## Unreleased`, and `origin/main`'s feed.
@@ -527,7 +538,7 @@ Afterwards, check it as people get it: `scripts/verify-release.sh ~/Downloads/Ve
 
 ### From the Last Beta to the Stable Release
 
-- **The stable release** is the usual one: on `next`, rename `## Unreleased` to `## 1.7.0 - <date>` and bump the build once more; fast-forward `main` (`git fetch . next:main`); then `scripts/release.sh --publish` on `main`. People on a beta are offered it, since its build is higher, and the stable item is for everyone.
+- **The stable release** is the usual one: on `next`, rename `## Unreleased` to `## 1.7.0 - <date>` in `CHANGELOG.md` and `RELEASE-NOTES.md`, and bump the build once more; fast-forward `main` (`git fetch . next:main`); then `scripts/release.sh --publish` on `main`. People on a beta are offered it, since its build is higher, and the stable item is for everyone.
 - **Then bring `main` back into `next`** (`git merge origin/main`, a fast-forward when nothing else landed), so the stable release's feed commit is there before the next beta.
 - **A fix to the stable version while a beta is out** (say 1.6.2 during 1.7.0's betas) is fine for the feed: a stable release may follow any beta. Its build is higher than the beta's and it's in no channel, but Vela never offers a version older than the one it's running, whatever the build (`UpdateChoice`, in Sparkle's `bestValidUpdate(in:for:)`, from 1.6.1 on), so people on the beta stay on it. Ship a new beta with the fix after it, so they get it too. Today `main` only fast-forwards from `next`, so such a fix would need a release branch (such as `release/1.6`), which the scripts don't handle yet.
 
@@ -621,7 +632,7 @@ scripts/sparkle-key.sh --check    # does Vela/Info.plist have that public key?
 `website/public/appcast.xml` is the feed, served at `https://velairc.app/appcast.xml` by the **Deploy Website** workflow (it's in `website/public`, which VitePress copies as is). `website/scripts/appcast.mjs` writes and checks it; never edit items by hand.
 
 - **Each release is one `<item>`,** newest first, and earlier items stay: title, date, `sparkle:version` (the build number, which Sparkle compares), `sparkle:shortVersionString`, `sparkle:minimumSystemVersion` (from the app's `LSMinimumSystemVersion`), a link to the full changelog (Sparkle's **Version History** button, which opens the browser), and the enclosure: `https://github.com/r3volution11/Vela-IRC/releases/download/v<version>/Vela.dmg` with its length and EdDSA signature.
-- **Release notes** are the changelog section as HTML in the item's `<description>`, so Sparkle's window shows them without loading anything; relative links point at the files as of the tag.
+- **Release notes** are the version's section of `RELEASE-NOTES.md` as HTML in the item's `<description>`, so Sparkle's window shows them without loading anything; relative links point at the files as of the tag.
 - **Betas:** an item with `<sparkle:channel>beta</sparkle:channel>` (`appcast.mjs add --channel beta --number 2`) is seen only by apps that allow that channel (`allowedChannels(for:)` in `SPUUpdaterDelegate`, from **Get updates: Beta**). Items without a channel are for everyone. A beta's title and version read "Vela 1.7.0 Beta 2", and its enclosure is `releases/download/v1.7.0-beta.2/Vela.dmg`. See [Beta Releases](#beta-releases).
 - **The rules** `appcast.mjs check` enforces, since Sparkle offers the item with the highest build number among those the app's channels allow, whatever its version:
   1. Every build number is a whole number, in the feed once, and the items are newest first: build numbers strictly fall from the first item to the last, across both channels.
@@ -786,7 +797,7 @@ Once, on top of the [one-time setup](#one-time-setup) for the DMG:
 - **The number uploaded is the one checked.** The export tells Xcode not to change it (`manageAppVersionAndBuildNumber` is off), so if App Store Connect already has it, the upload fails instead of quietly renumbering the build.
 - **Bumping it:** in Xcode, each target → General → Build; or `sed -i '' 's/CURRENT_PROJECT_VERSION = 7;/CURRENT_PROJECT_VERSION = 8;/' Vela.xcodeproj/project.pbxproj`, after which `git diff` should show six lines (the UI test targets have their own number). Commit it before `--upload`.
 - **Release day:** one commit and one number for the DMG (`scripts/release.sh --publish`) and the App Store (`scripts/release-store.sh --upload`), so the App Store build that goes to review is the DMG's version and build.
-- **A build from before release day** (a TestFlight build, or one sent to review before the changelog is dated) carries its section as `## <version> - Unreleased`. What's New shows its notes under the version with no date, never "Unreleased"; a build from the dated commit shows the release date.
+- **A build from before release day** (a TestFlight build, or one sent to review before the changelog is dated) carries its sections, in `CHANGELOG.md` and `RELEASE-NOTES.md`, as `## <version> - Unreleased`. What's New shows its notes under the version with no date, never "Unreleased"; a build from the dated commit shows the release date.
 
 ### Building for the Stores
 
@@ -823,7 +834,7 @@ scripts/testflight.sh --dry-run           # what it would do, changing nothing
 ```
 
 1. **Waits** for App Store Connect to list each build and finish processing it (up to an hour; `--wait <minutes>` changes that), and says when each one is processed. If Apple can't process one, it stops and says so, as the email does.
-2. **What to Test.** It writes the build's What to Test (English, up to 4,000 characters), which testers see in the TestFlight app: `--notes`, else the message of the build's tag, else, for this checkout's build, a list drafted from git (below). It prints the notes first. Run again with the same notes, it changes nothing.
+2. **What to Test.** It writes the build's What to Test (English, up to 4,000 characters), which testers see in the TestFlight app: `--notes`, else the message of the build's tag, else, for this checkout's build, its version's short notes from `RELEASE-NOTES.md` (below). It prints the notes first. Run again with the same notes, it changes nothing.
 3. **Vela Team.** It makes sure the internal group **Vela Team** has the build (`--group` or `VELA_TESTFLIGHT_GROUP` names another). Vela Team gets every build on its own (its automatic distribution is on), so today this only checks; if that's ever turned off, the script adds the build itself.
 4. **Says whether testers can install it**, or what TestFlight is waiting for (such as export compliance).
 5. **An external group, if you name one.** `--external "IRC Friends"` (or `VELA_TESTFLIGHT_EXTERNAL`, which `release-store.sh --upload` passes on, as in `VELA_TESTFLIGHT_EXTERNAL="IRC Friends" scripts/release-store.sh --upload`) also adds the build to that external group, and sends it to Beta App Review when TestFlight needs that: a version's first build always does, and Apple often passes that version's later builds on their own. It says where each build stands: sent to Beta App Review, in review, ready for the group, or turned down (App Store Connect says why, and emails you when Apple decides). The group's testers can install it once Apple approves it, usually within a day for a first build. Run again, it adds and sends nothing twice. Without `--external`, no external group gets the build.
@@ -832,7 +843,7 @@ scripts/testflight.sh --dry-run           # what it would do, changing nothing
 
 It signs in with the same App Store Connect API key as `release-store.sh` (the Admin role covers TestFlight), from 1Password, written to a private temporary folder for the run and deleted when it ends; `release-store.sh` hands it its own copy. The API calls are `scripts/lib/testflight.swift`'s. Exit status 3 means Apple was still processing the build when the wait ran out: run it again later.
 
-**What to Test and the tags.** Every upload's commit gets an annotated tag, `testflight/<version>-<build>` (such as `testflight/2.0-10`), whose message is that build's What to Test. TestFlight keeps builds for 90 days; the tags keep the record for good, and `git tag -l 'testflight/*' -n99` reads it. Push them with `git push origin <tag>`; nothing runs on them (release scripts only look at `v*` tags). Without `--notes`, What to Test is drafted from the subjects of the commits since the last build's tag that change the app (`scripts/lib/testflight.zsh`): commits that touch only the site, docs, tests, scripts or design files are left out, and so are the "Build N:", "Site:" and "Demo:" ones. A draft is a list of commit subjects; for a build people will try, write the notes and pass `--notes`.
+**What to Test and the tags.** Every upload's commit gets an annotated tag, `testflight/<version>-<build>` (such as `testflight/2.0-10`), whose message is that build's What to Test. TestFlight keeps builds for 90 days; the tags keep the record for good, and `git tag -l 'testflight/*' -n99` reads it. Push them with `git push origin <tag>`; nothing runs on them (release scripts only look at `v*` tags). Without `--notes`, What to Test is the version's section of `RELEASE-NOTES.md` (`## 2.7 - Unreleased` until release day) as plain text, the same short highlights and fixes people read everywhere else (`scripts/lib/testflight.zsh`, `scripts/release-notes.sh --plain`). `release-store.sh --upload` reads it before it builds anything, and stops if the section is missing or empty. For a build people will try, write What to Test by hand, in the same format: what to try, as a few highlights of a sentence each, then a **Fixes:** line, with more words only where testers need them (something to do first, a setting that moved). Pass it with `--notes`.
 
 ### After Uploading
 
@@ -840,8 +851,12 @@ It signs in with the same App Store Connect API key as `release-store.sh` (the A
 2. **Export compliance** is already answered: `ITSAppUsesNonExemptEncryption` = false in both apps' `Info.plist` means App Store Connect doesn't ask, and the build doesn't wait on it.
 3. **Testers.** Vela Team (internal) can install a processed build right away. External testers, such as IRC Friends, need Beta App Review for the first build of a version: `scripts/testflight.sh --external "IRC Friends"` sends it ([TestFlight](#testflight)).
 4. **The [real-device check](#real-device-check-before-a-release),** on the TestFlight build, before you submit it.
-5. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, and submit both for review. Release them by hand, on the same day as the DMG.
+5. **Release.** In App Store Connect, add the build to version 2.0 of each platform (iOS and macOS; if App Store Connect started a new app's first version as 1.0, rename it 2.0 so it matches the builds), fill in what the listing needs, with [What's New](#the-app-stores-whats-new), and submit both for review. Release them by hand, on the same day as the DMG.
 6. **Symbols** go up with each build (`uploadSymbols`), so crash reports in Xcode's Organizer are readable.
+
+### The App Store's What's New
+
+Each version's What's New on the App Store, for iOS and for macOS, is set in App Store Connect with the rest of the version's listing. It's the version's short notes, as everywhere else: `scripts/release-notes.sh --plain <version>` prints them as plain text ("•" before each highlight, no Markdown, and no `<` or `>`, which App Store Connect refuses). Give both platforms the same text, leaving out a highlight that's only for the other. Nothing in this repository uploads it.
 
 ### App Store Screenshots
 

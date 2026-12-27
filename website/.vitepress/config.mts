@@ -88,6 +88,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Community Terms', link: '/terms' },
       { text: 'Changelog', link: '/changelog' },
       { text: 'License & Credits', link: '/help/license' },
+      { text: 'About Vela', link: '/about' },
     ],
   },
 ]
@@ -177,6 +178,7 @@ export default defineConfig({
       { text: 'Reference', link: '/reference/keyboard-shortcuts', activeMatch: '^/reference/' },
       { text: 'Help', link: '/help/troubleshooting', activeMatch: '^/(help/|support|terms)' },
       { text: 'Changelog', link: '/changelog' },
+      { text: 'About', link: '/about' },
     ],
 
     // Pages about only some devices get a tag (their `devices:` frontmatter),

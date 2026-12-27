@@ -23,9 +23,12 @@
 #                  same in both, and higher than the previous release's in
 #                  either channel. CHANGELOG.md's newest version section is
 #                  "## <version> - <yyyy-mm-dd>" and has entries, and
-#                  "## Unreleased", if there is one, has none. A beta's notes
-#                  are "## Unreleased" instead, which must have entries, and
-#                  its version has no dated section yet; Vela/Info.plist has
+#                  "## Unreleased", if there is one, has none.
+#                  RELEASE-NOTES.md, the short notes people read, has the
+#                  same heading, with notes, and no entries under
+#                  "## Unreleased". A beta's notes are "## Unreleased"
+#                  instead, which must have entries in both files, and its
+#                  version has no dated section yet; Vela/Info.plist has
 #                  VelaVersionLabel = $(VELA_VERSION_LABEL) for its label.
 #   Updates        Vela/Info.plist has the update signing key's public half
 #                  (SUPublicEDKey), not the placeholder; website/public/appcast.xml
@@ -89,6 +92,7 @@ script="${0:A}"
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/release-channels.zsh
+source scripts/lib/release-notes.zsh
 source scripts/lib/sparkle.zsh
 source scripts/lib/klipy.zsh
 
@@ -392,6 +396,7 @@ check_version() {
     check_version_label
   fi
   check_changelog
+  check_release_notes
 }
 
 # A beta's label ("Beta 2") reaches the app through VELA_VERSION_LABEL, which
@@ -408,16 +413,15 @@ check_version_label() {
   fi
 }
 
-# Reads CHANGELOG.md: its "## Unreleased" section and its newest version
-# section. Headings, blank lines and HTML comments aren't entries.
-check_changelog() {
-  local line section="" newest="" heading_fix
-  local -i newest_entries=0 unreleased_entries=0 has_unreleased=0
-  if [[ ! -f "$changelog" ]]; then
-    check_fail "Changelog" "$changelog is missing" "Restore it from git."
-    return
-  fi
-  for line in "${(@f)$(<$changelog)}"; do
+# read_sections <file>: reads CHANGELOG.md or RELEASE-NOTES.md, its
+# "## Unreleased" section and its newest version section, into the caller's
+# newest (that section's heading, without "## "), newest_entries,
+# has_unreleased and unreleased_entries. Headings, blank lines and HTML
+# comments aren't entries.
+read_sections() {
+  local line section=""
+  newest="" newest_entries=0 has_unreleased=0 unreleased_entries=0
+  for line in "${(@f)$(<$1)}"; do
     if [[ "$line" == '## '* ]]; then
       if [[ "${line:l}" == '## unreleased'* || "${line:l}" == '## [unreleased]'* ]]; then
         section=unreleased
@@ -436,6 +440,18 @@ check_changelog() {
       newest) newest_entries+=1 ;;
     esac
   done
+}
+
+# Reads CHANGELOG.md: its "## Unreleased" section and its newest version
+# section.
+check_changelog() {
+  local newest="" heading_fix
+  local -i newest_entries=0 unreleased_entries=0 has_unreleased=0
+  if [[ ! -f "$changelog" ]]; then
+    check_fail "Changelog" "$changelog is missing" "Restore it from git."
+    return
+  fi
+  read_sections "$changelog"
 
   # A beta: its release notes are "## Unreleased", and its version's dated
   # section waits for the stable release.
@@ -485,6 +501,61 @@ check_changelog() {
   else
     check_fail "Changelog Unreleased" "\"## Unreleased\" has $(plural $unreleased_entries line), which this build includes but its version section doesn't" \
       "Move them into \"## ${version:-<version>} - <date>\" and leave \"## Unreleased\" empty."
+  fi
+}
+
+# Reads RELEASE-NOTES.md, the short notes people read (velairc.app, the
+# GitHub release, the update window, What's New, TestFlight and the App
+# Store): this version's section has the same heading as CHANGELOG.md's,
+# release date and all, and notes, and "## Unreleased" has none. A beta's
+# notes are its "## Unreleased".
+check_release_notes() {
+  local newest="" changelog_newest="" fix
+  local -i newest_entries=0 unreleased_entries=0 has_unreleased=0
+  if [[ ! -f "$release_notes_file" ]]; then
+    check_fail "Release notes" "$release_notes_file is missing" "Restore it from git."
+    return
+  fi
+  if [[ -f "$changelog" ]]; then
+    read_sections "$changelog"
+    changelog_newest=$newest
+  fi
+  read_sections "$release_notes_file"
+  local format="up to five highlights, a sentence each, then a Fixes line (AGENTS.md, \"Release notes are short\")"
+
+  if [[ $channel == beta ]]; then
+    local missing="has no entries"
+    (( has_unreleased )) || missing="is missing"
+    if (( unreleased_entries > 0 )); then
+      check_pass "Release notes Unreleased" "$(plural $unreleased_entries line), the beta's short notes"
+    else
+      check_fail "Release notes Unreleased" "$release_notes_file's \"## Unreleased\" $missing, and a beta's release notes are made from it" \
+        "Write what's new since the last stable release under \"## Unreleased\" at the top of $release_notes_file: $format."
+    fi
+    return
+  fi
+
+  fix="Write $version's short notes at the top of $release_notes_file, under the same heading as in $changelog (\"## ${changelog_newest:-${version:-<version>} - $today}\"): $format."
+  if [[ -z "$newest" ]]; then
+    check_fail "Release notes section" "$release_notes_file has no version section" "$fix"
+  elif [[ "${newest%% *}" != "$version" ]]; then
+    check_fail "Release notes section" "the newest section is \"## $newest\", not $version" "$fix"
+  elif [[ -n "$changelog_newest" && "$newest" != "$changelog_newest" ]]; then
+    check_fail "Release notes section" "\"## $newest\", but $changelog has \"## $changelog_newest\"" \
+      "Give both the same heading, with the release date: \"## $version - $today\" on release day."
+  elif (( newest_entries == 0 )); then
+    check_fail "Release notes section" "\"## $newest\" has no notes" "$fix"
+  else
+    check_pass "Release notes section" "\"## $newest\", $(plural $newest_entries line), as in $changelog"
+  fi
+
+  if (( ! has_unreleased )); then
+    check_pass "Release notes Unreleased" "no Unreleased section"
+  elif (( unreleased_entries == 0 )); then
+    check_pass "Release notes Unreleased" "empty"
+  else
+    check_fail "Release notes Unreleased" "\"## Unreleased\" has $(plural $unreleased_entries line), which this build includes but its version section doesn't" \
+      "Move them into \"## ${version:-<version>} - <date>\" in $release_notes_file and leave \"## Unreleased\" empty."
   fi
 }
 

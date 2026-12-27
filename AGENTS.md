@@ -58,7 +58,8 @@ A change is done when all of these hold. Say in the commit or pull request what 
 5. **It's documented, always, in the same pull request.** velairc.app is Vela's user manual, and it stays true. Anything that adds, changes or removes a feature, a setting, a command, a shortcut or behavior people can see updates it. So does a fix that changes what people see or do, and anything else people would need to know: a limit, a new requirement, a new connection (the [Privacy](website/help/privacy.md) page). When you notice something people need that the site doesn't say, add it, even if your change didn't cause the gap. The docs never wait for a later change, and a pull request with nothing to document says so. Update:
    - velairc.app (`website/guide`, `customize` and `help`, and the hand-written reference pages, such as slash commands, keyboard shortcuts and IRCv3; search every page for the old names);
    - the generated reference (`npm run generate` in `website/`);
-   - `CHANGELOG.md` (the newest section, a bold lead per entry);
+   - `CHANGELOG.md` (the newest section, a bold lead per entry), the detailed record for anyone working on Vela;
+   - `RELEASE-NOTES.md`, the short notes people read, when the change is a highlight of the release or a fix people would notice (see **Release notes are short**, below);
    - the README or ROADMAP where they mention it;
    - screenshots, when the UI they show changes.
 
@@ -68,6 +69,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 ## Rules That Always Apply
 
 - **Ask before changing how anything looks.** Colors, layout, spacing, icons, components and artwork are the maintainer's call. Propose options with screenshots in a dark and a light theme, in an issue or a draft pull request, and let the maintainer pick. Fixes that restore an approved look, like an alignment or a contrast nudge, are fine; say what you changed. Artwork follows the welcome scene: flat backgrounds with realistic, shaded characters and props, and stars drawn as round, glowing points. Never outline or line-art styles.
+- **Release notes are short; the changelog is detailed.** What people read about a release, on velairc.app/changelog, in What's New, on the App Store and in TestFlight's notes, is short and comes from `RELEASE-NOTES.md`. Each release there has up to five highlights, a sentence each (`- **Lead.** One sentence.`), then one `**Fixes:**` line naming the fixes people would notice, ending in "and more" when there are others. Say more only when a change needs it: something people have to do, a setting that moved or went away, privacy, or a new connection. No settings.json keys, measurements or how it works inside. Every detail stays in `CHANGELOG.md`, for anyone working on Vela.
 - **Notices follow one formula:** a sheet asks, a card offers, a capsule tells ([Notices](CONTRIBUTING.md#notices)).
 - **Theme tokens only.** Views never hard-code colors. A new surface gets a new token with dark and light defaults ([Code guidelines](CONTRIBUTING.md#code-guidelines)).
 - **Themes look as their authors made them.** Contrast fixes are subtle (at most 3.5% lightness, hue and chroma kept); bigger gaps are marked as designed, never recolored, and high-contrast themes always pass ([Contrast and Themes as Designed](docs/THEMES.md#contrast-and-themes-as-designed)).
@@ -111,7 +113,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 
 Contributors and agents don't run these unless the maintainer asks: they publish, sign, or act on shared accounts.
 
-- **Releases.** `scripts/release.sh --publish`, `scripts/release-store.sh --upload` and `scripts/testflight.sh`, and anything that changes the update feed, App Store Connect or GitHub releases. A build is uploaded only when the maintainer says so. Each upload gets What to Test notes (written by hand for a build people will try; otherwise drafted from git) and a `testflight/<version>-<build>` tag ([TestFlight](docs/RELEASING.md#testflight)).
+- **Releases.** `scripts/release.sh --publish`, `scripts/release-store.sh --upload` and `scripts/testflight.sh`, and anything that changes the update feed, App Store Connect or GitHub releases. A build is uploaded only when the maintainer says so. Each upload gets What to Test notes (written by hand for a build people will try, in the short format of `RELEASE-NOTES.md`; otherwise its version's section of `RELEASE-NOTES.md`) and a `testflight/<version>-<build>` tag ([TestFlight](docs/RELEASING.md#testflight)).
 - **Secrets** stay in the maintainer's password manager and in private temporary files: the GIF search (KLIPY) key, the App Store Connect key and the update signing key. Never print, log or commit them, or copy them into a VM. Never turn off commit signing to get past a locked keychain.
 - **Release testing** runs the preflight, and the tests on the oldest supported macOS (26.x) and on 27.0 in VMs ([Before each release](docs/RELEASING.md#before-each-release)).
 

@@ -22,9 +22,10 @@
 #
 # What to Test (up to 4,000 characters) is --notes; else the message of the
 # build's tag, testflight/<version>-<build>, which release-store.sh --upload
-# makes; else, for this checkout's build, a list drafted from git: the
-# commits since the last build's tag that change the app, not only the
-# site, docs, tests or scripts (scripts/lib/testflight.zsh).
+# makes; else, for this checkout's build, its version's short notes from
+# RELEASE-NOTES.md, as plain text (scripts/lib/testflight.zsh). Notes
+# written by hand follow the same format: a few highlights, a sentence
+# each, then a Fixes line (docs/RELEASING.md, "TestFlight").
 #
 # Options:
 #   --version <x.y>       Default: MARKETING_VERSION (the Vela target's Release)
@@ -64,6 +65,7 @@ script="${0:A}"
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/appstore-connect.zsh
+source scripts/lib/release-notes.zsh
 source scripts/lib/testflight.zsh
 
 usage() { sed -n '6,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
@@ -151,8 +153,9 @@ elif git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
   git tag -l --format='%(contents)' "$tag" > "$notes_file"
   from="from the tag $tag"
 elif [[ "$version" == "$checkout_version" && "$build" == "$checkout_build" ]]; then
-  testflight_draft_notes HEAD > "$notes_file"
-  from="drafted from the commits since the last build's tag"
+  testflight_draft_notes "$version" > "$notes_file" \
+    || fail "RELEASE-NOTES.md has no \"## $version\" section with notes to draft What to Test from. Write it (docs/RELEASING.md, \"TestFlight\"), or pass --notes."
+  from="from RELEASE-NOTES.md's \"## $version\" section"
 else
   fail "There's no tag $tag to take What to Test from, and $version ($build) isn't this checkout's build: pass --notes."
 fi

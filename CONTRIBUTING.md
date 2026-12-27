@@ -37,7 +37,8 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
 - **Document it on velairc.app, in the same pull request.** The website is Vela's user manual. Whenever a feature, setting, command, shortcut or visible behavior is added, changed or removed, update:
   - the pages that mention it in `website/` (search every page for the old names);
   - the generated reference (`npm run generate` in `website/`);
-  - `CHANGELOG.md`, the README and the ROADMAP where they mention it;
+  - `CHANGELOG.md` (every detail, for contributors), the README and the ROADMAP where they mention it;
+  - `RELEASE-NOTES.md`, the short notes people read, when it's a highlight or a fix people would notice ([AGENTS.md](AGENTS.md#rules-that-always-apply));
   - the screenshots it changes.
 
   `npm run impact -- --diff` in `website/` lists what to look at (see [The Feature Map](#the-feature-map)). Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
@@ -106,9 +107,9 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 | --- | --- |
 | Build & test, iOS core, Mac accessibility audit | Anything but docs no test reads. A change only to `website/` pages, `AGENTS.md` files, `CONTRIBUTING.md` and other Markdown skips them. |
 | iOS accessibility audit | Screen code (`VelaUI`, `VelaTheme`), the iOS app and its UI tests, the Xcode project, the package manifest, `Config/` and the workflows |
-| Website | `website/`, `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
+| Website | `website/`, `RELEASE-NOTES.md` (the changelog page), `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
 
-Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `CHANGELOG.md` (What's New), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
+Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `RELEASE-NOTES.md` (What's New, and the test that keeps each release's notes short) and `CHANGELOG.md` (whose releases it must match), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
 
 ## Running on iPhone and iPad
 
