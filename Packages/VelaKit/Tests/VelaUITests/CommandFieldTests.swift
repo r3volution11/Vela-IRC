@@ -213,6 +213,47 @@ struct CommandFieldStateTests {
         #expect(uiState.commandField == nil)
     }
 
+    /// Closing it gives the message box the keys back. Opened by ⇧⌘P or
+    /// ⇧⌘F, a key was pressed, so there's a keyboard whatever GameController
+    /// says (in the iOS Simulator it never sees the keys XCUITest types):
+    /// the request is one for typing, which doesn't wait for a keyboard to
+    /// be seen. Opened another way, it's a plain one, made with a keyboard
+    /// attached (always, on the Mac).
+    @Test func closingGivesTheMessageBoxTheKeys() {
+        let app = AppModel.demo()
+        let uiState = UIState()
+        let (catalog, themes) = catalog(app, uiState: uiState)
+        defer { try? FileManager.default.removeItem(at: themes) }
+
+        for command in [catalog.commandPalette, catalog.searchMessages] {
+            command.perform()
+            #expect(uiState.commandField?.openedByShortcut == true)
+            #expect(uiState.commandField?.openedWithKeyboard == true)
+            #expect(uiState.commandField?.wantsKeyboard == true)
+            let (focus, typing) = (uiState.focusInputToken, uiState.typingFocusToken)
+            CommandField.close(uiState: uiState)
+            #expect(uiState.commandField == nil)
+            #expect(uiState.focusInputToken == focus &+ 1)
+            #expect(uiState.typingFocusToken == typing &+ 1, "as for typing")
+        }
+
+        // The shortcut pressed again closes it the same way.
+        catalog.commandPalette.perform()
+        let typing = uiState.typingFocusToken
+        catalog.commandPalette.perform()
+        #expect(uiState.commandField == nil)
+        #expect(uiState.typingFocusToken == typing &+ 1)
+
+        // Commands… by touch, or the title bar's field.
+        CommandField.open(.commands, uiState: uiState)
+        #expect(uiState.commandField?.openedByShortcut == false)
+        #expect(uiState.commandField?.openedWithKeyboard == CommandFieldModel.keyboardAttached)
+        let (focus, typingBefore) = (uiState.focusInputToken, uiState.typingFocusToken)
+        CommandField.close(uiState: uiState)
+        #expect(uiState.focusInputToken == (CommandFieldModel.keyboardAttached ? focus &+ 1 : focus))
+        #expect(uiState.typingFocusToken == typingBefore, "not for typing")
+    }
+
     /// It takes the palette's and Activity's place, and the palette (Go to
     /// Conversation) takes its.
     @Test func itAndThePaletteTakeTurns() {
