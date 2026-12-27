@@ -120,16 +120,16 @@ extension LinkSelectionTests {
             }, "the rail by the member list")
             #expect(settings[.navigationWhenNoRoom] == .keepBoth && !settings.isSet(.navigationWhenNoRoom), "the Mac's default")
             #expect(PaneRoom.shared.sidebarSteppedBack)
-            #expect(StepBackMotion.lastStepAnimated == false, "the first commit lays it out at once")
+            #expect(hosted.uiState.stepBackMotion.lastStepAnimated == false, "the first commit lays it out at once")
 
             try await hosted.click("Show Sidebar")
             #expect(await shows(hosted) {
                 has(hosted, "Sidebar width") && !has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
             }, "the sidebar forward, the list hidden")
-            #expect(StepBackMotion.lastStepAnimated == true, "the person's own change slides")
+            #expect(hosted.uiState.stepBackMotion.lastStepAnimated == true, "the person's own change slides")
             settings.memberListShown = true
             #expect(await shows(hosted) { has(hosted, "Show Sidebar") && has(hosted, "Member list width") })
-            #expect(StepBackMotion.lastStepAnimated == true)
+            #expect(hosted.uiState.stepBackMotion.lastStepAnimated == true)
 
             // Wide: the whole sidebar, at once.
             let commits = sizes.commitID
@@ -138,7 +138,7 @@ extension LinkSelectionTests {
                 sizes.commitID > commits && has(hosted, "Sidebar width") && has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
             }, "the sidebar and the list")
             #expect(sizes.window?.width == .wide)
-            #expect(StepBackMotion.lastStepAnimated == false, "a size's commit never slides")
+            #expect(hosted.uiState.stepBackMotion.lastStepAnimated == false, "a size's commit never slides")
             #expect(!PaneRoom.shared.sidebarSteppedBack)
         }
 
@@ -165,7 +165,7 @@ extension LinkSelectionTests {
             }, "both lists, as in 2.6")
             let off = clock.now - start
             #expect(sizes.window == nil)
-            #expect(StepBackMotion.lastStepAnimated == false, "at once")
+            #expect(hosted.uiState.stepBackMotion.lastStepAnimated == false, "at once")
             #expect(!PaneRoom.shared.sidebarSteppedBack)
             #expect(NoRoomChoice.choice(in: settings) == settings[.navigationWhenNoRoom], "its default, as chosen")
             #expect(SettingCommands.current(of: SettingKey.navigationWhenNoRoom.descriptor, in: settings) != nil, "the palette ticks it")
@@ -176,7 +176,7 @@ extension LinkSelectionTests {
                     "the rail again")
             let on = clock.now - restart
             #expect(sizes.window?.width == .medium)
-            #expect(StepBackMotion.lastStepAnimated == false, "at once")
+            #expect(hosted.uiState.stepBackMotion.lastStepAnimated == false, "at once")
             print("StepBackHostedTests: Fit layouts to the window off showed the whole sidebar within \(off.formatted(.units(allowed: [.milliseconds]))), on again the rail within \(on.formatted(.units(allowed: [.milliseconds]))) (indicative only)")
         }
 
