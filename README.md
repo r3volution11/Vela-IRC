@@ -223,7 +223,7 @@ Vela doesn't run IRC networks, so, like a web browser, it helps you reach the pe
 
 ### Fast to drive
 
-- **The whole window from the keyboard:** ⌥⌘1 to ⌥⌘4 (or F6) move the keyboard between the sidebar or tabs, the messages, the message box and the member list. Pick a message with the arrow keys, then reply, react, copy or translate it with one key. ⌘W closes the tab and ⇧⌘W the window, as in a browser. On iPad, a keyboard brings the same shortcuts.
+- **The whole window from the keyboard:** ⌥⌘1 to ⌥⌘4 (or F6) move the keyboard between the sidebar or tabs, the messages, the message box and the member list. Pick a message with the arrow keys, then reply, react, copy or translate it with one key. ⌘W closes the tab and ⇧⌘W the window, as in a browser. On iPad, a keyboard brings the same shortcuts, all but ⇧⌘W: Vela has one window there.
 - **Search or Commands,** one field in the title bar, VS Code style: type to search your messages (⇧⌘F), or type `>` first to run any command (⇧⌘P): layouts, message styles, densities, themes, network actions, every setting's switch and more. On iPhone and in narrow windows, it's a magnifying glass.
 - **Settings editor:** every setting in one searchable list, VS Code style, with filters such as `@modified`, plus, on the Mac, a JSON view of `settings.json` that suggests settings and values, flags mistakes as you type and shows docs on hover.
 - **Quick switcher** (⌘P or ⌘K) jumps to any channel or conversation with fuzzy search.
