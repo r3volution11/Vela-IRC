@@ -180,7 +180,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 ## Settings {#settings}
 
-Tap the gear at the bottom of the sidebar or the rail, or with [tabs](#tabs) or in [Focus](#focus), the gear at the end of the [title bar](#title-bar) (and of Discover's header). Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it.
+Tap the gear at the bottom of the sidebar or the rail, or with [tabs](#tabs) or in [Focus](#focus), the gear at the end of the [title bar](#title-bar) (and of Discover's header). Settings opens over the conversation, with a list of the same panes as the Mac's, except **Updates**: the App Store updates Vela. The Mac's **Integrations** is **Siri & Spotlight**. **About Vela**, at the end, has Vela's version and credits, and **What's New** there opens over Settings. **Done** closes it, or <kbd>⌘W</kbd> with a keyboard.
 
 <Screenshot device="iphone" src="/screenshots/ios/iphone-settings.webp" alt="Settings on iPhone: Set Up Vela… and Customize Appearance… at the top, then a list of panes, Presets, Appearance, Layout, Messages, Media, Accessibility, Networks, Notifications and the rest, with Done at the top right" caption="Settings, from the gear." />
 
