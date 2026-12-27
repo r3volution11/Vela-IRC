@@ -21,7 +21,7 @@ The website is VitePress, built from this folder, and it's Vela's user manual. D
 - **Never rename a page or change an anchor that the apps, the extensions or the update feed (`/appcast.xml`) use.** [CONTRIBUTING.md](../CONTRIBUTING.md#writing-for-mac-iphone-and-ipad) lists them, with the command that finds them. To change such a heading, pin its old anchor with `{#id}`.
 - **Don't edit generated pages by hand.** The settings reference, theme tables and presets come from the Swift sources through `scripts/generate.mjs` (into `_generated/`). The Supported Media Sites page comes from `vela-media-tool` (see [Media sites](../CONTRIBUTING.md#media-sites)).
 - **Search every page for old names** when a feature or setting changes, help and troubleshooting pages included.
-- **The changelog page** shows `CHANGELOG.md` from the repository root; edit that file.
+- **The changelog page** shows `RELEASE-NOTES.md` from the repository root, the short notes people read: edit that file. The detailed `CHANGELOG.md` is for contributors and stays on GitHub. See **Release notes are short** in the [root AGENTS.md](../AGENTS.md#rules-that-always-apply).
 
 ## Screenshots and Clips
 

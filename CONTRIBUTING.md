@@ -37,7 +37,8 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
 - **Document it on velairc.app, in the same pull request.** The website is Vela's user manual. Whenever a feature, setting, command, shortcut or visible behavior is added, changed or removed, update:
   - the pages that mention it in `website/` (search every page for the old names);
   - the generated reference (`npm run generate` in `website/`);
-  - `CHANGELOG.md`, the README and the ROADMAP where they mention it;
+  - `CHANGELOG.md` (every detail, for contributors), the README and the ROADMAP where they mention it;
+  - `RELEASE-NOTES.md`, the short notes people read, when it's a highlight or a fix people would notice ([AGENTS.md](AGENTS.md#rules-that-always-apply));
   - the screenshots it changes.
 
   Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
