@@ -305,8 +305,9 @@ struct MessageListView: View {
             controller.rowsInView(visible)
         }
         // The reader's place, kept as the window's size restyles the
-        // messages. Nothing while the window sizes are off.
-        .modifier(KeepsPlaceThroughSizeRestyle(isActive: uiState.windowSizes.isActive) { sizeRestyled() })
+        // messages, and as Fit layouts to the window is turned on or off.
+        // Nothing in a run with the window sizes off.
+        .modifier(KeepsPlaceThroughSizeRestyle(isAvailable: uiState.windowSizes.isAvailable) { sizeRestyled() })
         .onChange(of: LinesSignature(buffer.lines)) { _, _ in
             linesChanged()
             find?.linesChanged()
@@ -340,7 +341,10 @@ struct MessageListView: View {
             listOpened(items, handedOver: handover.place)
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
             #if os(macOS)
-            if uiState.windowSizes.isActive, MessageListController.holdsRowsThroughDrags {
+            // Told only while the layouts fit the window: registered for the
+            // run, so Fit layouts to the window can come on with the list
+            // open.
+            if uiState.windowSizes.isAvailable, MessageListController.holdsRowsThroughDrags {
                 dragWatchToken = uiState.windowSizes.watchDrags { isDragging in dragChanged(isDragging) }
             }
             #endif
@@ -1623,9 +1627,15 @@ nonisolated enum KeyboardPaging {
 /// messages look (`ChatStyle.ownShape`): the style or spacing shown moved
 /// while their own stayed. A change of their own, in Settings or from a
 /// preset, goes as it always has. Reads the style in a body of its own,
-/// beside the list's, and nothing while the window sizes are off.
+/// beside the list's, and nothing in a run with the window sizes off.
+///
+/// Not gated on Fit layouts to the window: while it's off nothing is
+/// sized, so the style shown is always the person's own and nothing here
+/// fires, except as the switch itself turns, when Columns comes back (or
+/// goes) with their own unchanged, and the reader's place is kept as in a
+/// resize. The same view either way, so the list is never made anew.
 private struct KeepsPlaceThroughSizeRestyle: ViewModifier {
-    let isActive: Bool
+    let isAvailable: Bool
     let restyled: () -> Void
     @Environment(\.chatStyle) private var style
 
@@ -1635,7 +1645,7 @@ private struct KeepsPlaceThroughSizeRestyle: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        if isActive {
+        if isAvailable {
             content.onChange(of: Shapes(shown: style.shape, own: style.ownShape ?? style.shape)) { old, new in
                 if old.own == new.own, old.shown != new.shown { restyled() }
             }

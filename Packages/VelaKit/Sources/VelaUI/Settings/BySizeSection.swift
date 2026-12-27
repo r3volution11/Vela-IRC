@@ -11,11 +11,16 @@ import VelaStore
 import VelaTheme
 
 /// Settings → Layout and Settings → Messages: By Window Size, under the
-/// Window Layout cards and the Message Style cards. Closed until it's
-/// opened (or revealed, by the window size's card's Layout Settings…): a
-/// menu for each size, Automatic first, which is Vela's pick ("Automatic
-/// (Modern)"), then the choices. Messages also has the density in Short
-/// windows. Only while the window sizes are on (`WindowSizeFeature`).
+/// Window Layout cards and the Message Style cards. Its first row, open or
+/// closed, is the one switch for all of it, Fit layouts to the window
+/// (`navigation.fitToWindowSize`), the same in both panes. Closed until
+/// it's opened (or revealed, by the window size's card's Layout
+/// Settings…): a menu for each size, Automatic first, which is Vela's pick
+/// ("Automatic (Modern)"), then the choices. Messages also has the density
+/// in Short windows. With the switch off the menus are dimmed and can't be
+/// changed, but still show their choices, which are kept for when it's on
+/// again (the maintainer's pick of Dec 26). Only while the window sizes
+/// are on for the run (`WindowSizeFeature`).
 ///
 /// The words for each size come from `BySizeWords`, the sizes in points
 /// from `WindowSizeRules` at the chat text's size, so they grow with it.
@@ -43,11 +48,14 @@ struct BySizeSection: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reducesMotion
+    @Environment(\.increasesContrast) private var increasesContrast
     let axis: Axis
     @State private var isOpen = false
 
     var body: some View {
+        @Bindable var settings = app.settings
         let words = BySizeWords(settings: app.settings, fontSize: style.fontSize)
+        let fits = settings[.navigationFitToWindowSize]
         SettingsCard {
             Button {
                 withAnimation(reducesMotion ? nil : .snappy(duration: 0.2)) { isOpen.toggle() }
@@ -70,20 +78,25 @@ struct BySizeSection: View {
             .accessibilityLabel("By Window Size")
             .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
             .accessibilityHint(isOpen ? "Hides the choices for each size" : "Shows a choice for each size of window")
+            // The one switch, open or closed.
+            SettingsToggle(BySizeWords.fitTitle, detail: BySizeWords.fitDetail, isOn: $settings[.navigationFitToWindowSize])
             if isOpen {
                 switch axis {
                 case .windowLayout:
                     ForEach(BySizeWords.sizes, id: \.self) { size in
                         row(size, words: words) { windowLayoutMenu(size, words: words) }
+                            .pausedBySwitch(!fits, increasesContrast: increasesContrast)
                     }
                 case .messageStyle:
                     ForEach(BySizeWords.sizes, id: \.self) { size in
                         row(size, words: words) { messageStyleMenu(size, words: words) }
+                            .pausedBySwitch(!fits, increasesContrast: increasesContrast)
                     }
                     let density = BySizeWords.densityRow
                     SettingsRow(density, detail: words.densityDetail, labelsControl: true) {
                         densityMenu(words: words)
                     }
+                    .pausedBySwitch(!fits, increasesContrast: increasesContrast)
                 }
             }
         }
@@ -202,6 +215,10 @@ struct BySizeWords {
     static let sizes: [Size] = [.narrow, .medium, .wide, .short]
     /// The fifth row in Messages.
     static let densityRow = "Density in Short Windows"
+    /// The switch, By Window Size's first row in both panes
+    /// (`navigation.fitToWindowSize`): a toggle's label, in sentence case.
+    static let fitTitle = "Fit layouts to the window"
+    static let fitDetail = "In smaller windows, Columns becomes Modern and the sidebar steps back. Off, your layout stays as you set it at every size."
 
     /// The person's own: `chat.layout`, the window layout and the density
     /// they chose in Presets (nil for one set by hand: "Customized").
@@ -302,5 +319,16 @@ struct BySizeWords {
     var automaticDensity: (value: DensityBySize, title: String) {
         let pick = ownDensity == .comfortable ? PresetChoice.standard.name : ownDensity?.name ?? "Customized"
         return (.automatic, "Automatic (\(pick))")
+    }
+}
+
+extension View {
+    /// A size's row while Fit layouts to the window is off: dimmed, as
+    /// Increase Contrast allows (`ContrastStrength`), and disabled, so
+    /// VoiceOver says "dimmed"; its choice still shows, kept for when the
+    /// switch is on again.
+    fileprivate func pausedBySwitch(_ paused: Bool, increasesContrast: Bool) -> some View {
+        disabled(paused)
+            .opacity(paused ? ContrastStrength.secondaryOpacity(0.5, increasesContrast: increasesContrast) : 1)
     }
 }

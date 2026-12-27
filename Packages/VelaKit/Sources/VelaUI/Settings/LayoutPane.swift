@@ -369,12 +369,16 @@ struct NoRoomChoice: View {
     static let title = "When There's No Room for Both Lists"
     static let footer = "That's when the window is too narrow for the sidebar, the member list and lines of messages long enough to read comfortably at your text size."
 
-    /// Whether Vela decides until the person chooses: with the window sizes.
-    static var decidesBySize: Bool { WindowSizeFeature.isActive }
+    /// Whether Vela decides until the person chooses: while the layouts
+    /// fit the window (the run's window sizes, and Fit layouts to the
+    /// window). Off, the default is what the window does, as in 2.6.
+    static func decidesBySize(_ settings: SettingsStore) -> Bool {
+        WindowSizeFeature.fits(in: settings)
+    }
 
     /// What's chosen: nil while Vela decides, until the person chooses.
     static func choice(in settings: SettingsStore) -> WhenNoRoom? {
-        decidesBySize && !settings.isSet(.navigationWhenNoRoom) ? nil : settings[.navigationWhenNoRoom]
+        decidesBySize(settings) && !settings.isSet(.navigationWhenNoRoom) ? nil : settings[.navigationWhenNoRoom]
     }
 
     var body: some View {

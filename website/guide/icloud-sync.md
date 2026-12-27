@@ -79,7 +79,7 @@ All three are on when you turn on sync.
 | **Notifications and Activity** | Notifications, highlight words and Activity | Syncs |
 | **Connections and Channels** | [Your Nickname](/guide/adding-a-network#your-nickname), reconnecting, channels and moderation | Syncs |
 | **Intelligence and Translation** | Apple Intelligence, AI providers and translation | Syncs |
-| **Layout** | Navigation (and the window layout for each [window size](/guide/window-sizes)), the sidebar, tabs, tiles and the member list | Stays on each device |
+| **Layout** | Navigation (with **Fit layouts to the window**, and the window layout for each [window size](/guide/window-sizes)), the sidebar, tabs, tiles and the member list | Stays on each device |
 | **Dock and Badge** | The Dock or Home Screen badge, bounces and the offline mark | Stays on each device |
 | **Typing** | Autocorrect, spelling, the send button and typing indicators | Stays on each device |
 | **App Icon** | The app icon in the Dock or on the Home Screen | Stays on each device |

@@ -137,6 +137,33 @@ struct WindowSizeStyleTests {
         #expect(app.settings[.chatTimestampPositionColumns] == .left)
     }
 
+    /// "Layout: Fit Layouts to the Window" in Search or Commands, ticked
+    /// while it's on; choosing it turns it off, and on again. With it off,
+    /// When There's No Room for Both Lists ticks its default, as the
+    /// window does then; on, it ticks nothing until someone chooses.
+    @Test func theSwitchIsACommand() throws {
+        let app = AppModel.demo()
+        let uiState = UIState()
+        func command() throws -> VelaCommand {
+            try #require(VelaCommandCatalog.settingCommands(settings: app.settings, uiState: uiState).first { $0.id == "setting.navigation.fitToWindowSize" })
+        }
+        func noRoom() -> VelaCommand? {
+            VelaCommandCatalog.settingCommands(settings: app.settings, uiState: uiState).first { $0.id == "setting.navigation.whenNoRoom" }
+        }
+        let on = try command()
+        #expect(on.title == "Fit Layouts to the Window")
+        #expect(on.categoryTitle == "Layout")
+        #expect(on.isChecked == true)
+        #expect(on.summary == "Fits the message style and the sidebar to each window's size")
+        #expect(noRoom().map { $0.detail == nil } ?? true, "Vela decides: nothing ticked")
+        on.perform()
+        #expect(!app.settings[.navigationFitToWindowSize])
+        #expect(try command().isChecked == false)
+        if let noRoom = noRoom() { #expect(noRoom.detail != nil, "its default, ticked") }
+        try command().perform()
+        #expect(app.settings[.navigationFitToWindowSize])
+    }
+
     @Test func offNoTileShowsAnotherLayout() {
         let app = AppModel.demo()
         app.settings[.chatLayout] = .columns

@@ -141,7 +141,7 @@ If the sidebar is a thin rail of icons, it's collapsed: tap the sidebar button a
 :::
 
 ::: device mac
-If the sidebar is a thin rail of icons beside an open member list, under the conversation's edge, it has stepped back to make room for both, as it does in a window under 910 points wide ([Window Sizes](/guide/window-sizes)): click the sidebar button at its top, which hides the member list, or right-click it and choose **Keep Both Lists Open** (see [When There's No Room for Both Lists](/guide/member-list#no-room)).
+If the sidebar is a thin rail of icons beside an open member list, under the conversation's edge, it has stepped back to make room for both, as it does in a window under 910 points wide ([Window Sizes](/guide/window-sizes)): click the sidebar button at its top, which hides the member list, or right-click it and choose **Keep Both Lists Open** (see [When There's No Room for Both Lists](/guide/member-list#no-room)). To have it never step back on its own, turn off **Fit layouts to the window** ([Keep Your Layout at Every Size](/guide/window-sizes#turn-it-off)).
 :::
 
 See [Focus](/guide/presets#focus).
@@ -358,7 +358,7 @@ Two settings have moved: **Reconnect automatically** is in **Settings → Networ
 
 ### Columns Turned Into Modern {#columns-became-modern}
 
-In a narrow window or tile, Columns' time and name columns would leave the messages a word or two a line, so Vela shows Modern there instead, and Columns again once there's room. A card says so the first time, with **Keep Columns**. To keep Columns at every size, choose **Columns** for **Narrow** and **Medium** in **Settings → Messages → By Window Size**. The sidebar stepping back to its rail while the member list shows, and Comfortable spacing showing as Standard in a short window, work the same way. See [Window Sizes](/guide/window-sizes).
+In a narrow window or tile, Columns' time and name columns would leave the messages a word or two a line, so Vela shows Modern there instead, and Columns again once there's room. A card says so the first time, with **Keep Columns**. To keep Columns at every size, turn off **Fit layouts to the window**, the first row of **By Window Size** in **Settings → Messages**, which keeps your whole layout at every size, or choose **Columns** for **Narrow** and **Medium** there, which keeps just Columns. The sidebar stepping back to its rail while the member list shows, and Comfortable spacing showing as Standard in a short window, work the same way. See [Window Sizes](/guide/window-sizes).
 
 ### My Messages Are Gone After I Restart Vela {#history-gone}
 

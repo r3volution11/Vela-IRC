@@ -44,8 +44,11 @@ import VelaStore
 /// out in one pass, the panes and every row's style together cost the
 /// lazy list several times what each costs alone.
 ///
-/// Off (`WindowSizeFeature.isActive`), nothing is measured and all stay
-/// empty, so Vela lays out as 2.6 does.
+/// Off (`WindowSizeFeature.isActive` for the run, or the person's Fit
+/// layouts to the window, `navigation.fitToWindowSize`, ``setFits(_:)``),
+/// nothing is measured and all stay empty, so Vela lays out as 2.6 does.
+/// The person's switch is live: off, what was committed goes in one
+/// transaction; on, the next measures commit at once, as at launch.
 @Observable @MainActor
 final class WindowSizes {
     /// What's live: a turn, through which nothing commits, or a drag, in
@@ -69,8 +72,14 @@ final class WindowSizes {
         var isTurn: Bool { self == .fullScreen || self == .sizeTransition }
     }
 
-    /// Whether the window's layouts fit its size (`WindowSizeFeature`).
-    @ObservationIgnored let isActive: Bool
+    /// Whether this run fits its layouts at all (`WindowSizeFeature`).
+    @ObservationIgnored let isAvailable: Bool
+    /// Fit layouts to the window (`navigation.fitToWindowSize`), as the
+    /// window last heard it (``setFits(_:)``).
+    private(set) var fits = true
+    /// Whether the window's layouts fit its size: the run's switch and the
+    /// person's. Observed: what reads it follows the person's switch.
+    var isActive: Bool { isAvailable && fits }
     /// `--window-size narrow,short`: the size every tile and the window
     /// commit, whatever their measure, for screenshots.
     @ObservationIgnored let forced: WindowSize?
@@ -140,8 +149,52 @@ final class WindowSizes {
     @ObservationIgnored private var toldADrag = false
 
     init(isActive: Bool = WindowSizeFeature.isActive, forced: WindowSize? = nil) {
-        self.isActive = isActive
+        self.isAvailable = isActive
         self.forced = isActive ? forced : nil
+    }
+
+    /// The person turned Fit layouts to the window on or off
+    /// (`navigation.fitToWindowSize`; `VelaEnvironmentModifier` tells each
+    /// window). Off, everything stops where it is: what waited is
+    /// cancelled, a drag's lists let go of the rows they held, and the
+    /// window and its tiles go back to no size, in one transaction without
+    /// animation, so the panes and every tile's style are the person's own
+    /// in the same pass (and the size card, no longer applying, fades out).
+    /// On, the window and the tile area measure again, and the first
+    /// measure commits at once, as at launch.
+    func setFits(_ on: Bool) {
+        guard on != fits else { return }
+        guard isAvailable, !on else {
+            // In a transaction without animation too: the first commit can
+            // land in the same update, and the panes never slide for a
+            // size.
+            withoutAnimation { fits = on }
+            return
+        }
+        settleTask?.cancel()
+        settleTask = nil
+        step?.cancel()
+        step = nil
+        for failsafe in failsafes.values { failsafe.cancel() }
+        failsafes = [:]
+        live = []
+        restyledThisDrag = []
+        if toldADrag {
+            toldADrag = false
+            tellDragWatchers(false)
+        }
+        pendingWindow = nil
+        pendingTiles = [:]
+        windowEm = nil
+        tilesEm = nil
+        windowPoints = nil
+        apply {
+            fits = false
+            window = nil
+            tiles = [:]
+            settledTiles = [:]
+            steppedTiles = [:]
+        }
     }
 
     /// Something live is going on.
@@ -415,12 +468,18 @@ final class WindowSizes {
 
     /// One commit, in a transaction without animation.
     private func apply(_ change: () -> Void) {
-        var transaction = Transaction(animation: nil)
-        transaction.disablesAnimations = true
-        withTransaction(transaction) {
+        withoutAnimation {
             change()
             commitID += 1
         }
+    }
+
+    /// `change`, in a transaction that turns animations off, the views'
+    /// own `.animation` too.
+    private func withoutAnimation(_ change: () -> Void) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction, change)
     }
 
     /// The next part, a frame from now.
