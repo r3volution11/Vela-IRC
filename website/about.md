@@ -5,9 +5,9 @@ description: Why Doug C. Hardester made Vela. The BBS and ANSI art scenes, almos
 
 # About Vela
 
-I've been using IRC since the mid-1990s. I've gone by several nicknames over the years, some of them comical, like headbanger. My last one, revolution (often r3volution11, since others were already using revolution), I've been using now for almost 30 years. Ack, that makes me feel old.
+I've been using [IRC](https://en.wikipedia.org/wiki/Internet_Relay_Chat) since the mid-1990s. I've gone by several nicknames over the years, some of them comical, like headbanger. My last one, revolution (often r3volution11, since others were already using revolution), I've been using now for almost 30 years. Ack, that makes me feel old.
 
-The BBS scene is what got me into IRC, and into ANSI and ASCII art. I became a member of ACiD, Remorse and other art groups, and eventually created my own, Breed, before adulthood required my attention elsewhere.
+The [BBS scene](https://en.wikipedia.org/wiki/Bulletin_board_system) is what got me into IRC, and into [ANSI](https://en.wikipedia.org/wiki/ANSI_art) and [ASCII art](https://en.wikipedia.org/wiki/ASCII_art). I became a member of [ACiD](https://en.wikipedia.org/wiki/ACiD_Productions), [Remorse](https://16colo.rs/group/remorse) and other art groups, and eventually created my own, [Breed](https://16colo.rs/group/breed), before adulthood required my attention elsewhere.
 
 I learned so much from others through IRC. It's where I learned about development, and where I made friends across the world. IRC is a huge reason I became a web designer and developer, and now I'm bringing everything I learned to Vela.
 
