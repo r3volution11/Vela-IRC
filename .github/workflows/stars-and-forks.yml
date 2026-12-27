@@ -1,0 +1,67 @@
+name: Stars and forks
+
+# GitHub sends no notifications for stars and forks, so this workflow passes
+# them on: each one adds a comment to the open "Stars and forks" issue
+# (labeled stars-and-forks; activity is the Activity feature's label) that
+# ends by mentioning the maintainer, and GitHub emails him about the mention.
+# The comment links to the person's profile without an @, so they get nothing.
+#
+# The first run makes the label and the issue, and locks the issue so only
+# collaborators and this workflow can comment. Closing the issue is fine: the
+# next star or fork opens a new one.
+#
+# GitHub runs it from the default branch only. To try it: Actions → Stars and
+# forks → Run workflow, which posts a comment saying it's a test.
+
+on:
+  fork:
+  watch:
+    types: [started] # a star
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  notify:
+    name: Tell the maintainer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment on the Stars and forks issue
+        # Event fields reach the script only through env, never pasted into it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: Stars and forks
+          LABEL: stars-and-forks
+          EVENT: ${{ github.event_name }}
+          WHO: ${{ github.event.sender.login }}
+          PROFILE: ${{ github.event.sender.html_url }}
+          FORK: ${{ github.event.forkee.html_url }}
+        run: |
+          if ! gh api "repos/$GH_REPO/labels/$LABEL" --silent 2>/dev/null; then
+            gh label create "$LABEL" --color ededed \
+              --description 'Who starred or forked the repository, from a workflow'
+          fi
+
+          issue=$(gh issue list --state open --label "$LABEL" --limit 100 --json number,title \
+            --jq '[.[] | select(.title == env.TITLE)][0].number // empty')
+          if [ -z "$issue" ]; then
+            workflow="$GITHUB_SERVER_URL/$GH_REPO/blob/main/.github/workflows/stars-and-forks.yml"
+            url=$(gh issue create --title "$TITLE" --label "$LABEL" --body \
+              "GitHub sends no notifications for stars and forks, so the [Stars and forks]($workflow) workflow adds a comment here for each one, mentioning the maintainer so GitHub emails him.
+
+          The issue is locked, so only collaborators and the workflow can comment. Closing it is fine: the next star or fork opens a new one.")
+            issue=${url##*/}
+            gh issue lock "$issue"
+          fi
+
+          case "$EVENT" in
+            watch) line="[$WHO]($PROFILE) starred the repository." ;;
+            fork) line="[$WHO]($PROFILE) forked the repository: $FORK" ;;
+            *) line="This is a test, run by hand by [$WHO]($PROFILE). Nobody starred or forked anything." ;;
+          esac
+          gh issue comment "$issue" --body "$line
+
+          cc @r3volution11"
