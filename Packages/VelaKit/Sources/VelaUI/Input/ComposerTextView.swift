@@ -67,6 +67,16 @@ struct ComposerActions {
     var deleteBackwardAtStart: () -> Bool = { false }
 }
 
+/// What the composer's owner can have its text view do at once, where a
+/// binding reaches it only at the next update.
+@MainActor
+final class ComposerControl {
+    /// Takes what's being composed as typed, and reports the text
+    /// (`Coordinator.commitComposition()`). A send does it first, so the
+    /// message has all of it and the box can empty (#168).
+    var commitComposition: () -> Void = {}
+}
+
 /// Text to insert at the caret, delivered once per `id`.
 struct ComposerInsertion: Equatable {
     let id = UUID()
@@ -111,6 +121,9 @@ struct ComposerTextView: NSViewRepresentable {
     /// sidebar, the messages, the member list): a new editor, after
     /// switching channels, then leaves it there instead of taking it.
     var yieldsFocus: () -> Bool = { false }
+    /// iPhone and iPad's sheets over the conversation; the Mac's take the
+    /// keys themselves, and Settings is a window of its own.
+    var isCovered = false
     /// With several tiles: whether what's typed may go in (`TypingGate`).
     /// Nil outside the window's tiles.
     var typingGate: TypingGate?
@@ -119,6 +132,8 @@ struct ComposerTextView: NSViewRepresentable {
     var suggestionPick: ComposerSuggestionPick?
     var maxLines = 8
     var actions: ComposerActions
+    /// Filled in with what the owner can have this text view do at once.
+    var control: ComposerControl?
 
     static let verticalInset: CGFloat = 7
 
@@ -181,6 +196,7 @@ struct ComposerTextView: NSViewRepresentable {
         textView.onWillCheckText = { [weak coordinator] in coordinator?.refreshIgnoredWords() }
         textView.textCheckingFilter = { [weak coordinator] results in coordinator?.filter(results) ?? results }
         textView.onWillChangeText = { [weak coordinator] in coordinator?.willChangeText() }
+        control?.commitComposition = { [weak coordinator] in coordinator?.commitComposition() }
 
         scrollView.documentView = textView
         coordinator.textView = textView
@@ -375,6 +391,24 @@ struct ComposerTextView: NSViewRepresentable {
                 changeInLength: delta,
                 inserted: isProgrammaticChange || isApplyingCompletion || isInserting || isWritingToolsActive
             )
+        }
+
+        // MARK: Composing
+
+        /// Takes what an input method is composing (a Japanese or Chinese
+        /// word not yet confirmed, an accent waiting for its letter) as
+        /// typed, and reports the text. It's marked text until then, which
+        /// the binding doesn't have, and which the box keeps when its text
+        /// is set: a send without this went without it and left it all in
+        /// the box, to go again with the next (#168). The input method lets
+        /// go of it too, so the next key starts afresh: unmarked only, the
+        /// next Japanese letter typed the word again in front of itself.
+        func commitComposition() {
+            guard let textView, textView.hasMarkedText() else { return }
+            textView.unmarkText()
+            textView.inputContext?.discardMarkedText()
+            let value = textView.string
+            if parent.text != value { parent.text = value }
         }
 
         // MARK: Writing Tools
@@ -610,6 +644,11 @@ struct ComposerTextView: NSViewRepresentable {
             }
             switch selector {
             case #selector(NSResponder.insertNewline(_:)):
+                // An input method that wants Return to confirm a word
+                // keeps it; one that passes it on (Korean, an accent) has
+                // let go of what it composed first. What's still marked is
+                // taken as typed, as they would, and Return does the rest.
+                commitComposition()
                 let flags = NSApp.currentEvent?.modifierFlags ?? []
                 if flags.contains(.shift) || flags.contains(.option) {
                     textView.insertNewlineIgnoringFieldEditor(nil)
@@ -1026,6 +1065,13 @@ struct ComposerTextView: UIViewRepresentable {
     /// (`UIState.focusInput(forTyping:)`): the on-screen keyboard comes up.
     var typingRequest = 0
     var yieldsFocus: () -> Bool = { false }
+    /// A sheet or a question is over the conversation, such as Settings
+    /// (`UIState.coversConversation`): the keys aren't this message box's
+    /// until it goes (#163). UIKit leaves a text view behind a sheet the
+    /// first responder: letters didn't go in, but the keys it answers
+    /// itself did, so Tab completed a nick there, and ↑, Esc and ⌘Z went
+    /// to it too.
+    var isCovered = false
     /// With several tiles: whether what's typed may go in (`TypingGate`).
     /// Nil outside the window's tiles.
     var typingGate: TypingGate?
@@ -1035,6 +1081,8 @@ struct ComposerTextView: UIViewRepresentable {
     var suggestionPick: ComposerSuggestionPick?
     var maxLines = 8
     var actions: ComposerActions
+    /// Filled in with what the owner can have this text view do at once.
+    var control: ComposerControl?
 
     static let verticalInset: CGFloat = 7
 
@@ -1065,6 +1113,7 @@ struct ComposerTextView: UIViewRepresentable {
         coordinator.lastTypingRequest = typingRequest
         coordinator.apply(appearance)
         coordinator.setInitialText(text)
+        control?.commitComposition = { [weak coordinator] in coordinator?.commitComposition() }
         return textView
     }
 
@@ -1096,6 +1145,16 @@ struct ComposerTextView: UIViewRepresentable {
         // putting its keyboard area away at the same time, at the
         // accessibility text sizes, that loop never ended and Vela froze.
         // Whether to answer is decided now, from the request as it is.
+        textView.isCovered = isCovered
+        if isCovered != coordinator.wasCovered {
+            coordinator.wasCovered = isCovered
+            if isCovered {
+                DispatchQueue.main.async { [weak coordinator] in coordinator?.giveUpKeysToCover() }
+            } else if coordinator.owesKeys {
+                coordinator.owesKeys = false
+                DispatchQueue.main.async { [weak coordinator] in coordinator?.focus() }
+            }
+        }
         if typingRequest != coordinator.lastTypingRequest {
             coordinator.lastTypingRequest = typingRequest
             coordinator.lastFocusRequest = focusRequest
@@ -1118,6 +1177,12 @@ struct ComposerTextView: UIViewRepresentable {
         var appliedAppearance: ComposerAppearance?
         var lastFocusRequest = 0
         var lastTypingRequest = 0
+        /// `isCovered`, as last seen.
+        var wasCovered = false
+        /// A sheet came over the conversation while this had the keys, or a
+        /// request for them came while one was there: they're this message
+        /// box's again as it goes.
+        var owesKeys = false
         var lastSuggestionPickID: UUID?
         /// What the suggestion bar was last told.
         private var reportedSuggestions: ComposerSuggestions?
@@ -1246,6 +1311,20 @@ struct ComposerTextView: UIViewRepresentable {
         private func isKeyboardRewrite(range: NSRange, replacement: String, in textView: UITextView) -> Bool {
             guard range.length > 0, !replacement.isEmpty, range != textView.selectedRange else { return false }
             return ((textView.text ?? "") as NSString).substring(with: range) != replacement
+        }
+
+        // MARK: Composing
+
+        /// Takes what the keyboard is composing (a Japanese or Chinese word
+        /// not yet confirmed) as typed, and reports the text, as on the
+        /// Mac. The binding has it already, but the box keeps marked text
+        /// when its text is set: the Send button sent the message and left
+        /// it in the box, to go again (#168).
+        func commitComposition() {
+            guard let textView, textView.markedTextRange != nil else { return }
+            textView.unmarkText()
+            let value = textView.text ?? ""
+            if parent.text != value { parent.text = value }
         }
 
         // MARK: Editing
@@ -1441,11 +1520,21 @@ struct ComposerTextView: UIViewRepresentable {
 
         func focus() {
             guard let textView else { return }
-            if textView.window == nil {
+            if textView.isCovered {
+                owesKeys = true
+            } else if textView.window == nil {
                 textView.wantsFocusOnAttach = true
             } else {
                 textView.becomeFirstResponder()
             }
+        }
+
+        /// A sheet came over the conversation: it has the keys, until it
+        /// goes (`isCovered`).
+        func giveUpKeysToCover() {
+            guard let textView, textView.isCovered, textView.isFirstResponder else { return }
+            owesKeys = true
+            textView.resignFirstResponder()
         }
 
         /// The message box before this one, in its tile, had seen requests
@@ -1642,6 +1731,13 @@ final class ComposerUITextView: UITextView {
     }()
     /// A focus request came before the view was in a window.
     var wantsFocusOnAttach = false
+    /// A sheet is over the conversation (`ComposerTextView.isCovered`):
+    /// nothing gives this the keys meanwhile.
+    var isCovered = false
+
+    override var canBecomeFirstResponder: Bool {
+        !isCovered && super.canBecomeFirstResponder
+    }
     /// A hardware key was pressed here since the last touch: there's a
     /// keyboard, whatever GameController says (in the iOS Simulator, it
     /// never counts the keys XCUITest presses). The on-screen keyboard's

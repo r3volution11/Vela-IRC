@@ -94,7 +94,7 @@ Tiling (Vela 2.5; `TilingFeature` can still turn it off in one place) shows seve
 
 ### Sending from the Composer
 
-1. `InputBar` in [`Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift`](../Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift) gets Return from `ComposerTextView`, an `NSTextView` wrapper. Its `submit()` calls `NetworkSession.submit(_:in:replyTo:)`.
+1. `InputBar` in [`Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift`](../Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift) gets Return from `ComposerTextView`, an `NSTextView` wrapper, and the Send button's click. Its `submit()` first has the text view take what an input method is still composing as typed (`ComposerControl.commitComposition`), since marked text isn't in the binding on a Mac and the box keeps it when its text is set, then calls `NetworkSession.submit(_:in:replyTo:)`.
 2. `InputCommand.parse` in [`Packages/VelaKit/Sources/VelaCore/InputCommand.swift`](../Packages/VelaKit/Sources/VelaCore/InputCommand.swift) turns the text into an `InputCommand`. Plain text is `.say`, and `/me` is `.action`.
 3. `NetworkSession.perform(_:in:replyTo:)` runs it. For chat, `sendChat` adds a `+draft/reply` tag when replying and splits long text with `IRCMessage.chatLines`.
 4. `NetworkSession.send` passes each `IRCMessage` to `IRCClient.send`. The client queues it behind flood control (`IRCFloodPolicy`: a burst of 5, then one per 500 ms).

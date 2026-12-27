@@ -182,6 +182,12 @@ public final class UIState {
     /// announced): moving between the corner and the dock as the window
     /// narrows, it's simply there, not arriving again.
     @ObservationIgnored var arrivedNotice: WindowNotice?
+    #if DEBUG
+    /// For tests: the sidebar's last step back or forward in this window,
+    /// and whether it slid (`OverSteppedBackSidebar`). Written as the
+    /// window lays out, so not observed. Debug builds only.
+    @ObservationIgnored var stepBackMotion = StepBackMotion()
+    #endif
     /// Network awaiting removal confirmation.
     public var networkPendingRemoval: UUID?
     /// The settings editor in Settings → Advanced: UI or JSON view, search
@@ -406,7 +412,19 @@ public final class UIState {
     /// notice shows in what's in front instead (the tabs' overview, or
     /// nowhere), as the Mac's Close Tab does only in the main window.
     var coversConversation: Bool {
-        showsSettings || showsTabOverview || showsWhatsNew || recap != nil || channelList != nil
+        showsSettings || coversConversationBesidesSettings
+    }
+
+    /// Settings over the conversation with nothing over it (What's New
+    /// from About, a question, Activity): File → Close Tab (⌘W) closes it,
+    /// as ⌘W closes the Mac's Settings window.
+    var showsSettingsInFront: Bool {
+        showsSettings && !coversConversationBesidesSettings && !isActivityShown
+    }
+
+    /// What `coversConversation` counts, less Settings.
+    private var coversConversationBesidesSettings: Bool {
+        showsTabOverview || showsWhatsNew || recap != nil || channelList != nil
             || networkEditor != nil || joinChannelNetwork != nil || kickRequest != nil || reportRequest != nil
             || hideWordsRequest != nil || aiConsent != nil || channelConfirmation != nil || historyDialog != nil
             || networkPendingRemoval != nil || updateChannelSwitch != nil

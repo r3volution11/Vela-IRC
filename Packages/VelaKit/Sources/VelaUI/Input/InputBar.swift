@@ -41,6 +41,15 @@ struct InputBar: View {
     #else
     private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
     #endif
+    /// On iPhone and iPad, a sheet or a question is over the conversation,
+    /// such as Settings: the keys are its, not the message box's (#163).
+    private var isCoveredBySheet: Bool {
+        #if os(macOS)
+        false
+        #else
+        uiState.coversConversation
+        #endif
+    }
     @Environment(\.gifSearchServices) private var injectedGIFServices
     let buffer: BufferModel
     let session: NetworkSession
@@ -54,6 +63,8 @@ struct InputBar: View {
     @State private var history = InputHistoryCursor()
     @State private var pendingPaste: String?
     @State private var insertion: ComposerInsertion?
+    /// The message box's text view, for what can't wait for an update.
+    @State private var composer = ComposerControl()
     #if os(iOS)
     /// What the bar over the message box offers for the word being typed.
     @State private var suggestions: ComposerSuggestions?
@@ -233,7 +244,13 @@ struct InputBar: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: pendingPaste != nil)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: replyTarget?.id)
         .onAppear(perform: restoreDraft)
-        .onChange(of: text) { _, newValue in saveDraft(newValue) }
+        // The text and the draft as they are now, not as each change
+        // passed: when one event changes the text twice, its changes come
+        // late. Sending while composing took the word as typed and emptied
+        // the box in one go, and the first change, seen after the second,
+        // saved the sent message as the draft, which then went back in the
+        // box, to go again (#168).
+        .onChange(of: text) { _, _ in saveDraft(text) }
         // For F6, which goes on from the area that has the focus. (Its
         // tile becoming the active one is the box's: `ComposerTextView`.)
         .onChange(of: isFocused) { _, focused in
@@ -241,8 +258,8 @@ struct InputBar: View {
         }
         // A draft put in from outside (Siri's "draft a message") while this
         // channel is already open.
-        .onChange(of: uiState.drafts[buffer.id]) { _, draft in
-            if let draft, draft != text { text = draft }
+        .onChange(of: uiState.drafts[buffer.id]) { _, _ in
+            if let draft = uiState.drafts[buffer.id], draft != text { text = draft }
         }
         // Mention from a user menu.
         .onChange(of: uiState.mentionRequest, initial: true) { _, request in
@@ -312,12 +329,14 @@ struct InputBar: View {
                         uiState.focusedArea.map { $0 != .messageBox } ?? false
                             || tileID.map { $0 != app.activeTileID } ?? false
                     },
+                    isCovered: isCoveredBySheet,
                     // And while another tile is the active one, what's
                     // typed isn't this box's (a split's empty tile).
                     typingGate: TypingGate(tile: tileID, app: app, uiState: uiState),
                     insertion: insertion,
                     suggestionPick: suggestionPick,
-                    actions: actions
+                    actions: actions,
+                    control: composer
                 )
                 .frame(height: editorHeight)
                 .frame(maxWidth: .infinity)
@@ -494,6 +513,8 @@ struct InputBar: View {
     }
 
     private func submit() {
+        // What's still being composed is part of the message (#168).
+        composer.commitComposition()
         if pendingPaste != nil {
             confirmPaste()
             return

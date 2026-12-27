@@ -11,7 +11,7 @@ Type in the message field at the bottom of the window and press **Return** to se
 :::
 
 ::: device touch
-Tap the message field at the bottom of the screen to bring up the keyboard, type, and tap the keyboard's **send** key to send. Drag the messages down to put the keyboard away. Switching conversations doesn't bring the keyboard up by itself, so it doesn't cover what you came to read; **Reply** and **Mention** do. With a keyboard attached, **Return** sends, <kbd>⌘L</kbd> goes to the field from anywhere, and the keys stay in the field as you go to another conversation, as on the Mac.
+Tap the message field at the bottom of the screen to bring up the keyboard, type, and tap the keyboard's **send** key to send. Drag the messages down to put the keyboard away. Switching conversations doesn't bring the keyboard up by itself, so it doesn't cover what you came to read; **Reply** and **Mention** do. With a keyboard attached, **Return** sends, <kbd>⌘L</kbd> goes to the field from anywhere, and the keys stay in the field as you go to another conversation, as on the Mac. While a sheet such as Settings is open, the keys are the sheet's, and closing it gives them back to the field.
 :::
 
 At the right end of the field are two buttons:
@@ -179,5 +179,6 @@ When Apple Intelligence isn't available, the **Writing Tools** setting says why.
 
 - **Grammar checking, on a Mac, only underlines.** Right-click an underlined word for suggestions.
 - **Return sends exactly what you typed.** It doesn't autocorrect the last word first.
+- **A word you're still composing goes with your message.** In Japanese, Chinese and other languages whose <Device mac>input sources</Device><Device touch>keyboards</Device> compose a word before you confirm it, **Send** takes the word as you typed it, sends it with the rest of the message, and leaves the field empty. <kbd>Return</kbd> works as it does in other apps: in Japanese and Chinese it confirms the word, and a second <kbd>Return</kbd> sends.
 - **Perform on Connect** commands in the [network editor](/guide/adding-a-network#perform-on-connect) are never checked or corrected.
 - All of these are keys in [settings.json](/reference/settings#input): [`input.spellCheck`](/reference/settings#input.spellCheck), [`input.grammarCheck`](/reference/settings#input.grammarCheck), [`input.autocorrect`](/reference/settings#input.autocorrect), [`input.textReplacements`](/reference/settings#input.textReplacements), [`input.smartPunctuation`](/reference/settings#input.smartPunctuation), [`input.writingTools`](/reference/settings#input.writingTools), [`input.showSendButton`](/reference/settings#input.showSendButton) and [`input.sendTypingIndicators`](/reference/settings#input.sendTypingIndicators). The three that can follow the system take `true`, `false`, or `"system"` to follow it (the same as leaving them out).

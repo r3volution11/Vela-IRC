@@ -134,7 +134,7 @@ In an empty tile, where you choose a conversation:
 | --- | --- |
 | Add Network… | <kbd>⇧⌘N</kbd> |
 | Find Channels… | <kbd>⌘J</kbd> |
-| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>, nor while a sheet or Activity is in front</Device> | <kbd>⌘W</kbd> |
+| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>. With Settings in front it closes Settings, and with another sheet or Activity in front it does nothing. It never closes Vela's window</Device> | <kbd>⌘W</kbd> |
 | Close the window <Badge text="Mac" /> | <kbd>⇧⌘W</kbd> |
 | Move the channel or conversation one place left or right (up or down in the sidebar) | <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd> |
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
@@ -308,7 +308,7 @@ On iPhone and iPad it's the system's find bar, with the system's keys: <kbd>⌘F
 | In **Settings → Presets**, go from row to row | <kbd>Tab</kbd> |
 | Move between the cards in a row, or to the first or the last | <kbd>←</kbd> <kbd>→</kbd>, <kbd>Home</kbd> <kbd>End</kbd> |
 | Pick the card | <kbd>Space</kbd> or <kbd>Return</kbd> |
-| Close Settings <Badge text="Mac" /> | <kbd>⌘W</kbd> |
+| Close Settings | <kbd>⌘W</kbd> |
 
 ## The Settings Editor
 
@@ -358,7 +358,7 @@ What's only on a Mac, and what to use instead:
 - <kbd>⌘K</kbd>: use <kbd>⌘P</kbd> to go to a conversation.
 - <kbd>⌥⌘3</kbd>: use <kbd>⌘L</kbd> for the message box.
 - <kbd>⌃Tab</kbd> and <kbd>⌃⇧Tab</kbd>: use <kbd>⇧⌘]</kbd> and <kbd>⇧⌘[</kbd> for the next and previous tab.
-- <kbd>⇧⌘W</kbd>, and <kbd>⌘[</kbd>, <kbd>⌘]</kbd> and <kbd>⌘W</kbd> in Settings: Vela has one window there, and Settings is a list of panes, with **Done** to close it.
+- <kbd>⇧⌘W</kbd>, and <kbd>⌘[</kbd> and <kbd>⌘]</kbd> in Settings: Vela has one window there, and Settings is a list of panes, with **Done** (or <kbd>⌘W</kbd>) to close it.
 - **Show Spelling and Grammar** (<kbd>⌘:</kbd>), **Check Document Now** (<kbd>⌘;</kbd>) and **Emoji & Symbols** (<kbd>⌃⌘Space</kbd>), which are the Mac's own.
 - <kbd>⌘C</kbd> in the image viewer: tap the image, then **Copy Image**.
 - <kbd>⌘S</kbd> in a Recap: **Share** sends it as Markdown to Files, Notes or Mail.
