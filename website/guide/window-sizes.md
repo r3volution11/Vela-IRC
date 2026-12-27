@@ -8,6 +8,8 @@ covers: [messages, presets, tiles]
 
 Vela fits its layouts to the room they have, as a website does on a phone and on a computer. Each window, and each conversation in it, is **Narrow**, **Medium** or **Wide**, and **Short** when it isn't very tall. At some sizes Vela makes a pick of its own so the conversation stays easy to read: Columns becomes Modern where it would squeeze the messages, and the sidebar makes room for the member list. Everything else stays as you set it. You can choose what each size shows yourself, or turn off **Fit layouts to the window** to keep your layout as you set it at every size ([Keep Your Layout at Every Size](#turn-it-off)).
 
+<DeviceVideo name="window-sizes" devices="mac" alt="A Mac window in Vela Night with Columns chosen and the member list showing, its right edge dragged slowly in from wide to narrow: #vela's messages change from Columns to Modern, and the sidebar steps back to its rail of network icons, with their unread counts, beside the member list. Once it's let go, a card above the message box says “Messages are in Modern here: Columns needs a wider window.”, with Layout Settings…, Keep Columns and a close button. Dragged back out, the sidebar and Columns come back, and the card fades out with them" />
+
 ## The Sizes {#sizes}
 
 | Size | Mac | iPhone and iPad | For example |
