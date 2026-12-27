@@ -145,7 +145,7 @@ Vela arranges itself for the room it has, and rearranges as you turn your iPhone
 
 Through all of it, each conversation keeps your place. One following the newest messages goes on following them. One you've scrolled up in keeps the message at the top where it is, with **Jump to Present** there to take you back down, and so does a tile folded away when it comes back.
 
-Turn back, or make the window wider, and the layout is back as it was. A turn lays the conversation out in the style it had, and a new message style comes in once the turn is over. Your text size stays as you set it at any size. To choose the message style, density or window layout for each size, or keep yours at every size, use **By Window Size** in **Settings → Messages** and **Settings → Layout**: see [Window Sizes](/guide/window-sizes).
+Turn back, or make the window wider, and the layout is back as it was. A turn lays the conversation out in the style it had, and a new message style comes in once the turn is over. Your text size stays as you set it at any size. To choose the message style, density or window layout for each size, use **By Window Size** in **Settings → Messages** and **Settings → Layout**: see [Window Sizes](/guide/window-sizes). To keep yours at every size, turn off its first row, **Fit layouts to the window** ([Keep Your Layout at Every Size](/guide/window-sizes#turn-it-off)).
 
 ### Keep Vela Upright or Sideways <Badge text="iPhone" /> {#rotate}
 
