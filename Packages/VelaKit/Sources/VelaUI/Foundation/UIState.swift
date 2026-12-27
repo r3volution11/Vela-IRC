@@ -182,6 +182,12 @@ public final class UIState {
     /// announced): moving between the corner and the dock as the window
     /// narrows, it's simply there, not arriving again.
     @ObservationIgnored var arrivedNotice: WindowNotice?
+    #if DEBUG
+    /// For tests: the sidebar's last step back or forward in this window,
+    /// and whether it slid (`OverSteppedBackSidebar`). Written as the
+    /// window lays out, so not observed. Debug builds only.
+    @ObservationIgnored var stepBackMotion = StepBackMotion()
+    #endif
     /// Network awaiting removal confirmation.
     public var networkPendingRemoval: UUID?
     /// The settings editor in Settings → Advanced: UI or JSON view, search

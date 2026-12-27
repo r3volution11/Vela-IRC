@@ -111,6 +111,10 @@ struct OverSteppedBackSidebar: ViewModifier {
 
     @State private var staysInFront = false
     @State private var settling: Task<Void, Never>?
+    #if DEBUG
+    /// For tests: the window's, which keeps its record of the steps.
+    @Environment(UIState.self) private var uiState: UIState?
+    #endif
 
     func body(content: Content) -> some View {
         let inFront = stepsBack || staysInFront
@@ -124,7 +128,9 @@ struct OverSteppedBackSidebar: ViewModifier {
             #if DEBUG
             // For tests: whether this step was animated (a size's commit
             // never is).
-            .transaction(value: stepsBack) { StepBackMotion.lastStepAnimated = $0.animation != nil }
+            .transaction(value: stepsBack) { [stepsBack, uiState] in
+                uiState?.stepBackMotion.record(stepsBack: stepsBack, animated: $0.animation != nil)
+            }
             #endif
             .onChange(of: stepsBack) { _, steps in
                 settling?.cancel()
@@ -144,11 +150,26 @@ struct OverSteppedBackSidebar: ViewModifier {
 }
 
 #if DEBUG
-/// For tests: whether the sidebar's last step back or forward was animated
-/// (`OverSteppedBackSidebar`). Debug builds only.
-@MainActor
-enum StepBackMotion {
-    static var lastStepAnimated: Bool?
+/// For tests: whether a window's sidebar last stepped back or forward with
+/// an animation (`OverSteppedBackSidebar`), kept on the window's `UIState`
+/// (`stepBackMotion`). Debug builds only.
+struct StepBackMotion {
+    /// Where the sidebar last went: stepped back, or forward.
+    private(set) var lastStep: Bool?
+    /// Whether it went there with an animation.
+    private(set) var lastStepAnimated: Bool?
+
+    /// The sidebar went back or forward, `animated` or not. Only a change
+    /// is a step: where one update runs several transactions, SwiftUI
+    /// (macOS 27.0) can call the value's transaction again in a later one,
+    /// with the value it already had, after `.animation(value:)` has added
+    /// its slide there. Nothing moves then, since the step was laid out in
+    /// the first, but read alone that call said a size's commit slid.
+    mutating func record(stepsBack: Bool, animated: Bool) {
+        guard stepsBack != lastStep else { return }
+        lastStep = stepsBack
+        lastStepAnimated = animated
+    }
 }
 #endif
 
