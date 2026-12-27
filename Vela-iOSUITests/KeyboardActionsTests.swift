@@ -6,7 +6,8 @@ import XCTest
 
 /// With a keyboard on iPad (and iPhone): File → Close Tab (⌘W) closes the
 /// conversation that's open, as in the Mac's main window, asking first
-/// where that asks, and leaving what's behind a sheet alone; the keys
+/// where that asks, leaving what's behind a sheet or Activity alone, and a
+/// console, without closing Vela's window; the keys
 /// staying in the message box as a key moves to the next conversation
 /// (and the on-screen keyboard going down as a touch does); and the
 /// Activity list's keys: ↑ and ↓, ⌘Z and Esc (Return and Delete too, which
@@ -16,10 +17,10 @@ import XCTest
 final class KeyboardActionsTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(_ settings: [String] = []) {
+    private func launch(_ settings: [String] = [], arguments: [String] = []) {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] } + arguments
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
@@ -97,12 +98,52 @@ final class KeyboardActionsTests: XCTestCase {
         launch()
         open("Conversation with marisol")
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings")
+        let settings = app.navigationBars["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings")
         app.typeKey("w", modifierFlags: .command)
+        expectTheWindowStaysOpen(showing: settings, "Settings, after ⌘W")
         app.buttons["Done"].firstMatch.tap()
         let marisol = row("Conversation with marisol")
         showSidebar(for: marisol)
         XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Settings")
+    }
+
+    /// A console has nothing to close: ⌘W does nothing, rather than going on
+    /// to iPadOS's Close Window.
+    func testCommandWOnAConsoleLeavesTheWindowOpen() {
+        launch(arguments: ["--select", "Libera.Chat/*"])
+        app.prepareForKeyboardShortcuts()
+        app.typeKey("w", modifierFlags: .command)
+        expectTheWindowStaysOpen(showing: app.textViews["composer"], "the console, after ⌘W")
+    }
+
+    func testCommandWLeavesTheConversationBehindActivityAlone() {
+        launch()
+        open("Conversation with marisol")
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        let header = app.staticTexts["Activity"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "Activity, from ⇧⌘A")
+        app.typeKey("w", modifierFlags: .command)
+        expectTheWindowStaysOpen(showing: header, "Activity, after ⌘W")
+        escape()
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "Esc closed Activity")
+        let marisol = row("Conversation with marisol")
+        showSidebar(for: marisol)
+        XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Activity")
+    }
+
+    /// For 2 seconds, Vela keeps running in front, still showing `element`:
+    /// ⌘W closed neither the window (iPadOS's Close Window ends the app,
+    /// which has one) nor what's in front. Reading `state` and `exists`
+    /// doesn't relaunch an app that's gone, as a tap would.
+    private func expectTheWindowStaysOpen(showing element: XCUIElement, _ message: String,
+                                          file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(2)
+        while Date() < deadline {
+            XCTAssertEqual(app.state, .runningForeground, "Vela, still open: \(message)", file: file, line: line)
+            XCTAssertTrue(element.exists, message, file: file, line: line)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
     }
 
     // MARK: Next Conversation

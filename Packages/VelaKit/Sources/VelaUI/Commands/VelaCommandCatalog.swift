@@ -1280,8 +1280,11 @@ struct VelaCommandCatalog {
     ///
     /// On iPad (and iPhone with a keyboard), the window is the main one
     /// (`MobileRootView`): Close Tab does the same there. With a sheet or
-    /// Activity in front of the conversation, it's dimmed rather than
-    /// closing the tab behind them (Done or Esc closes those).
+    /// Activity in front of the conversation, or nothing to close (a
+    /// console), it does nothing: the tab behind them stays (Done or Esc
+    /// closes those). It's never dimmed there, as a dimmed ⌘W goes on to
+    /// iPadOS's own Close Window (`UIWindowScene.performClose(_:)`), which
+    /// would close Vela's window.
     func closeTab(inMainWindow: Bool) -> VelaCommand {
         guard inMainWindow else {
             #if os(macOS)
@@ -1291,10 +1294,11 @@ struct VelaCommandCatalog {
                 shortcut: Shortcuts.closeTab, showsInPalette: false
             ) { Self.closeKeyWindow() }
             #else
+            // Enabled, so ⌘W stays Vela's (see above).
             return VelaCommand(
                 id: "file.closeTab", category: .tabs, title: "Close Tab",
                 summary: "Leaves, hides or closes the selected channel or conversation",
-                shortcut: Shortcuts.closeTab, isEnabled: false, showsInPalette: false
+                shortcut: Shortcuts.closeTab, showsInPalette: false
             ) {}
             #endif
         }
@@ -1312,7 +1316,7 @@ struct VelaCommandCatalog {
             id: "file.closeTab", category: .tabs, title: "Close Tab",
             summary: "Leaves, hides or closes the selected channel or conversation",
             menuTitle: action.map { asks ? "\($0.title)…" : $0.title } ?? "Close Tab",
-            shortcut: Shortcuts.closeTab, isEnabled: action != nil,
+            shortcut: Shortcuts.closeTab, isEnabled: Self.closeTabAlwaysEnabled || action != nil,
             // The palette has Close, Leave, Remove and Hide already.
             showsInPalette: false
         ) {
@@ -1325,6 +1329,17 @@ struct VelaCommandCatalog {
             guard let buffer = app.selectedBuffer else { return }
             ChannelActions.closeTab(buffer, app: app, uiState: uiState)
         }
+    }
+
+    /// iPhone and iPad: Close Tab is never dimmed, so ⌘W never reaches
+    /// iPadOS's Close Window (`closeTab(inMainWindow:)`). The Mac's dims
+    /// with nothing to close, as its menus do.
+    static var closeTabAlwaysEnabled: Bool {
+        #if os(macOS)
+        false
+        #else
+        true
+        #endif
     }
 
     /// File → Close Window (⇧⌘W).
