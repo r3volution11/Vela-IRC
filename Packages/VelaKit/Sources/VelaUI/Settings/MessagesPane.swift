@@ -665,8 +665,9 @@ struct FontMenuPicker<Choices: View>: View {
     }
 
     #if os(iOS)
-    /// The choice over more than one line, at the size of the picker's own
-    /// text, with its chevrons, in the accent color as the picker's are.
+    /// The choice over more than one line, with its chevrons, in the accent
+    /// color as the picker's are. A word wider than the row shrinks to fit
+    /// on its line, as `WholeWordsText` does everywhere.
     private var wrapping: some View {
         Menu {
             Picker(title, selection: $selection) { choices }
@@ -687,8 +688,11 @@ struct FontMenuPicker<Choices: View>: View {
         .accessibilityLabel("\(title), \(choice)")
     }
 
-    /// The picker's text style, `.body` (17 points at the default text
-    /// size), in `Font.ui`'s points.
+    /// The picker's 17 points, in `Font.ui`'s points: the same size as the
+    /// picker's text up to XXXL. At the accessibility sizes `Font.ui` grows
+    /// a little less than iOS's `.body`, as the rows' titles do, so the
+    /// choice is about a tenth smaller than the picker's would be at
+    /// AX XXXL.
     private static var textSize: CGFloat { 17 * 13 / 16 }
     #endif
 }
