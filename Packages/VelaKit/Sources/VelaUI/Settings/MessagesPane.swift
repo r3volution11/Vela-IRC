@@ -367,37 +367,35 @@ struct MessagesPane: View {
 
     private func fontPicker(selection: Binding<String>) -> some View {
         let current = selection.wrappedValue
-        return Picker("Chat font", selection: selection) {
+        let missing = !current.isEmpty && !FontCatalog.families.contains(current)
+        let choice = current.isEmpty ? "System" : missing ? "\(current) (not installed)" : current
+        return FontMenuPicker(title: "Chat font", choice: choice, selection: selection) {
             Text("System").tag("")
             Divider()
-            if !current.isEmpty && !FontCatalog.families.contains(current) {
+            if missing {
                 Text("\(current) (not installed)").tag(current)
             }
             ForEach(FontCatalog.families, id: \.self) { family in
                 Text(family).tag(family)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .frame(width: 200)
     }
 
     private func monospacePicker(selection: Binding<String>) -> some View {
         let current = selection.wrappedValue
         let families = FontCatalog.monospacedFamilies
-        return Picker("Monospace font", selection: selection) {
+        let missing = current != "SF Mono" && !current.isEmpty && !families.contains(current)
+        let choice = current == "SF Mono" ? "SF Mono (System)" : missing ? "\(current) (not installed)" : current
+        return FontMenuPicker(title: "Monospace font", choice: choice, selection: selection) {
             Text("SF Mono (System)").tag("SF Mono")
             Divider()
-            if current != "SF Mono" && !current.isEmpty && !families.contains(current) {
+            if missing {
                 Text("\(current) (not installed)").tag(current)
             }
             ForEach(families.filter { $0 != "SF Mono" }, id: \.self) { family in
                 Text(family).tag(family)
             }
         }
-        .labelsHidden()
-        .pickerStyle(.menu)
-        .frame(width: 200)
     }
 
     // MARK: Timestamps
@@ -622,6 +620,77 @@ struct FontSizeRow: View {
             .accessibilityLabel("Font size")
             .accessibilityValue("\(Int(size)) points")
     }
+}
+
+/// A font's pop-up menu, in a `SettingsRow`: under the row's title and
+/// description at an iPhone's width (Settings on iPad too), beside them on
+/// the Mac.
+///
+/// 200 points wide, as it always was, where its choice fits on one line in
+/// them. On iPhone and iPad a longer choice gets the width it needs on one
+/// line, up to the row's: on an iPhone 12 mini, "SF Mono (System)" broke
+/// onto a second line at XXXL and AX1, which the picker cut off. Where even
+/// the row is too narrow (AX XXXL, where "System" broke into "Sys" and
+/// "tem"), the choice takes as many lines as it needs, broken only between
+/// words, in a menu with the same choices: iOS's pop-up picker keeps one
+/// line's height whatever its text, and cuts off the rest.
+///
+/// `ViewThatFits` measures the picker on one line, and the menu only where
+/// that doesn't fit.
+struct FontMenuPicker<Choices: View>: View {
+    /// What VoiceOver calls it ("Chat font").
+    let title: String
+    /// What it shows for the selection ("SF Mono (System)").
+    let choice: String
+    @Binding var selection: String
+    @ViewBuilder let choices: Choices
+
+    var body: some View {
+        #if os(macOS)
+        picker.frame(width: 200)
+        #else
+        ViewThatFits(in: .horizontal) {
+            picker
+                .fixedSize()
+                .frame(minWidth: 200)
+            wrapping
+        }
+        #endif
+    }
+
+    private var picker: some View {
+        Picker(title, selection: $selection) { choices }
+            .labelsHidden()
+            .pickerStyle(.menu)
+    }
+
+    #if os(iOS)
+    /// The choice over more than one line, at the size of the picker's own
+    /// text, with its chevrons, in the accent color as the picker's are.
+    private var wrapping: some View {
+        Menu {
+            Picker(title, selection: $selection) { choices }
+                .labelsHidden()
+                .pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 4) {
+                WholeWordsText(choice, size: Self.textSize)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.ui(size: Self.textSize))
+                    .imageScale(.small)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // What VoiceOver says for iOS's picker: its title and the choice,
+        // in one label ("Monospace font, SF Mono (System)").
+        .accessibilityLabel("\(title), \(choice)")
+    }
+
+    /// The picker's text style, `.body` (17 points at the default text
+    /// size), in `Font.ui`'s points.
+    private static var textSize: CGFloat { 17 * 13 / 16 }
+    #endif
 }
 
 /// Installed font families, computed once.
