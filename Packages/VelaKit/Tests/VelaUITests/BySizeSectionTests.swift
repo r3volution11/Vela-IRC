@@ -25,6 +25,15 @@ private func makeSettings() -> SettingsStore {
 struct BySizeSectionTests {
     // MARK: The words
 
+    /// The switch's words: a toggle's label in sentence case, and what it
+    /// does in two short sentences. The palette and the editor call it by
+    /// its name in Capital Case.
+    @Test func theSwitchSaysWhatItDoes() {
+        #expect(BySizeWords.fitTitle == "Fit layouts to the window")
+        #expect(BySizeWords.fitDetail == "In smaller windows, Columns becomes Modern and the sidebar steps back. Off, your layout stays as you set it at every size.")
+        #expect(SettingKey<Bool>.navigationFitToWindowSize.descriptor.name == "Fit Layouts to the Window")
+    }
+
     /// The sizes in points at the chat text's size: 13 points on the Mac,
     /// 16 on iPhone and iPad.
     @Test func eachSizeSaysWhereItStartsAndEnds() {
@@ -172,6 +181,59 @@ extension LinkSelectionTests {
             for title in ["Message Style in Medium Windows", "Message Style in Wide Windows", "Message Style in Short Windows", "Density in Short Windows"] {
                 #expect(open[title] != nil, "\(title): \(open.keys.sorted())")
             }
+        }
+
+        /// Whether the element VoiceOver reads as `label` can be used, or
+        /// nil if there's none.
+        private func isEnabled(_ label: String, in hosted: KeyboardHostedWindow) -> Bool? {
+            EnhancedAccessibility.begin()
+            defer { EnhancedAccessibility.end() }
+            func visit(_ object: AnyObject, depth: Int) -> Bool? {
+                guard depth < 60 else { return nil }
+                if (object.accessibilityLabel?() ?? nil) == label, let enabled = object.isAccessibilityEnabled?() {
+                    return enabled
+                }
+                for child in (object.accessibilityChildren?() ?? nil) ?? [] {
+                    if let found = visit(child as AnyObject, depth: depth + 1) { return found }
+                }
+                return nil
+            }
+            return visit(hosted.window, depth: 0)
+        }
+
+        /// Fit layouts to the window is the first row in both panes, open or
+        /// closed. Off, each size's menu is still there, with its choice,
+        /// but can't be used, so VoiceOver says it's dimmed; on, it can.
+        @Test(arguments: [BySizeSection.Axis.messageStyle, .windowLayout])
+        func theSwitchIsItsFirstRowAndPausesTheMenus(axis: BySizeSection.Axis) async throws {
+            let hosted = try await KeyboardHostedWindow.show(size: CGSize(width: 680, height: 900), configure: { app in
+                app.settings[.chatLayout] = .columns
+                app.settings[.chatLayoutBySizeNarrow] = .classic
+            }) {
+                AnyView(ScrollView { BySizeSection(axis: axis).padding(20) })
+            }
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+            let closed = hosted.accessibilityFrames()
+            let toggle = try #require(closed[BySizeWords.fitTitle], "the switch, closed: \(closed.keys.sorted())")
+            let header = try #require(closed["By Window Size"])
+            // AppKit's frames: y goes up the window.
+            #expect(toggle.maxY <= header.minY + 1, "under the section's name: \(toggle), \(header)")
+            hosted.uiState.settingsSectionReveal = SettingsReveal(pane: axis.pane, section: BySizeSection.revealID)
+            let menu = axis == .messageStyle ? "Message Style in Narrow Windows" : "Window Layout in Narrow Windows"
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.accessibilityFrames()[menu] != nil }, "open")
+            let open = hosted.accessibilityFrames()
+            let menuFrame = try #require(open[menu])
+            let toggleOpen = try #require(open[BySizeWords.fitTitle])
+            #expect(toggleOpen.minY > menuFrame.maxY - 1, "the switch comes first: \(toggleOpen), \(menuFrame)")
+            #expect(isEnabled(menu, in: hosted) == true)
+
+            settings[.navigationFitToWindowSize] = false
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { isEnabled(menu, in: hosted) == false }, "dimmed")
+            #expect(hosted.accessibilityFrames()[menu] != nil, "still there")
+            #expect(settings[.chatLayoutBySizeNarrow] == .classic, "its choice kept")
+            settings[.navigationFitToWindowSize] = true
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { isEnabled(menu, in: hosted) == true })
         }
     }
 }

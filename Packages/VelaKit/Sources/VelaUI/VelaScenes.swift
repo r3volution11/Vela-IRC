@@ -274,6 +274,9 @@ final class AppInstances {
         // folder, so they never show or change the real one.
         let themeStore = ThemeStore(userThemesDirectory: demo ? DemoArguments.themesDirectory(for: arguments) : AppPaths.themesDirectory)
         let uiState = UIState()
+        // Fit layouts to the window, as the settings say, before anything
+        // is measured (`VelaEnvironmentModifier` follows it from here).
+        uiState.windowSizes.setFits(app.settings[.navigationFitToWindowSize])
         // A request for "the message box" is for the active tile's.
         uiState.followActiveTile(of: app)
         // Already Use Vela?'s Sync with iCloud: once the networks are here,
@@ -518,9 +521,9 @@ private struct VelaEnvironmentModifier: ViewModifier {
 
     private var chatStyle: ChatStyle {
         #if os(macOS)
-        let style = ChatStyle(settings: app.settings)
+        let style = ChatStyle(settings: app.settings, windowSizes: uiState.windowSizes.isActive)
         #else
-        let style = ChatStyle(settings: app.settings, textScale: ChatStyle.touchTextScale(for: dynamicTypeSize))
+        let style = ChatStyle(settings: app.settings, textScale: ChatStyle.touchTextScale(for: dynamicTypeSize), windowSizes: uiState.windowSizes.isActive)
         #endif
         // The main window's layout for its size, where one is chosen for
         // it (`ShownWindowLayout`); Settings and the other windows show the
@@ -580,6 +583,12 @@ private struct VelaEnvironmentModifier: ViewModifier {
             #endif
             .onChange(of: ThemeSettings(settings: app.settings), initial: true) { _, newValue in
                 themeStore.settings = newValue
+            }
+            // Fit layouts to the window, live: the window's sizes, and with
+            // them its chat style (`chatStyle` reads them), change in one
+            // transaction.
+            .onChange(of: app.settings[.navigationFitToWindowSize], initial: true) { _, fits in
+                uiState.windowSizes.setFits(fits)
             }
             // Day or night, for themes that switch at sunrise and sunset or
             // at set times.

@@ -6,7 +6,8 @@ import XCTest
 
 /// With a keyboard on iPad (and iPhone): File → Close Tab (⌘W) closes the
 /// conversation that's open, as in the Mac's main window, asking first
-/// where that asks, and leaving what's behind a sheet alone; the keys
+/// where that asks; it closes Settings, and leaves what's behind Activity
+/// alone, and a console, without closing Vela's window; the keys
 /// staying in the message box as a key moves to the next conversation
 /// (and the on-screen keyboard going down as a touch does); and the
 /// Activity list's keys: ↑ and ↓, ⌘Z and Esc (Return and Delete too, which
@@ -16,10 +17,10 @@ import XCTest
 final class KeyboardActionsTests: XCTestCase {
     private var app: XCUIApplication!
 
-    private func launch(_ settings: [String] = []) {
+    private func launch(_ settings: [String] = [], arguments: [String] = []) {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] }
+        app.launchArguments = ["--demo"] + settings.flatMap { ["--set", $0] } + arguments
         app.launch()
         self.app = app
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
@@ -93,16 +94,61 @@ final class KeyboardActionsTests: XCTestCase {
         XCTAssertTrue(swift.waitForExistence(timeout: 5), "still there")
     }
 
-    func testCommandWLeavesTheConversationBehindSettingsAlone() {
+    /// ⌘W with Settings in front closes Settings, as it closes the Mac's
+    /// Settings window: not the conversation behind it, nor Vela's window.
+    func testCommandWClosesSettingsAndLeavesTheConversationBehindIt() {
         launch()
         open("Conversation with marisol")
+        let composer = app.textViews["composer"]
+        let conversation = composer.label
         app.typeKey(",", modifierFlags: .command)
-        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings")
+        let settings = app.navigationBars["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings")
         app.typeKey("w", modifierFlags: .command)
-        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5), "⌘W closed Settings")
+        expectTheWindowStaysOpen(showing: composer, "the conversation, after ⌘W closed Settings")
+        XCTAssertEqual(composer.label, conversation, "the same conversation, still open")
         let marisol = row("Conversation with marisol")
         showSidebar(for: marisol)
         XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Settings")
+    }
+
+    /// A console has nothing to close: ⌘W does nothing, rather than going on
+    /// to iPadOS's Close Window.
+    func testCommandWOnAConsoleLeavesTheWindowOpen() {
+        launch(arguments: ["--select", "Libera.Chat/*"])
+        app.prepareForKeyboardShortcuts()
+        app.typeKey("w", modifierFlags: .command)
+        expectTheWindowStaysOpen(showing: app.textViews["composer"], "the console, after ⌘W")
+    }
+
+    func testCommandWLeavesTheConversationBehindActivityAlone() {
+        launch()
+        open("Conversation with marisol")
+        app.typeKey("a", modifierFlags: [.command, .shift])
+        let header = app.staticTexts["Activity"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "Activity, from ⇧⌘A")
+        app.typeKey("w", modifierFlags: .command)
+        expectTheWindowStaysOpen(showing: header, "Activity, after ⌘W")
+        escape()
+        XCTAssertTrue(header.waitForNonExistence(timeout: 5), "Esc closed Activity")
+        let marisol = row("Conversation with marisol")
+        showSidebar(for: marisol)
+        XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Activity")
+    }
+
+    /// For 2 seconds, Vela keeps running in front, still showing `element`:
+    /// ⌘W closed neither the window (iPadOS's Close Window ends the app,
+    /// which has one) nor what's in front. Reading `state` and `exists`
+    /// doesn't relaunch an app that's gone, as a tap would.
+    private func expectTheWindowStaysOpen(showing element: XCUIElement, _ message: String,
+                                          file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(2)
+        while Date() < deadline {
+            XCTAssertEqual(app.state, .runningForeground, "Vela, still open: \(message)", file: file, line: line)
+            XCTAssertTrue(element.exists, message, file: file, line: line)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
     }
 
     // MARK: Next Conversation
@@ -131,6 +177,46 @@ final class KeyboardActionsTests: XCTestCase {
         let first = composer.label
         app.typeKey("2", modifierFlags: .command)
         expectTheKeysInTheMessageBox(after: first)
+    }
+
+    /// Go: Next Conversation from Search or Commands, opened with ⇧⌘P: the
+    /// field gives the keys back as it closes, and they go on to the next
+    /// conversation's message box (#101 and #149 together).
+    func testNextConversationFromSearchOrCommandsKeepsTheKeys() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        let before = app.textViews["composer"].label
+        app.typeKey("p", modifierFlags: [.command, .shift])
+        let field = app.textFields["Search or Commands"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Search or Commands")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        for key in "next" { app.typeKey(String(key), modifierFlags: []) }
+        let command = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Go: Next Conversation'")).firstMatch
+        XCTAssertTrue(command.waitForExistence(timeout: 10), "Go: Next Conversation")
+        command.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the field, closed")
+        expectTheKeysInTheMessageBox(after: before)
+    }
+
+    /// ⌘P, then a conversation chosen in its list: the palette's field
+    /// gives the keys back as it closes, and the chosen conversation's
+    /// message box has them (#150 and #149 together).
+    func testGoToConversationKeepsTheKeys() {
+        launch()
+        app.prepareForKeyboardShortcuts()
+        let before = app.textViews["composer"].label
+        app.typeKey("p", modifierFlags: .command)
+        let field = app.textFields["Go to Conversation"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Go to Conversation")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: field)
+        waitForExpectations(timeout: 10)
+        for key in "swif" { app.typeKey(String(key), modifierFlags: []) }
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#swift'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "#swift")
+        row.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10), "the palette, closed")
+        expectTheKeysInTheMessageBox(after: before)
     }
 
     /// Another conversation chosen by touch, with the on-screen keyboard

@@ -41,6 +41,15 @@ struct InputBar: View {
     #else
     private var openSettings: () -> Void { { [uiState] in uiState.showsSettings = true } }
     #endif
+    /// On iPhone and iPad, a sheet or a question is over the conversation,
+    /// such as Settings: the keys are its, not the message box's (#163).
+    private var isCoveredBySheet: Bool {
+        #if os(macOS)
+        false
+        #else
+        uiState.coversConversation
+        #endif
+    }
     @Environment(\.gifSearchServices) private var injectedGIFServices
     let buffer: BufferModel
     let session: NetworkSession
@@ -320,6 +329,7 @@ struct InputBar: View {
                         uiState.focusedArea.map { $0 != .messageBox } ?? false
                             || tileID.map { $0 != app.activeTileID } ?? false
                     },
+                    isCovered: isCoveredBySheet,
                     // And while another tile is the active one, what's
                     // typed isn't this box's (a split's empty tile).
                     typingGate: TypingGate(tile: tileID, app: app, uiState: uiState),

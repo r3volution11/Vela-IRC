@@ -150,7 +150,7 @@ struct CommandSummaryTests {
         let descriptor = try #require(SettingsCatalog.all.first { descriptor in
             guard case .choice = SettingCommands.Kind(descriptor) else { return false }
             // Not one Vela decides until it's set, which ticks nothing yet.
-            return SettingCommands.offers(descriptor.key) && !SettingCommands.decidesUntilSet(descriptor.key)
+            return SettingCommands.offers(descriptor.key) && !SettingCommands.decidesUntilSet(descriptor.key, settings: settings)
         })
         let command = try #require(VelaCommandCatalog.settingCommands(settings: settings, uiState: uiState).first { $0.id == "setting.\(descriptor.key)" })
         #expect(command.title.hasSuffix("…"))
@@ -288,5 +288,50 @@ struct CommandSummaryTests {
                 #expect(listed.contains(member), "\(file) shows commands.\(member) in a menu: add it to menuCommands")
             }
         }
+    }
+}
+
+/// File → Close Tab (⌘W) on the Mac: dimmed with nothing to close, as its
+/// menus are, and Close in any other window, such as Settings. (iPhone and
+/// iPad keep it on, so iPadOS's Close Window never takes ⌘W, and close
+/// Settings with it: `KeyboardActionsTests` in the iOS UI tests checks
+/// that.)
+@MainActor
+@Suite("Close Tab")
+struct CloseTabCommandTests {
+    @Test func theMacDimsItWithNothingToClose() throws {
+        let app = AppModel.demo()
+        let themes = FileManager.default.temporaryDirectory.appending(path: "VelaCloseTabTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: themes) }
+        let catalog = VelaCommandCatalog(VelaCommandContext(
+            app: app, themeStore: ThemeStore(userThemesDirectory: themes), uiState: UIState(),
+            openWindow: EnvironmentValues().openWindow,
+            openSettings: EnvironmentValues().openSettings
+        ))
+        #expect(!VelaCommandCatalog.closeTabAlwaysEnabled)
+        let buffers = app.sessions.flatMap(\.allBuffers)
+        let console = try #require(buffers.first { $0.kind == .server })
+        app.select(bufferID: console.id)
+        #expect(!catalog.closeTab(inMainWindow: true).isEnabled, "a console has no ×")
+        let query = try #require(buffers.first { $0.kind == .query })
+        app.select(bufferID: query.id)
+        let close = catalog.closeTab(inMainWindow: true)
+        #expect(close.isEnabled)
+        #expect(close.resolvedMenuTitle == "Close Conversation")
+    }
+
+    @Test func theMacClosesAnyOtherWindowInFront() throws {
+        let app = AppModel.demo()
+        let themes = FileManager.default.temporaryDirectory.appending(path: "VelaCloseTabTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: themes) }
+        let catalog = VelaCommandCatalog(VelaCommandContext(
+            app: app, themeStore: ThemeStore(userThemesDirectory: themes), uiState: UIState(),
+            openWindow: EnvironmentValues().openWindow,
+            openSettings: EnvironmentValues().openSettings
+        ))
+        let close = catalog.closeTab(inMainWindow: false)
+        #expect(close.id == "file.close")
+        #expect(close.resolvedMenuTitle == "Close")
+        #expect(close.isEnabled)
     }
 }

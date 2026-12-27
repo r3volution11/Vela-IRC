@@ -136,7 +136,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
   - **Custom** — each message in a format: `<nick> [time]` above the message (the default), an instant messenger's, the time after the text, a log file's, or one you write with `{nick}`, `{mode}`, `{account}`, `{time}`, `{text}`, a little Markdown and a few HTML tags
 - **Fine-tuning:** fonts (including a monospace mode), line, message and grouped message spacing, timestamps, nick colors (in message text too) and optional avatars. Join/part/quit noise can be shown, collapsed into one line, or hidden.
 - **Tabs fit the window:** when a row is too wide, the other tabs shrink, longest names first, so every tab stays in view, and the selected one keeps its whole name. A name cut short takes the room of its #, in the sidebar too.
-- **Layouts fit the window,** as a responsive website's do: each window, conversation and tile is Narrow, Medium or Wide, and Short when it isn't very tall. Where Columns or both lists would squeeze the conversation, Vela shows Modern, or steps the sidebar back to its rail while the member list shows, and **By Window Size** in Settings chooses the message style, density and window layout for each size.
+- **Layouts fit the window,** as a responsive website's do: each window, conversation and tile is Narrow, Medium or Wide, and Short when it isn't very tall. Where Columns or both lists would squeeze the conversation, Vela shows Modern, or steps the sidebar back to its rail while the member list shows, and **By Window Size** in Settings chooses the message style, density and window layout for each size, or, with **Fit layouts to the window** off, keeps yours at every size.
 
 ### On iPhone and iPad
 
@@ -223,7 +223,7 @@ Vela doesn't run IRC networks, so, like a web browser, it helps you reach the pe
 
 ### Fast to drive
 
-- **The whole window from the keyboard:** ⌥⌘1 to ⌥⌘4 (or F6) move the keyboard between the sidebar or tabs, the messages, the message box and the member list. Pick a message with the arrow keys, then reply, react, copy or translate it with one key. ⌘W closes the tab and ⇧⌘W the window, as in a browser. On iPad, a keyboard brings the same shortcuts.
+- **The whole window from the keyboard:** ⌥⌘1 to ⌥⌘4 (or F6) move the keyboard between the sidebar or tabs, the messages, the message box and the member list. Pick a message with the arrow keys, then reply, react, copy or translate it with one key. ⌘W closes the tab and ⇧⌘W the window, as in a browser. On iPad, a keyboard brings the same shortcuts, all but ⇧⌘W: Vela has one window there.
 - **Search or Commands,** one field in the title bar, VS Code style: type to search your messages (⇧⌘F), or type `>` first to run any command (⇧⌘P): layouts, message styles, densities, themes, network actions, every setting's switch and more. On iPhone and in narrow windows, it's a magnifying glass.
 - **Settings editor:** every setting in one searchable list, VS Code style, with filters such as `@modified`, plus, on the Mac, a JSON view of `settings.json` that suggests settings and values, flags mistakes as you type and shows docs on hover.
 - **Quick switcher** (⌘P or ⌘K) jumps to any channel or conversation with fuzzy search.

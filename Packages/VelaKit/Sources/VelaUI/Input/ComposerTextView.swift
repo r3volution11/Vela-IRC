@@ -121,6 +121,9 @@ struct ComposerTextView: NSViewRepresentable {
     /// sidebar, the messages, the member list): a new editor, after
     /// switching channels, then leaves it there instead of taking it.
     var yieldsFocus: () -> Bool = { false }
+    /// iPhone and iPad's sheets over the conversation; the Mac's take the
+    /// keys themselves, and Settings is a window of its own.
+    var isCovered = false
     /// With several tiles: whether what's typed may go in (`TypingGate`).
     /// Nil outside the window's tiles.
     var typingGate: TypingGate?
@@ -1062,6 +1065,13 @@ struct ComposerTextView: UIViewRepresentable {
     /// (`UIState.focusInput(forTyping:)`): the on-screen keyboard comes up.
     var typingRequest = 0
     var yieldsFocus: () -> Bool = { false }
+    /// A sheet or a question is over the conversation, such as Settings
+    /// (`UIState.coversConversation`): the keys aren't this message box's
+    /// until it goes (#163). UIKit leaves a text view behind a sheet the
+    /// first responder: letters didn't go in, but the keys it answers
+    /// itself did, so Tab completed a nick there, and ↑, Esc and ⌘Z went
+    /// to it too.
+    var isCovered = false
     /// With several tiles: whether what's typed may go in (`TypingGate`).
     /// Nil outside the window's tiles.
     var typingGate: TypingGate?
@@ -1135,6 +1145,16 @@ struct ComposerTextView: UIViewRepresentable {
         // putting its keyboard area away at the same time, at the
         // accessibility text sizes, that loop never ended and Vela froze.
         // Whether to answer is decided now, from the request as it is.
+        textView.isCovered = isCovered
+        if isCovered != coordinator.wasCovered {
+            coordinator.wasCovered = isCovered
+            if isCovered {
+                DispatchQueue.main.async { [weak coordinator] in coordinator?.giveUpKeysToCover() }
+            } else if coordinator.owesKeys {
+                coordinator.owesKeys = false
+                DispatchQueue.main.async { [weak coordinator] in coordinator?.focus() }
+            }
+        }
         if typingRequest != coordinator.lastTypingRequest {
             coordinator.lastTypingRequest = typingRequest
             coordinator.lastFocusRequest = focusRequest
@@ -1157,6 +1177,12 @@ struct ComposerTextView: UIViewRepresentable {
         var appliedAppearance: ComposerAppearance?
         var lastFocusRequest = 0
         var lastTypingRequest = 0
+        /// `isCovered`, as last seen.
+        var wasCovered = false
+        /// A sheet came over the conversation while this had the keys, or a
+        /// request for them came while one was there: they're this message
+        /// box's again as it goes.
+        var owesKeys = false
         var lastSuggestionPickID: UUID?
         /// What the suggestion bar was last told.
         private var reportedSuggestions: ComposerSuggestions?
@@ -1494,11 +1520,21 @@ struct ComposerTextView: UIViewRepresentable {
 
         func focus() {
             guard let textView else { return }
-            if textView.window == nil {
+            if textView.isCovered {
+                owesKeys = true
+            } else if textView.window == nil {
                 textView.wantsFocusOnAttach = true
             } else {
                 textView.becomeFirstResponder()
             }
+        }
+
+        /// A sheet came over the conversation: it has the keys, until it
+        /// goes (`isCovered`).
+        func giveUpKeysToCover() {
+            guard let textView, textView.isCovered, textView.isFirstResponder else { return }
+            owesKeys = true
+            textView.resignFirstResponder()
         }
 
         /// The message box before this one, in its tile, had seen requests
@@ -1695,6 +1731,13 @@ final class ComposerUITextView: UITextView {
     }()
     /// A focus request came before the view was in a window.
     var wantsFocusOnAttach = false
+    /// A sheet is over the conversation (`ComposerTextView.isCovered`):
+    /// nothing gives this the keys meanwhile.
+    var isCovered = false
+
+    override var canBecomeFirstResponder: Bool {
+        !isCovered && super.canBecomeFirstResponder
+    }
     /// A hardware key was pressed here since the last touch: there's a
     /// keyboard, whatever GameController says (in the iOS Simulator, it
     /// never counts the keys XCUITest presses). The on-screen keyboard's

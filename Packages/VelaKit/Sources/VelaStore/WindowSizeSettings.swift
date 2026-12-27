@@ -6,7 +6,8 @@ import Foundation
 import VelaFoundation
 
 // Vela 2.7's responsive layouts (WindowSize.swift): the switch they're
-// built behind, and the person's own choices for each window size.
+// built behind, the person's own switch for them
+// (`navigation.fitToWindowSize`), and their choices for each window size.
 //
 // They're kept apart from SettingKeys.swift, as tiling's were, so they can
 // follow ``WindowSizeFeature``: the catalog lists them only while it's on
@@ -29,6 +30,16 @@ nonisolated public enum WindowSizeFeature {
 
     /// `--window-sizes on|off` in `arguments`, or ``isEnabled``. The last
     /// one wins, so a screenshot can turn on what its script pins off.
+    /// Whether the layouts fit the window now: this run fits them
+    /// (``isActive``), and the person hasn't turned that off
+    /// (`navigation.fitToWindowSize`, Fit layouts to the window). Off, Vela
+    /// lays out as 2.6 does at every size, and the choices for each size
+    /// wait, kept, for it to come back on.
+    @MainActor
+    public static func fits(in settings: SettingsStore) -> Bool {
+        isActive && settings[.navigationFitToWindowSize]
+    }
+
     public static func isActive(arguments: [String]) -> Bool {
         guard let index = arguments.lastIndex(of: "--window-sizes"), arguments.indices.contains(index + 1) else { return isEnabled }
         switch arguments[index + 1] {
@@ -87,6 +98,16 @@ public enum WindowLayoutBySize: String, Codable, Sendable, CaseIterable, Setting
 }
 
 // MARK: Keys
+
+extension SettingKey where Value == Bool {
+    /// The one switch for all of it: Settings → Layout and Settings →
+    /// Messages, the first row of By Window Size. A device's own unless
+    /// Layout syncs (`SyncGroup.layout`).
+    public static var navigationFitToWindowSize: SettingKey<Bool> {
+        .init("navigation.fitToWindowSize", default: true,
+              summary: "Fit the layouts to each window's size: in narrow and medium windows and tiles, columns shows as grouped (Modern) where it doesn't fit and, with the sidebar layout, the sidebar steps back to its rail; in short ones, comfortable density becomes standard. Off, Vela lays out as you set it at every size, as Vela 2.6 did, and your choices for each size (chat.layoutBySize.*, chat.densityBySize.short, navigation.layoutBySize.*) are kept for when it's on again.")
+    }
+}
 
 extension SettingKey where Value == MessageStyleBySize {
     public static var chatLayoutBySizeNarrow: SettingKey<MessageStyleBySize> {
@@ -191,6 +212,7 @@ public enum WindowSizeSettingsCatalog {
     public static var descriptors: [SettingDescriptor] {
         guard WindowSizeFeature.isActive else { return [] }
         return [
+            SettingKey.navigationFitToWindowSize.descriptor,
             SettingKey.chatLayoutBySizeNarrow.descriptor,
             SettingKey.chatLayoutBySizeMedium.descriptor,
             SettingKey.chatLayoutBySizeWide.descriptor,
@@ -206,6 +228,7 @@ public enum WindowSizeSettingsCatalog {
     /// Every one of them, on or off, in the catalog's order: for tests.
     static var allDescriptors: [SettingDescriptor] {
         [
+            SettingKey.navigationFitToWindowSize.descriptor,
             SettingKey.chatLayoutBySizeNarrow.descriptor,
             SettingKey.chatLayoutBySizeMedium.descriptor,
             SettingKey.chatLayoutBySizeWide.descriptor,
@@ -220,6 +243,7 @@ public enum WindowSizeSettingsCatalog {
 
     /// Their names in the settings editor and the palette.
     static let names: [String: String] = [
+        "navigation.fitToWindowSize": "Fit Layouts to the Window",
         "chat.layoutBySize.narrow": "Message Style in Narrow Windows",
         "chat.layoutBySize.medium": "Message Style in Medium Windows",
         "chat.layoutBySize.wide": "Message Style in Wide Windows",

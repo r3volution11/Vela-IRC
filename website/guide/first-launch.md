@@ -196,7 +196,7 @@ Open Settings with **Vela → Settings…** (<kbd>⌘,</kbd>).
 :::
 
 ::: device touch
-Open Settings with the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus. Touching and holding the conversation's name at the top and choosing **Settings…** works too (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, under **Set Up Vela…** and **Customize Appearance…**, and **About Vela** is at the bottom. **Done** closes Settings.
+Open Settings with the gear at the bottom of the sidebar, or at the end of the title bar with tabs or in Focus. Touching and holding the conversation's name at the top and choosing **Settings…** works too (with a keyboard, <kbd>⌘,</kbd>). Each pane opens from the list, under **Set Up Vela…** and **Customize Appearance…**, and **About Vela** is at the bottom. **Done** closes Settings (with a keyboard, <kbd>⌘W</kbd> too).
 :::
 
 Settings has these panes:

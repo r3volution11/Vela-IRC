@@ -52,7 +52,8 @@ struct VelaCommands: Commands {
             }
         }
 
-        // File → Close Tab (⌘W) and Close Window (⇧⌘W), as in a browser.
+        // File → Close Tab (⌘W) and, on the Mac, Close Window (⇧⌘W), as in
+        // a browser.
         CommandGroup(replacing: .saveItem) {
             CommandItems(app: app, themeStore: themeStore, uiState: uiState) { commands in
                 CloseMenuItems(commands: commands)
@@ -171,14 +172,17 @@ private struct RecentlyClosedMenu: View {
 }
 
 /// Close Tab and Close Window. Close Tab is just Close (the window) when
-/// the main window isn't the one in front.
+/// the main window isn't the one in front. iPhone and iPad have no Close
+/// Window: Vela has one window there, and closing it would end the app.
 private struct CloseMenuItems: View {
     @FocusedValue(\.isVelaMainWindow) private var isMainWindow
     let commands: VelaCommandCatalog
 
     var body: some View {
         CommandMenuButton(commands.closeTab(inMainWindow: isMainWindow == true))
+        #if os(macOS)
         CommandMenuButton(commands.closeWindow)
+        #endif
     }
 }
 
