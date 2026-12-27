@@ -7,6 +7,8 @@ description: Why Doug C. Hardester made Vela. Almost 30 years on IRC, a long wis
 
 I've been using IRC since the mid-1990s. I've gone by several nicknames over the years, some of them comical, like headbanger. My last one, revolution (often r3volution11, since others were already using revolution), I've been using now for almost 30 years. Ack, that makes me feel old.
 
+I learned so much from others through IRC. In those early days, I was a part of the ANSI and ASCII art scene, and just, yeah, learning about development and socializing with friends across the world. IRC is a huge reason I became a web designer and developer, and I'm taking what I learned there and applying it to Vela.
+
 For the better part of that time, I've wanted to make an IRC app for the Mac. Especially back in the 90s, in the days before Mac OS X (and now macOS). And now for iPhone and iPad as well.
 
 I wanted an app with what I really like about my favorite applications. Great performance and features, yes, but also the ability to theme it and customize things to your preference. Apps like [VS Code](https://code.visualstudio.com), [Vivaldi](https://vivaldi.com) and [Bear](https://bear.app). Those are my inspiration.
