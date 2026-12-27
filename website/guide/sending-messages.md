@@ -164,6 +164,8 @@ Right-click in the message field and choose **Writing Tools**. It opens in Apple
 - <kbd>Return</kbd> doesn't send and <kbd>Tab</kbd> doesn't complete.
 - Typing indicators and `:emoji:` replacement pause.
 
+Once it's done, or you close it, <kbd>Return</kbd> sends again. Switching to another app and back while Writing Tools is open doesn't change that.
+
 Its changes are a single undo step, so <kbd>⌘Z</kbd> puts your message back the way it was.
 :::
 
