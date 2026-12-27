@@ -2,6 +2,16 @@
 
 What's new in each release, in short. Every detail, for anyone working on Vela, is in the [full changelog](https://github.com/r3volution11/Vela-IRC/blob/main/CHANGELOG.md).
 
+## 2.7 - Unreleased
+
+- **Layouts fit the window.** In a small window or tile, Columns becomes Modern and the sidebar steps back. Choose what each size shows in **Settings → Messages** and **Settings → Layout**.
+- **Keep Vela upright or sideways on iPhone,** in **Settings → Layout**.
+- **Already use Vela?** A new device can bring your networks, nickname, themes and settings over from iCloud.
+- **Nick width** lines Custom formats up in columns, as in irssi and WeeChat.
+- **Columns fits small screens** and the largest text sizes.
+
+**Fixes:** Return sends after Writing Tools on the Mac, resizing a window keeps your place, the keys stay in the message box as you switch conversations on iPhone and iPad, a bouncer's channels count as joined however busy Vela is as it connects, and more.
+
 ## 2.6 - 2026-12-24
 
 - **Custom message formats.** Pick a ready-made format in **Settings → Messages**, or write your own, with each sender's status and account if you like.
