@@ -14,10 +14,11 @@ import VelaTheme
 
 /// "What's New in Vela <version>": important notices for this Mac first,
 /// then the release's headlines, if it has any (a few short clips with a
-/// title and a line each, `WhatsNewHeadlines`), then its changelog
-/// section, and a link to the full changelog. Opens on the first launch of a new version
-/// (``WhatsNewLaunch``) and from Help → What's New in Vela. Esc, Return or
-/// ⌘W closes it.
+/// title and a line each, `WhatsNewHeadlines`), then its short notes
+/// (its section of RELEASE-NOTES.md: highlights and fixes), and All
+/// Releases, a link to every release's notes on velairc.app. Opens on the
+/// first launch of a new version (``WhatsNewLaunch``) and from Help →
+/// What's New in Vela. Esc, Return or ⌘W closes it.
 struct WhatsNewView: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -84,11 +85,11 @@ struct WhatsNewView: View {
                     }
                     Group {
                         if content.blocks.isEmpty {
-                            Text("The release notes aren't available. See the full changelog on the website.")
+                            Text("The release notes aren't available. All Releases has them on the website.")
                                 .font(.ui(size: 13))
                                 .foregroundStyle(theme[ThemeKey.settingsSecondaryForeground])
                         } else {
-                            ChangelogBlocksView(blocks: content.displayBlocks)
+                            ReleaseNotesBlocksView(blocks: content.displayBlocks)
                         }
                     }
                     .padding(.horizontal, Self.margin)
@@ -170,11 +171,11 @@ struct WhatsNewView: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(spacing: 12))
         return layout {
-            SettingsLinkButton("Full Changelog", systemImage: "arrow.up.right.square") {
-                openURL(Changelog.fullChangelogURL)
+            SettingsLinkButton("All Releases", systemImage: "arrow.up.right.square") {
+                openURL(ReleaseNotes.allReleasesURL)
             }
-            .help(Changelog.fullChangelogURL.absoluteString)
-            .accessibilityHint("Opens velairc.app/changelog in your browser.")
+            .help(ReleaseNotes.allReleasesURL.absoluteString)
+            .accessibilityHint("Opens every release's notes on velairc.app in your browser.")
             if !isLargeText { Spacer() }
             Button("Continue", action: close)
                 .buttonStyle(ThemedButtonStyle(prominent: true))
@@ -199,9 +200,9 @@ struct WhatsNewView: View {
     }
 }
 
-/// What the window shows, read from the bundled changelog.
+/// What the window shows, read from the bundled release notes.
 struct WhatsNewContent {
-    /// The bare version, "1.6.1", whose changelog section this is.
+    /// The bare version, "1.6.1", whose notes these are.
     var version: String
     /// The version in the title: "1.6.1 Beta 2" for a beta.
     var displayVersion: String
@@ -209,31 +210,31 @@ struct WhatsNewContent {
     /// version has none of its own. None while the version's section isn't
     /// dated.
     var subtitle: String?
-    var blocks: [Changelog.Block]
+    var blocks: [ReleaseNotes.Block]
     /// `blocks` with their inline markdown parsed, once.
-    var displayBlocks: [ChangelogDisplayBlock]
+    var displayBlocks: [ReleaseNotesDisplayBlock]
     /// The clips above the notes; none for most versions.
     var headlines: [WhatsNewHeadline]
 
-    init(version: String, subtitle: String?, blocks: [Changelog.Block]) {
+    init(version: String, subtitle: String?, blocks: [ReleaseNotes.Block]) {
         self.version = version
         displayVersion = version
         self.subtitle = subtitle
         self.blocks = blocks
-        displayBlocks = blocks.enumerated().map { ChangelogDisplayBlock(id: $0, block: $1) }
+        displayBlocks = blocks.enumerated().map { ReleaseNotesDisplayBlock(id: $0, block: $1) }
         headlines = WhatsNewHeadlines.headlines(for: version)
     }
 
     /// `version`'s notes: its own section, found by the bare number (a
     /// beta's are in Unreleased), with the label in the title.
     static func load(version: AppVersion = .current) -> WhatsNewContent {
-        var content = make(version: version.number, changelog: Changelog.bundledText())
+        var content = make(version: version.number, notes: ReleaseNotes.bundledText())
         content.displayVersion = version.display
         return content
     }
 
-    static func make(version: String, changelog: String?) -> WhatsNewContent {
-        guard let changelog, let section = Changelog.section(for: version, in: changelog) else {
+    static func make(version: String, notes: String?) -> WhatsNewContent {
+        guard let notes, let section = ReleaseNotes.section(for: version, in: notes) else {
             return WhatsNewContent(version: version, subtitle: nil, blocks: [])
         }
         let subtitle: String?
@@ -247,7 +248,7 @@ struct WhatsNewContent {
         } else {
             subtitle = "Notes from Vela \(section.version)"
         }
-        return WhatsNewContent(version: version, subtitle: subtitle, blocks: Changelog.blocks(from: section.body))
+        return WhatsNewContent(version: version, subtitle: subtitle, blocks: ReleaseNotes.blocks(from: section.body))
     }
 
     /// `2026-11-18` → "November 18, 2026".
@@ -262,25 +263,25 @@ struct WhatsNewContent {
 }
 
 /// One block with its text ready to draw.
-struct ChangelogDisplayBlock: Identifiable {
+struct ReleaseNotesDisplayBlock: Identifiable {
     let id: Int
-    let block: Changelog.Block
+    let block: ReleaseNotes.Block
     let text: AttributedString
 
-    init(id: Int, block: Changelog.Block) {
+    init(id: Int, block: ReleaseNotes.Block) {
         self.id = id
         self.block = block
         switch block {
         case .heading(_, let text), .paragraph(let text), .item(_, _, let text):
-            self.text = Changelog.inline(text)
+            self.text = ReleaseNotes.inline(text)
         }
     }
 }
 
-/// A changelog section's headings, paragraphs and lists.
-private struct ChangelogBlocksView: View {
+/// A release's notes: their headings, paragraphs and lists.
+private struct ReleaseNotesBlocksView: View {
     @Environment(\.theme) private var theme
-    let blocks: [ChangelogDisplayBlock]
+    let blocks: [ReleaseNotesDisplayBlock]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -293,7 +294,7 @@ private struct ChangelogBlocksView: View {
     }
 
     @ViewBuilder
-    private func blockView(_ display: ChangelogDisplayBlock) -> some View {
+    private func blockView(_ display: ReleaseNotesDisplayBlock) -> some View {
         switch display.block {
         case .heading(let level, _):
             Text(display.text)
@@ -321,7 +322,7 @@ private struct ChangelogBlocksView: View {
     }
 }
 
-private extension ChangelogDisplayBlock {
+private extension ReleaseNotesDisplayBlock {
     var isHeading: Bool {
         if case .heading = block { true } else { false }
     }
