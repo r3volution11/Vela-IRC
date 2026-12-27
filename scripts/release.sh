@@ -19,9 +19,10 @@
 #                         on origin, unless --beta-number gives it. The app
 #                         gets VELA_VERSION_LABEL = "Beta <N>" (Info.plist's
 #                         VelaVersionLabel); a stable release gets it empty.
-#                         The release notes are RELEASE-NOTES.md's
-#                         "## Unreleased" section and
-#                         scripts/release-notes-footer-beta.md.
+#                         The release notes are RELEASE-NOTES.md's section
+#                         for the version under way, "## <version> -
+#                         Unreleased" (or, if there's none, "## Unreleased"),
+#                         and scripts/release-notes-footer-beta.md.
 #                         The feed lives on main: --publish commits the item on
 #                         top of origin/main in a temporary worktree (your
 #                         checkout stays on next), merges that commit into
@@ -219,6 +220,21 @@ release_title="Vela $display_version"
 notes_footer=scripts/release-notes-footer.md
 [[ $channel == beta ]] && notes_footer=scripts/release-notes-footer-beta.md
 release_notes=""
+# This release's short notes, from RELEASE-NOTES.md (lib/release-notes.zsh):
+# a stable release's are its version's section; a beta's, the version's
+# section under way, "## <version> - Unreleased" or else "## Unreleased":
+# everything since the last stable release. notes_heading names it.
+notes_heading=$version
+if [[ $channel == beta ]]; then
+  notes_heading=$(release_notes_upcoming "$version" || true)
+fi
+this_release_notes() {
+  if [[ $channel == beta ]]; then
+    release_notes_upcoming_section "$version"
+  else
+    release_notes_section "$version"
+  fi
+}
 built_commit=""
 # The in-app updater's feed, and where Xcode puts Sparkle's tools.
 appcast=website/public/appcast.xml
@@ -324,28 +340,26 @@ if (( publish )); then
     || fail "--publish needs the GitHub CLI (gh): brew install gh, then gh auth login."
   gh auth status --hostname github.com >/dev/null 2>&1 \
     || fail "--publish needs gh signed in to GitHub: run gh auth login."
-  # A stable release's notes are its version's section of RELEASE-NOTES.md
-  # (lib/release-notes.zsh); a beta's are "## Unreleased", everything since
-  # the last stable release.
-  notes_section=$version
-  [[ $channel == beta ]] && notes_section=Unreleased
+  # The notes: this_release_notes (above), or a file given with --notes.
   if [[ -n "$notes_file" ]]; then
     [[ "$notes_file" == /* ]] || notes_file="$invoked_from/$notes_file"
     notes_file=${notes_file:a}
     [[ -f "$notes_file" && -s "$notes_file" ]] || fail "The release notes file $notes_file is missing or empty."
     notes_from="given with --notes"
   else
-    release_notes=$(release_notes_section "$notes_section")
+    release_notes=$(this_release_notes)
     if ! print -r -- "$release_notes" | release_notes_has_entries; then
-      if [[ $channel == beta ]]; then
-        fail "$release_notes_file's \"## Unreleased\" section has no entries to make the beta's release notes from. Write what's new since the last stable release there, in short (docs/RELEASING.md, \"Beta Releases\"), or give the notes with --notes <file>."
+      if [[ $channel == beta && -z "$notes_heading" ]]; then
+        fail "$release_notes_file has no \"## $version - Unreleased\" or \"## Unreleased\" section to make the beta's release notes from. Write what's new since the last stable release under \"## $version - Unreleased\" at the top, in short (docs/RELEASING.md, \"Beta Releases\"), or give the notes with --notes <file>."
+      elif [[ $channel == beta ]]; then
+        fail "$release_notes_file's \"## $notes_heading\" section has no entries to make the beta's release notes from. Write what's new since the last stable release there, in short (docs/RELEASING.md, \"Beta Releases\"), or give the notes with --notes <file>."
       fi
       fail "$release_notes_file has no \"## $version\" section with entries to make the release notes from. Write it (docs/RELEASING.md, \"Before each release\"), or give the notes with --notes <file>."
     fi
     [[ -s "$notes_footer" ]] \
       || fail "$notes_footer, the end of the release notes, is missing. Restore it from git, or give the notes with --notes <file>."
     notes_file="$out/release-notes.md"
-    notes_from="$release_notes_file's \"## $notes_section\" section and $notes_footer, written when the build starts"
+    notes_from="$release_notes_file's \"## $notes_heading\" section and $notes_footer, written when the build starts"
   fi
   # The update: the key in 1Password must be the one Vela/Info.plist trusts
   # (1Password asks now, not after the long build), and the feed must take
@@ -375,9 +389,9 @@ if (( publish )); then
     || fail "$appcast$feed_where doesn't take $display_version ($build_number) (above). If the build is already in it, bump CURRENT_PROJECT_VERSION."
   [[ $channel == beta ]] && rm -f "$appcast_to_check"
   # The feed shows the same short notes (or, without them, the --notes file).
-  appcast_notes=$(release_notes_section "$notes_section")
+  appcast_notes=$(this_release_notes)
   if ! print -r -- "$appcast_notes" | release_notes_has_entries; then
-    [[ -f "$notes_file" ]] || fail "$release_notes_file has no \"## $notes_section\" section for the update feed's release notes."
+    [[ -f "$notes_file" ]] || fail "$release_notes_file has no \"## ${notes_heading:-$version - Unreleased}\" section with notes for the update feed's release notes."
     appcast_notes=$(<"$notes_file")
   fi
   if [[ $channel == beta ]]; then

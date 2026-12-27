@@ -198,10 +198,10 @@ Skipped for `--adhoc`.
 - **Version.** `MARKETING_VERSION` is the same in the Vela target's Debug and Release configurations, has the form `<major>.<minor>` or `<major>.<minor>.<patch>` (2.5, 2.5.1), and is newer than the previous stable release. For a beta, it's the version the beta leads to. *If it fails:* set it in Xcode (Vela target → General → Version), which changes both configurations.
 - **Build number.** `CURRENT_PROJECT_VERSION` is a whole number above 0, the same in both configurations, and higher than the previous release's in either channel (read from the project at its tag). *If it fails:* set it to one more than that release's (Xcode: Build).
 - **Version label** (a beta only). `Vela/Info.plist` has `VelaVersionLabel` = `$(VELA_VERSION_LABEL)`, the label the app shows after its version ("Beta 2"). *If it fails:* the build doesn't have the app's channel support yet; a beta needs it.
-- **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. For a beta it's the reverse: its version has no dated section yet, since that's for its stable release. *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.
-- **Changelog Unreleased.** `## Unreleased`, if there is one, has no entries; empty `### Added`-style headings are fine. Anything listed there is in this build, so it belongs in this release's section. For a beta, `## Unreleased` must have entries: they're its release notes. *If it fails:* move the entries into `## <version> - <date>`.
+- **Changelog section.** The newest version section in `CHANGELOG.md` is `## <version> - <yyyy-mm-dd>`, with a real date, and has entries. Headings, blank lines and HTML comments aren't entries. For a beta it's the reverse: its version has no dated section yet, since that's for its stable release (`## <version> - Unreleased` is fine). *If it fails:* rename `## Unreleased` to that heading, or fix the heading's version or date.
+- **Changelog Unreleased.** `## Unreleased`, if there is one, has no entries; empty `### Added`-style headings are fine. Anything listed there is in this build, so it belongs in this release's section. For a beta, the version's section under way must have entries instead: they're its release notes. That's `## <version> - Unreleased`, or `## Unreleased` when the file has no section named for the version (brackets and the case of "Unreleased" don't matter); with both, `## Unreleased` must be empty. *If it fails:* move the entries into `## <version> - <date>` (for a beta, write them under `## <version> - Unreleased`, or fix the version in its heading).
 - **Release notes section.** The newest version section in `RELEASE-NOTES.md`, the short notes people read, has the same heading as `CHANGELOG.md`'s, `## <version> - <yyyy-mm-dd>`, and notes. Not checked for a beta. *If it fails:* write the version's short notes there ([Before each release](#before-each-release), step 2), or give the heading the changelog's version and date.
-- **Release notes Unreleased.** `RELEASE-NOTES.md`'s `## Unreleased`, if there is one, has no entries. For a beta, it must have them: they're the beta's release notes. *If it fails:* move them into `## <version> - <date>` (for a beta, write them under `## Unreleased`).
+- **Release notes Unreleased.** `RELEASE-NOTES.md`'s `## Unreleased`, if there is one, has no entries. For a beta, the version's section under way, found as in `CHANGELOG.md`, must have them: they're the beta's release notes. *If it fails:* move them into `## <version> - <date>` (for a beta, write them under `## <version> - Unreleased`, or fix the version in its heading).
 
 #### Updates
 
@@ -424,11 +424,11 @@ What people read about a release is short, and comes from `RELEASE-NOTES.md` (**
 - TestFlight's What to Test, unless you write it by hand ([TestFlight](#testflight));
 - the App Store's What's New ([The App Store's What's New](#the-app-stores-whats-new)).
 
-`scripts/release-notes.sh <version>` prints a version's section, and `--plain` prints it as plain text, for TestFlight and the App Store, which show text as it's written.
+`scripts/release-notes.sh <version>` prints a version's section, and `--plain` prints it as plain text, for TestFlight and the App Store, which show text as it's written. How the scripts find each section, dated, under way or missing, is tested on sample files: `node --test scripts/release-notes.test.mjs`.
 
 Without `--notes`, the GitHub release's notes are:
 
-1. the body of this version's section in `RELEASE-NOTES.md`, without its `## <version>` heading. Relative links, such as `ROADMAP.md`, point at the file on GitHub as of the tag;
+1. the body of this version's section in `RELEASE-NOTES.md`, without its `## <version>` heading (a beta's is the version's section under way, `## <version> - Unreleased` or else `## Unreleased`, and its footer is `scripts/release-notes-footer-beta.md`). Relative links, such as `ROADMAP.md`, point at the file on GitHub as of the tag;
 2. then `scripts/release-notes-footer.md`: Requirements, Install, Update (with how to update from 1.0, which has no updater), Alfred and Raycast (**Settings → Integrations**) and Learn more, whose **Full changelog** is `CHANGELOG.md` on GitHub as of the tag (the footer links `blob/main/CHANGELOG.md`, and `release.sh` puts the tag in its place). It's the same for every release; edit it there.
 
 They're written to `build/release/release-notes.md` when the build starts (after the preflight checks), so you can read them while Vela builds.
@@ -487,7 +487,7 @@ Vela is one app with two update channels. People choose in **Settings → Update
 | The version people see | 1.7.0 | 1.7.0 Beta 2 |
 | `VelaVersionLabel` in Info.plist | empty | `Beta 2` |
 | GitHub release | Marked Latest: the website's Download button gives it | A pre-release, never Latest: the Download button keeps the stable release |
-| Release notes | `RELEASE-NOTES.md`'s `## 1.7.0 - <date>` section and `scripts/release-notes-footer.md` | `RELEASE-NOTES.md`'s `## Unreleased` and `scripts/release-notes-footer-beta.md` |
+| Release notes | `RELEASE-NOTES.md`'s `## 1.7.0 - <date>` section and `scripts/release-notes-footer.md` | `RELEASE-NOTES.md`'s `## 1.7.0 - Unreleased` (or `## Unreleased`) and `scripts/release-notes-footer-beta.md` |
 | Update feed item | No `<sparkle:channel>`: offered to everyone | `<sparkle:channel>beta</sparkle:channel>`: offered only to copies set to Beta |
 
 - **The version.** A beta's `MARKETING_VERSION` is the version it leads to: 1.7.0's betas are 1.7.0 Beta 1, Beta 2…, and then 1.7.0 itself. Its number `<N>` is the next one after the betas of that version tagged in your clone or on `origin`, unless you give `--beta-number <N>`.
@@ -498,10 +498,10 @@ Vela is one app with two update channels. People choose in **Settings → Update
 ### Releasing a Beta
 
 1. **On `next`, set the version.** For the first beta of a cycle, set `MARKETING_VERSION` to the version it leads to, such as 1.7.0. Bump `CURRENT_PROJECT_VERSION` for every beta.
-2. **Write `## Unreleased`,** in both files: in `CHANGELOG.md` with every detail, and in `RELEASE-NOTES.md` in short, as for a stable release. `RELEASE-NOTES.md`'s is the beta's release notes, in GitHub and in the update window. Each beta's notes are everything since the last stable release; don't date the sections yet.
+2. **Write the version's section, `## 1.7.0 - Unreleased`,** in both files: in `CHANGELOG.md` with every detail, and in `RELEASE-NOTES.md` in short, as for a stable release. `RELEASE-NOTES.md`'s is the beta's release notes, in GitHub and in the update window. Each beta's notes are everything since the last stable release; don't date the sections yet. A section headed just `## Unreleased` works too, when a file has none named for the version; the version's own wins when there are both.
 3. **Make sure `next` contains `main`.** After a stable release, `main` has its feed commit, which `next` doesn't: `git merge origin/main` on `next`.
 4. **Commit, push `next` and wait for CI.**
-5. **Check:** `scripts/release.sh --preflight --channel beta`. Its checks are the stable ones, with the differences in [Preflight checks](#preflight-checks): on `next`, **Includes main**, the beta's tag, the version against the previous stable release, the build number against the previous release in either channel, the version label, `## Unreleased`, and `origin/main`'s feed.
+5. **Check:** `scripts/release.sh --preflight --channel beta`. Its checks are the stable ones, with the differences in [Preflight checks](#preflight-checks): on `next`, **Includes main**, the beta's tag, the version against the previous stable release, the build number against the previous release in either channel, the version label, the version's section under way, and `origin/main`'s feed.
 6. **Release:** `scripts/release.sh --publish --channel beta`.
 
 The [data rule](#betas-and-saved-data) below applies to every beta.
@@ -538,7 +538,7 @@ Afterwards, check it as people get it: `scripts/verify-release.sh ~/Downloads/Ve
 
 ### From the Last Beta to the Stable Release
 
-- **The stable release** is the usual one: on `next`, rename `## Unreleased` to `## 1.7.0 - <date>` in `CHANGELOG.md` and `RELEASE-NOTES.md`, and bump the build once more; fast-forward `main` (`git fetch . next:main`); then `scripts/release.sh --publish` on `main`. People on a beta are offered it, since its build is higher, and the stable item is for everyone.
+- **The stable release** is the usual one: on `next`, rename `## 1.7.0 - Unreleased` (or `## Unreleased`) to `## 1.7.0 - <date>` in `CHANGELOG.md` and `RELEASE-NOTES.md`, and bump the build once more; fast-forward `main` (`git fetch . next:main`); then `scripts/release.sh --publish` on `main`. People on a beta are offered it, since its build is higher, and the stable item is for everyone.
 - **Then bring `main` back into `next`** (`git merge origin/main`, a fast-forward when nothing else landed), so the stable release's feed commit is there before the next beta.
 - **A fix to the stable version while a beta is out** (say 1.6.2 during 1.7.0's betas) is fine for the feed: a stable release may follow any beta. Its build is higher than the beta's and it's in no channel, but Vela never offers a version older than the one it's running, whatever the build (`UpdateChoice`, in Sparkle's `bestValidUpdate(in:for:)`, from 1.6.1 on), so people on the beta stay on it. Ship a new beta with the fix after it, so they get it too. Today `main` only fast-forwards from `next`, so such a fix would need a release branch (such as `release/1.6`), which the scripts don't handle yet.
 

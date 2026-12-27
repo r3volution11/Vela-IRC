@@ -26,10 +26,12 @@
 #                  "## Unreleased", if there is one, has none.
 #                  RELEASE-NOTES.md, the short notes people read, has the
 #                  same heading, with notes, and no entries under
-#                  "## Unreleased". A beta's notes are "## Unreleased"
-#                  instead, which must have entries in both files, and its
-#                  version has no dated section yet; Vela/Info.plist has
-#                  VelaVersionLabel = $(VELA_VERSION_LABEL) for its label.
+#                  "## Unreleased". A beta's notes are instead its version's
+#                  section under way, "## <version> - Unreleased" (or, if
+#                  there's none, "## Unreleased"), which must have entries in
+#                  both files, and its version has no dated section yet;
+#                  Vela/Info.plist has VelaVersionLabel = $(VELA_VERSION_LABEL)
+#                  for its label.
 #   Updates        Vela/Info.plist has the update signing key's public half
 #                  (SUPublicEDKey), not the placeholder; website/public/appcast.xml
 #                  is a valid feed that takes this release (appcast.mjs
@@ -442,8 +444,35 @@ read_sections() {
   done
 }
 
+# check_beta_notes <check> <file> <what they are> <what to write>: a beta's
+# notes are <file>'s section for the version under way, "## <version> -
+# Unreleased" or else "## Unreleased" (release_notes_upcoming,
+# lib/release-notes.zsh), which must have entries, while a "## Unreleased"
+# beside "## <version> - Unreleased" has none. The caller's newest and
+# unreleased_entries (read_sections) say what else the file has.
+check_beta_notes() {
+  local name=$1 file=$2 what=$3 write=$4 heading
+  local -i entries
+  if ! heading=$(release_notes_upcoming "$version" "$file"); then
+    check_fail "$name" "$file has no \"## ${version:-<version>} - Unreleased\" or \"## Unreleased\" section${newest:+ (the newest is \"## $newest\")}, and a beta's release notes are made from it" \
+      "Under \"## ${version:-<version>} - Unreleased\" at the top of $file, write $write. If the section is there under another version's heading, fix the heading."
+    return
+  fi
+  entries=$(release_notes_upcoming_section "$version" "$file" | release_notes_entry_count)
+  if (( entries > 0 && unreleased_entries > 0 )) && [[ "${${heading:l}//[\[\]]/}" != unreleased ]]; then
+    check_fail "$name" "$file's \"## Unreleased\" has $(plural $unreleased_entries line), which this build includes but the beta's notes, \"## $heading\", don't" \
+      "Move them into \"## $heading\" and leave \"## Unreleased\" empty."
+  elif (( entries > 0 )); then
+    check_pass "$name" "\"## $heading\", $(plural $entries line), $what"
+  else
+    check_fail "$name" "$file's \"## $heading\" has no entries, and a beta's release notes are made from it" \
+      "Under \"## $heading\" in $file, write $write."
+  fi
+}
+
 # Reads CHANGELOG.md: its "## Unreleased" section and its newest version
-# section.
+# section. A beta's notes are its version's section under way
+# (check_beta_notes).
 check_changelog() {
   local newest="" heading_fix
   local -i newest_entries=0 unreleased_entries=0 has_unreleased=0
@@ -453,22 +482,18 @@ check_changelog() {
   fi
   read_sections "$changelog"
 
-  # A beta: its release notes are "## Unreleased", and its version's dated
-  # section waits for the stable release.
+  # A beta: its release notes are its version's section under way, and the
+  # section's date waits for the stable release.
   if [[ $channel == beta ]]; then
-    local missing="has no entries"
-    (( has_unreleased )) || missing="is missing"
-    if (( unreleased_entries > 0 )); then
-      check_pass "Changelog Unreleased" "$(plural $unreleased_entries line), the beta's release notes"
-    else
-      check_fail "Changelog Unreleased" "\"## Unreleased\" $missing, and a beta's release notes are made from it" \
-        "List what's new since the last stable release under \"## Unreleased\" at the top of $changelog, as users will read it."
-    fi
-    if [[ -n "$newest" && "${newest%% *}" == "$version" ]]; then
+    check_beta_notes "Changelog Unreleased" "$changelog" "the beta's release notes" \
+      "what's new since the last stable release, with every detail"
+    if [[ -n "$newest" && "${newest%% *}" == "$version" && "${newest:l}" == *' - unreleased'* ]]; then
+      check_pass "Changelog section" "\"## $newest\", not dated yet"
+    elif [[ -n "$newest" && "${newest%% *}" == "$version" ]]; then
       check_fail "Changelog section" "\"## $newest\" is already dated, but $version is only in beta" \
-        "Keep $version's entries under \"## Unreleased\" until its stable release (rename the section back), or release $version as stable, from main."
+        "Keep the heading \"## $version - Unreleased\" until its stable release (take the date back off), or release $version as stable, from main."
     else
-      check_pass "Changelog section" "no \"## $version\" section yet${newest:+ (the newest is \"## $newest\")}"
+      check_pass "Changelog section" "no dated \"## $version\" section yet${newest:+ (the newest is \"## $newest\")}"
     fi
     return
   fi
@@ -508,7 +533,7 @@ check_changelog() {
 # GitHub release, the update window, What's New, TestFlight and the App
 # Store): this version's section has the same heading as CHANGELOG.md's,
 # release date and all, and notes, and "## Unreleased" has none. A beta's
-# notes are its "## Unreleased".
+# notes are its version's section under way (check_beta_notes).
 check_release_notes() {
   local newest="" changelog_newest="" fix
   local -i newest_entries=0 unreleased_entries=0 has_unreleased=0
@@ -524,14 +549,8 @@ check_release_notes() {
   local format="up to five highlights, a sentence each, then a Fixes line (AGENTS.md, \"Release notes are short\")"
 
   if [[ $channel == beta ]]; then
-    local missing="has no entries"
-    (( has_unreleased )) || missing="is missing"
-    if (( unreleased_entries > 0 )); then
-      check_pass "Release notes Unreleased" "$(plural $unreleased_entries line), the beta's short notes"
-    else
-      check_fail "Release notes Unreleased" "$release_notes_file's \"## Unreleased\" $missing, and a beta's release notes are made from it" \
-        "Write what's new since the last stable release under \"## Unreleased\" at the top of $release_notes_file: $format."
-    fi
+    check_beta_notes "Release notes Unreleased" "$release_notes_file" "the beta's short notes" \
+      "what's new since the last stable release, in short: $format"
     return
   fi
 
