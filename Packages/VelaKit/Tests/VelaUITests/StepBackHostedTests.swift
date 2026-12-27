@@ -142,6 +142,44 @@ extension LinkSelectionTests {
             #expect(!PaneRoom.shared.sidebarSteppedBack)
         }
 
+        /// Fit layouts to the window turned off in a 740-point window: the
+        /// whole sidebar is back beside the member list at once, as 2.6
+        /// lays it out (no slide: the person's switch is a size's commit,
+        /// not a pane they moved), and When There's No Room for Both Lists
+        /// shows its default as chosen; on again, the rail is back at once.
+        @Test func turningTheSwitchOffBringsTheWholeSidebarBack() async throws {
+            let hosted = try await KeyboardHostedWindow.show(
+                size: CGSize(width: 740, height: 560), reduceMotion: false, windowSizes: WindowSizes(isActive: true)
+            )
+            defer { hosted.close() }
+            let settings = hosted.app.settings
+            let sizes = hosted.uiState.windowSizes
+            #expect(await shows(hosted) { has(hosted, "Show Sidebar") && has(hosted, "Member list width") }, "the rail by the member list")
+            #expect(NoRoomChoice.choice(in: settings) == nil, "Vela decides")
+
+            let clock = ContinuousClock()
+            let start = clock.now
+            settings[.navigationFitToWindowSize] = false
+            #expect(await shows(hosted) {
+                has(hosted, "Sidebar width") && has(hosted, "Member list width") && !has(hosted, "Show Sidebar")
+            }, "both lists, as in 2.6")
+            let off = clock.now - start
+            #expect(sizes.window == nil)
+            #expect(StepBackMotion.lastStepAnimated == false, "at once")
+            #expect(!PaneRoom.shared.sidebarSteppedBack)
+            #expect(NoRoomChoice.choice(in: settings) == settings[.navigationWhenNoRoom], "its default, as chosen")
+            #expect(SettingCommands.current(of: SettingKey.navigationWhenNoRoom.descriptor, in: settings) != nil, "the palette ticks it")
+
+            let restart = clock.now
+            settings[.navigationFitToWindowSize] = true
+            #expect(await shows(hosted) { has(hosted, "Show Sidebar") && has(hosted, "Member list width") && !has(hosted, "Sidebar width") },
+                    "the rail again")
+            let on = clock.now - restart
+            #expect(sizes.window?.width == .medium)
+            #expect(StepBackMotion.lastStepAnimated == false, "at once")
+            print("StepBackHostedTests: Fit layouts to the window off showed the whole sidebar within \(off.formatted(.units(allowed: [.milliseconds]))), on again the rail within \(on.formatted(.units(allowed: [.milliseconds]))) (indicative only)")
+        }
+
         /// Keep Both Lists Open on the rail's menu sets `navigation.whenNoRoom`,
         /// which then wins over Vela's pick: both lists, the conversation
         /// narrower.

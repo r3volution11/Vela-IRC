@@ -163,9 +163,14 @@ final class CommandFieldModel: Identifiable {
     /// attached; a list of commands opened by touch leaves the on-screen
     /// keyboard down until the field is tapped, as the palette did.
     let wantsKeyboard: Bool
-    /// A hardware keyboard was attached as it opened: closing it gives the
-    /// message box the keys back (as the palette does).
+    /// A hardware keyboard was attached as it opened, or it was opened by
+    /// its shortcut: closing it gives the message box the keys back (as
+    /// the palette does).
     let openedWithKeyboard: Bool
+    /// Opened by ⇧⌘P or ⇧⌘F: a key was pressed, so a keyboard is attached,
+    /// whatever GameController says (`keyboardAttached`). In the iOS
+    /// Simulator, it never counts the keys XCUITest presses (`typeKey`).
+    let openedByShortcut: Bool
 
     // Messages
     var messageResults: [MessageSearchResult] = []
@@ -180,16 +185,19 @@ final class CommandFieldModel: Identifiable {
     /// The row under the pointer: a command's id, or a message's.
     var hoveredID: String?
 
-    /// - Parameter searching: what's typed is searched for even if it
-    ///   starts with ">" (`openSearch`).
-    init(text: String, bufferID: BufferID? = nil, networkID: UUID? = nil, wantsKeyboard: Bool? = nil, searching: Bool = false) {
+    /// - Parameters:
+    ///   - searching: what's typed is searched for even if it starts with
+    ///     ">" (`openSearch`).
+    ///   - byShortcut: opened by ⇧⌘P or ⇧⌘F (`openedByShortcut`).
+    init(text: String, bufferID: BufferID? = nil, networkID: UUID? = nil, wantsKeyboard: Bool? = nil, searching: Bool = false, byShortcut: Bool = false) {
         self.text = text
         openingText = text
         searchesOpeningText = searching && text.hasPrefix(CommandField.commandPrefix)
         self.bufferID = bufferID
         self.networkID = networkID
-        let keyboard = Self.keyboardAttached
+        let keyboard = byShortcut || Self.keyboardAttached
         openedWithKeyboard = keyboard
+        openedByShortcut = byShortcut
         self.wantsKeyboard = wantsKeyboard ?? (keyboard || searching || CommandFieldMode.mode(for: text) == .messages)
     }
 
@@ -267,12 +275,18 @@ extension CommandField {
     }
 
     /// ⇧⌘F or ⇧⌘P: opens the field on `mode`, switches it there, or closes
-    /// it (`toggle(_:openText:)`).
+    /// it (`toggle(_:openText:)`). The field takes the keys.
+    ///
+    /// UIKit runs a menu bar item and its shortcut alike, so on an iPad
+    /// **View → Command Palette…** and **Edit → Search Messages…** count as
+    /// the shortcut, even chosen by touch: the field takes the on-screen
+    /// keyboard as it opens (as it always has), and the message box keeps
+    /// it after a command.
     @MainActor
     static func toggle(_ mode: CommandFieldMode, uiState: UIState) {
         switch toggle(mode, openMode: uiState.commandField?.mode) {
         case .open(let text):
-            open(CommandFieldModel(text: text, wantsKeyboard: true), uiState: uiState)
+            open(CommandFieldModel(text: text, byShortcut: true), uiState: uiState)
         case .close:
             close(uiState: uiState)
         }
@@ -281,10 +295,16 @@ extension CommandField {
     /// Closes the field and gives the keys back to the message box: on the
     /// Mac always, on iPhone and iPad when it opened with a keyboard
     /// attached (see `CommandPaletteView.close()`).
+    ///
+    /// Opened by its shortcut, the message box takes them as for something
+    /// to type (as `KeyboardFocusArea.goToMessageBox` does after a key): a
+    /// plain request waits for GameController to see a keyboard, and until
+    /// it does, the keys went nowhere. With a keyboard attached, no
+    /// on-screen keyboard comes up.
     @MainActor
     static func close(uiState: UIState) {
         guard let model = uiState.commandField else { return }
         uiState.commandField = nil
-        if model.openedWithKeyboard { uiState.focusInput() }
+        if model.openedWithKeyboard { uiState.focusInput(forTyping: model.openedByShortcut) }
     }
 }

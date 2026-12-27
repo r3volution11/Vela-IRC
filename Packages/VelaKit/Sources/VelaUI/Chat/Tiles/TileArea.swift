@@ -452,7 +452,10 @@ private struct TileMeasure: Equatable {
 
 /// Measures the tiles for the window's sizes as their measure changes:
 /// arithmetic, on the tiles' area, never per row. Nothing while the window
-/// sizes are off (`measure` is nil), when it leaves the view as it was.
+/// sizes are off (`measure` is nil). The same view either way, so turning
+/// Fit layouts to the window on or off never makes the tiles anew; on, the
+/// measure arriving commits at once (`WindowSizes.measure(tiles:…)`, new
+/// tiles).
 private struct TileSizeMeasuring: ViewModifier {
     let sizes: WindowSizes
     let measure: TileMeasure?
@@ -461,37 +464,32 @@ private struct TileSizeMeasuring: ViewModifier {
     let style: ChatStyle
 
     func body(content: Content) -> some View {
-        if let measure {
-            content
-                .onChange(of: style, initial: true) { _, style in
-                    sizes.restyles = { from, to in
-                        style.applyingWindowSize(from).shape != style.applyingWindowSize(to).shape
-                    }
+        content
+            .onChange(of: style, initial: true) { _, style in
+                sizes.restyles = { from, to in
+                    style.applyingWindowSize(from).shape != style.applyingWindowSize(to).shape
                 }
-                .onChange(of: measure, initial: true) { _, measure in
-                    sizes.measure(tiles: measure.sizes, em: measure.em, columnsInset: measure.columnsInset)
-                }
-        } else {
-            content
-        }
+            }
+            .onChange(of: measure, initial: true) { _, measure in
+                guard let measure else { return }
+                sizes.measure(tiles: measure.sizes, em: measure.em, columnsInset: measure.columnsInset)
+            }
     }
 }
 
 /// A tile's chat style at its size (`ChatStyle.applyingWindowSize`): read
 /// here, once a tile, so a commit runs no more than this, and a style that
-/// comes out the same leaves the rows alone. Nothing while the window sizes
-/// are off, when it leaves the view as it was.
+/// comes out the same leaves the rows alone. While the window sizes are
+/// off, the style as it is: the same view either way, so turning Fit
+/// layouts to the window on or off restyles the rows in place rather than
+/// making the tile anew.
 private struct TileWindowSizeStyle: ViewModifier {
     let sizes: WindowSizes
     let tile: TileID
     @Environment(\.chatStyle) private var style
 
     func body(content: Content) -> some View {
-        if sizes.isActive {
-            content.environment(\.chatStyle, style.applyingWindowSize(sizes.tiles[tile]))
-        } else {
-            content
-        }
+        content.environment(\.chatStyle, sizes.isActive ? style.applyingWindowSize(sizes.tiles[tile]) : style)
     }
 }
 

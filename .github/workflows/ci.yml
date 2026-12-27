@@ -244,6 +244,10 @@ jobs:
           sleep 20
           xcrun simctl terminate "$SIMULATOR" "$BUNDLE" || true
 
+      # A test that fails runs once more (-retry-tests-on-failure): on
+      # Dec 26 the runner couldn't quit the app between two tests ("Failed
+      # to terminate") before the next one could start, and the rerun
+      # passed. An audit finding fails both times, so it still fails here.
       - name: Accessibility audit on iPhone
         timeout-minutes: 50
         run: |
@@ -255,6 +259,7 @@ jobs:
             -derivedDataPath build/DerivedData-iOS \
             -resultBundlePath build/iOSAccessibilityAudit.xcresult \
             -only-testing:Vela-iOSUITests/AccessibilityAuditTests \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGNING_ALLOWED=NO
 
       # The screenshots and each issue's details, to look over a failure.

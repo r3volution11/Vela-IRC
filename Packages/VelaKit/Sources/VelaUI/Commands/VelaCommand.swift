@@ -195,9 +195,27 @@ struct CommandMenuButton: View {
     }
 
     var body: some View {
-        Button(command.resolvedMenuTitle, action: command.perform)
+        Button(command.resolvedMenuTitle) { [command] in MenuInvocation.run(command.perform) }
             .keyboardShortcut(command.shortcut)
             .disabled(!command.isEnabled)
+    }
+}
+
+/// A command run from the menu bar or by its shortcut, while it runs. A
+/// shortcut is a key, so there's a keyboard, whatever GameController says
+/// (in the iOS Simulator, it never counts the keys XCUITest presses): the
+/// palette's field takes the keys (`VelaCommandCatalog.togglePalette`).
+/// UIKit runs an iPad's menu bar item and its shortcut alike, so one
+/// chosen there by touch counts as well. The palette and Search or
+/// Commands run commands themselves, as they always have.
+@MainActor
+enum MenuInvocation {
+    private(set) static var isRunning = false
+
+    static func run(_ perform: () -> Void) {
+        isRunning = true
+        defer { isRunning = false }
+        perform()
     }
 }
 

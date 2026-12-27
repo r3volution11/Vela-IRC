@@ -103,6 +103,36 @@ extension LinkSelectionTests {
             #expect(WindowNoticeCandidates.sizeSwitch(app: hosted.app, sizes: hosted.uiState.windowSizes) == nil)
         }
 
+        /// Fit layouts to the window turned off with the card showing:
+        /// Columns is back at once, and the card, no longer applying, fades
+        /// out as it does when Columns comes back by itself, nothing
+        /// answered. On again, Modern is back, and the card can come again.
+        @Test func turningTheSwitchOffTakesTheCardAway() async throws {
+            let hosted = try await host()
+            defer { hosted.close() }
+            let sizes = hosted.uiState.windowSizes
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card")
+            hosted.app.settings[.navigationFitToWindowSize] = false
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return !sizes.isActive && sizes.tiles.isEmpty
+            }, "Columns, at once")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                hosted.app.notices.leaving == Self.offer || hosted.app.notices.shown == nil
+            }, "leaving, as when Columns comes back")
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) { hosted.app.notices.shown == nil && !showsCard(hosted) }, "gone")
+            #expect(!hosted.app.notices.isAnswered(Self.offer), "not answered")
+            #expect(hosted.app.settings[.chatLayoutBySize(.narrow)] == .automatic)
+            #expect(WindowNoticeCandidates.sizeSwitch(app: hosted.app, sizes: sizes) == nil, "nothing to offer while off")
+
+            hosted.app.settings[.navigationFitToWindowSize] = true
+            #expect(await RunningDeadline.wait(timeout: .seconds(5)) {
+                hosted.window.contentView?.layoutSubtreeIfNeeded()
+                return shownLayout(hosted) == .grouped
+            }, "Modern again")
+            #expect(await RunningDeadline.wait(timeout: .seconds(10)) { showsCard(hosted) }, "the card again: it was never answered")
+        }
+
         /// × keeps Modern, and the card for good for this size.
         @Test func closeKeepsModern() async throws {
             let hosted = try await host()

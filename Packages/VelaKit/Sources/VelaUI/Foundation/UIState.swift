@@ -242,6 +242,10 @@ public final class UIState {
     }
     /// The command palette, when open, and which mode it opened in.
     public var commandPalette: CommandPaletteMode?
+    /// The palette opening now was opened from the menu bar or by its
+    /// shortcut (`MenuInvocation`), so its field takes the keys. Read as it
+    /// opens, then cleared.
+    @ObservationIgnored var commandPaletteByShortcut = false
     /// A nick to put in a buffer's message box (Mention in a user menu,
     /// through `mention(_:in:)`).
     public var mentionRequest: MentionRequest?
