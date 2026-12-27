@@ -1430,6 +1430,18 @@ struct ComposerTextView: UIViewRepresentable {
             }
         }
 
+        /// The message box before this one, in its tile, had seen requests
+        /// up to `focus` and `typing`: one made since, as the conversation
+        /// changed, is answered here, as `updateUIView` answers one.
+        func answerRequests(after focus: Int, typing: Int) {
+            let answers = if lastTypingRequest != typing {
+                parent.typingGate?.answersFocusRequest() ?? true
+            } else {
+                lastFocusRequest != focus && answersFocusRequest()
+            }
+            if answers { DispatchQueue.main.async { [weak self] in self?.focus() } }
+        }
+
         // MARK: Text
 
         /// The text the view starts with (a restored draft): not undoable,
@@ -1612,6 +1624,15 @@ final class ComposerUITextView: UITextView {
     }()
     /// A focus request came before the view was in a window.
     var wantsFocusOnAttach = false
+    /// A hardware key was pressed here since the last touch: there's a
+    /// keyboard, whatever GameController says (in the iOS Simulator, it
+    /// never counts the keys XCUITest presses). The on-screen keyboard's
+    /// keys aren't presses.
+    private var keyPressedSinceTouch = false
+    /// The window this gave up the keys in, for as long as it takes to be
+    /// taken out of it: UIKit resigns a view's first responder just before
+    /// it calls `willMove(toWindow:)`.
+    private weak var resignedIn: UIWindow?
     /// The tile this is the message box of (`TileKeyTargets`).
     var keyboardTile: TileID? {
         didSet {
@@ -1694,6 +1715,11 @@ final class ComposerUITextView: UITextView {
         }
     }
 
+    override func willMove(toWindow newWindow: UIWindow?) {
+        if newWindow == nil, let window { handOn(in: window, hadKeys: isFirstResponder || resignedIn === window) }
+        super.willMove(toWindow: newWindow)
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil { Self.inWindows.add(self) } else { Self.inWindows.remove(self) }
@@ -1701,6 +1727,88 @@ final class ComposerUITextView: UITextView {
         if window != nil, wantsFocusOnAttach {
             wantsFocusOnAttach = false
             becomeFirstResponder()
+        }
+        if let window, let handoff = Self.handoff, handoff.window === window, handoff.tile == keyboardTile {
+            Self.handoff = nil
+            receive(handoff)
+        }
+    }
+
+    override func resignFirstResponder() -> Bool {
+        let hadKeys = isFirstResponder
+        let resigned = super.resignFirstResponder()
+        if hadKeys, resigned, let window {
+            resignedIn = window
+            DispatchQueue.main.async { [weak self] in self?.resignedIn = nil }
+        }
+        return resigned
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        keyPressedSinceTouch = false
+        super.touchesBegan(touches, with: event)
+    }
+
+    // MARK: The keys, from one conversation's message box to the next
+
+    /// What a message box taken out of its window as its conversation went
+    /// leaves the next one to appear in its tile and window, in the same
+    /// update (each conversation has a message box of its own,
+    /// `InputBar(...).id(buffer.id)`).
+    private struct Handoff {
+        weak var window: UIWindow?
+        let tile: TileID?
+        /// It had the keys, with a keyboard: the next one takes them.
+        let keys: Bool
+        /// The focus requests it had seen (`ComposerTextView.focusRequest`
+        /// and `typingRequest`). One made since came with the change of
+        /// conversation (⌘P's choice, a tab, ⌘1–⌘9), and is the next one's.
+        let focusRequest: Int
+        let typingRequest: Int
+    }
+
+    @MainActor private static var handoff: Handoff?
+
+    /// Taken out of `window`, as another conversation shows. With the keys
+    /// and a keyboard (⌥⌘↓, say), the next conversation's message box
+    /// takes them, as the Mac's does as it appears: a keyboard is one
+    /// GameController reports, or one whose key was pressed here since the
+    /// last touch. Without one, the on-screen keyboard goes down with the
+    /// message box it was for, rather than staying up over the messages.
+    private func handOn(in window: UIWindow, hadKeys: Bool) {
+        let handoff = Handoff(
+            window: window,
+            tile: keyboardTile,
+            keys: hadKeys && (GCKeyboard.coalesced != nil || keyPressedSinceTouch),
+            focusRequest: coordinator?.lastFocusRequest ?? 0,
+            typingRequest: coordinator?.lastTypingRequest ?? 0
+        )
+        // SwiftUI puts the next one in before it takes this one out.
+        if let next = Self.inWindows.allObjects.first(where: { $0 !== self && $0.window === window && $0.keyboardTile == keyboardTile }) {
+            next.receive(handoff)
+            return
+        }
+        Self.handoff = handoff
+        // Only for this update: a message box that appears later is for
+        // something else.
+        DispatchQueue.main.async { Self.handoff = nil }
+    }
+
+    private func receive(_ handoff: Handoff) {
+        if handoff.keys {
+            takeKeys()
+        } else {
+            coordinator?.answerRequests(after: handoff.focusRequest, typing: handoff.typingRequest)
+        }
+    }
+
+    /// On the next turn, as for a focus request (`ComposerTextView`),
+    /// unless another area has taken the keys meanwhile.
+    private func takeKeys() {
+        keyPressedSinceTouch = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil, self.coordinator?.parent.yieldsFocus() != true else { return }
+            self.becomeFirstResponder()
         }
     }
 
@@ -1744,6 +1852,7 @@ final class ComposerUITextView: UITextView {
     // MARK: Hardware keyboard
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        if presses.contains(where: { $0.key != nil }) { keyPressedSinceTouch = true }
         guard presses.count == 1, let key = presses.first?.key, let coordinator, markedTextRange == nil else {
             return super.pressesBegan(presses, with: event)
         }
