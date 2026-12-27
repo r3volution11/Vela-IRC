@@ -96,7 +96,7 @@ The row of network tabs shows each network's connection status and a badge when 
 :::
 
 ::: device ipad
-With a keyboard, **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu bar's item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. With a sheet such as Settings, or Activity, in front, it leaves the tab behind alone.
+With a keyboard, **File → Close Tab** (<kbd>⌘W</kbd>) does what the selected tab's **×** does, asking first where that asks. The menu bar's item says which: **Remove Channel…**, **Leave Channel…**, **Hide Channel** or **Close Conversation**. With a sheet such as Settings, or Activity, in front, it leaves the tab behind alone, and on a network's console, which has no **×**, it does nothing. It never closes Vela's window: the window's controls do that.
 :::
 
 ::: device iphone

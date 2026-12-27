@@ -134,7 +134,7 @@ In an empty tile, where you choose a conversation:
 | --- | --- |
 | Add Network… | <kbd>⇧⌘N</kbd> |
 | Find Channels… | <kbd>⌘J</kbd> |
-| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>, nor while a sheet or Activity is in front</Device> | <kbd>⌘W</kbd> |
+| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>, nor while a sheet or Activity is in front. It never closes Vela's window</Device> | <kbd>⌘W</kbd> |
 | Close the window <Badge text="Mac" /> | <kbd>⇧⌘W</kbd> |
 | Move the channel or conversation one place left or right (up or down in the sidebar) | <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd> |
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
