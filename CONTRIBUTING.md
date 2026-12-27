@@ -105,6 +105,8 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 
 Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `CHANGELOG.md` (What's New), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
 
+Three more workflows run on their own: [Deploy Website](.github/workflows/deploy-site.yml) publishes velairc.app when a push to `main` changes it, [Media sites](.github/workflows/media-sites.yml) checks the media sites against the real ones ([Where the live checks run](#where-the-live-checks-run)), and [Stars and forks](.github/workflows/stars-and-forks.yml), on Linux, tells the maintainer about stars and forks, which GitHub sends no notifications for: it comments on the "Stars and forks" issue and mentions the maintainer, whom GitHub then emails.
+
 ## Running on iPhone and iPad
 
 The iPhone and iPad app, coming in Vela 2.0, is the `Vela-iOS` scheme. Like the Mac's Debug builds, it's **Vela Dev**, a separate app from the App Store's Vela. `scripts/run-ios.sh` builds and runs it without opening Xcode:
