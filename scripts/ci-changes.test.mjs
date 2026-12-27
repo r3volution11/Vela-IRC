@@ -22,9 +22,14 @@ test('docs-only changes run only the website job', () => {
 });
 
 test('docs the Swift tests read run the app jobs', () => {
-  for (const file of ['CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md', 'website/reference/media-sites.md']) {
+  for (const file of ['RELEASE-NOTES.md', 'CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md', 'website/reference/media-sites.md']) {
     assert.equal(jobsFor([file]).app, true, file);
   }
+});
+
+test('the release notes run the website job too, as the changelog page shows them', () => {
+  assert.deepEqual(jobsFor(['RELEASE-NOTES.md']), { app: true, ui: false, site: true });
+  assert.deepEqual(jobsFor(['CHANGELOG.md']), { app: true, ui: false, site: true });
 });
 
 test('core code runs the app jobs but not the iOS audit', () => {
@@ -67,7 +72,7 @@ test('the files the Swift tests read are all kept out of docs-only', () => {
   walk(tests);
   // The ones this check exists for: if these stop being found, the
   // pattern above has gone stale.
-  for (const file of ['CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md']) assert.ok(named.has(file), `no test names ${file} any more`);
+  for (const file of ['RELEASE-NOTES.md', 'CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md']) assert.ok(named.has(file), `no test names ${file} any more`);
   for (const file of named) {
     if (file.endsWith('.md') || file.startsWith('website/') || file.startsWith('docs/')) {
       // README.md is only checked for not being an Alfred workflow.
