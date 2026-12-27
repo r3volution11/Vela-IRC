@@ -406,7 +406,19 @@ public final class UIState {
     /// notice shows in what's in front instead (the tabs' overview, or
     /// nowhere), as the Mac's Close Tab does only in the main window.
     var coversConversation: Bool {
-        showsSettings || showsTabOverview || showsWhatsNew || recap != nil || channelList != nil
+        showsSettings || coversConversationBesidesSettings
+    }
+
+    /// Settings over the conversation with nothing over it (What's New
+    /// from About, a question, Activity): File → Close Tab (⌘W) closes it,
+    /// as ⌘W closes the Mac's Settings window.
+    var showsSettingsInFront: Bool {
+        showsSettings && !coversConversationBesidesSettings && !isActivityShown
+    }
+
+    /// What `coversConversation` counts, less Settings.
+    private var coversConversationBesidesSettings: Bool {
+        showsTabOverview || showsWhatsNew || recap != nil || channelList != nil
             || networkEditor != nil || joinChannelNetwork != nil || kickRequest != nil || reportRequest != nil
             || hideWordsRequest != nil || aiConsent != nil || channelConfirmation != nil || historyDialog != nil
             || networkPendingRemoval != nil || updateChannelSwitch != nil
