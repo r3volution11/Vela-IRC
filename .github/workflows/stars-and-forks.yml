@@ -3,7 +3,7 @@ name: Stars and forks
 # GitHub sends no notifications for stars and forks, so this workflow passes
 # them on: each one adds a comment to the open "Stars and forks" issue
 # (labeled stars-and-forks; activity is the Activity feature's label) that
-# ends by mentioning the maintainer, and GitHub emails him about the mention.
+# ends by mentioning the maintainer, whom GitHub then emails about the mention.
 # The comment links to the person's profile without an @, so they get nothing.
 #
 # The first run makes the label and the issue, and locks the issue so only
@@ -50,7 +50,7 @@ jobs:
           if [ -z "$issue" ]; then
             workflow="$GITHUB_SERVER_URL/$GH_REPO/blob/main/.github/workflows/stars-and-forks.yml"
             url=$(gh issue create --title "$TITLE" --label "$LABEL" --body \
-              "GitHub sends no notifications for stars and forks, so the [Stars and forks]($workflow) workflow adds a comment here for each one, mentioning the maintainer so GitHub emails him.
+              "GitHub sends no notifications for stars and forks, so the [Stars and forks]($workflow) workflow adds a comment here for each one, mentioning the maintainer so GitHub sends them an email.
 
           The issue is locked, so only collaborators and the workflow can comment. Closing it is fine: the next star or fork opens a new one.")
             issue=${url##*/}
