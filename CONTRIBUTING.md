@@ -107,9 +107,9 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 | --- | --- |
 | Build & test, iOS core, Mac accessibility audit | Anything but docs no test reads. A change only to `website/` pages, `AGENTS.md` files, `CONTRIBUTING.md` and other Markdown skips them. |
 | iOS accessibility audit | Screen code (`VelaUI`, `VelaTheme`), the iOS app and its UI tests, the Xcode project, the package manifest, `Config/` and the workflows |
-| Website | `website/`, `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
+| Website | `website/`, `RELEASE-NOTES.md` (the changelog page), `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
 
-Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `CHANGELOG.md` (What's New), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
+Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `RELEASE-NOTES.md` (What's New, and the test that keeps each release's notes short) and `CHANGELOG.md` (whose releases it must match), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
 
 ## Running on iPhone and iPad
 

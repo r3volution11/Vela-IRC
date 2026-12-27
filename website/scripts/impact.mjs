@@ -3,7 +3,8 @@
 // then the site pages that cover those features (their homes, and pages
 // whose `covers:` names them), the screenshots and clips on those pages with
 // the commands that retake them, the developer docs about them, what to
-// regenerate, and whether CHANGELOG.md says what changed.
+// regenerate, and whether CHANGELOG.md says what changed (and whether the
+// short notes, RELEASE-NOTES.md, changed too).
 //
 //   npm run impact -- --diff                  # uncommitted changes, new files included
 //   npm run impact -- --range next..my-branch # a branch, from where it left next
@@ -482,6 +483,7 @@ export function impact(change) {
   // The docs the change updates itself.
   const docsChanged = {
     changelog: changed.has('CHANGELOG.md'),
+    releaseNotes: changed.has('RELEASE-NOTES.md'),
     readme: changed.has('README.md'),
     roadmap: changed.has('ROADMAP.md'),
     pages: pages.filter((page) => changed.has(page.file)).map((page) => page.page),
@@ -588,6 +590,7 @@ export function formatReport(report) {
   say()
   say('Docs changed here:')
   say(`  CHANGELOG.md: ${yes(docs.changelog)}${report.changelog ? ` (${report.changelog.leads.length} new or rewritten entries)` : ''}`)
+  say(`  RELEASE-NOTES.md: ${yes(docs.releaseNotes)} (the short notes people read: only for a highlight or a fix people would notice)`)
   say(`  website/: ${docs.website} file(s)${docs.pages.length ? `, ${docs.pages.length} page(s)` : ''}`)
   say(`  README.md: ${yes(docs.readme)}; ROADMAP.md: ${yes(docs.roadmap)}`)
   if (docs.developer.length) say(`  Developer docs: ${docs.developer.join(', ')}`)
