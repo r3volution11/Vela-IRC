@@ -58,7 +58,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 5. **It's documented, always, in the same pull request.** velairc.app is Vela's user manual, and it stays true. Anything that adds, changes or removes a feature, a setting, a command, a shortcut or behavior people can see updates it. So does a fix that changes what people see or do, and anything else people would need to know: a limit, a new requirement, a new connection (the [Privacy](website/help/privacy.md) page). When you notice something people need that the site doesn't say, add it, even if your change didn't cause the gap. The docs never wait for a later change, and a pull request with nothing to document says so. Update:
    - velairc.app (`website/guide`, `customize` and `help`, and the hand-written reference pages, such as slash commands, keyboard shortcuts and IRCv3; search every page for the old names);
    - the generated reference (`npm run generate` in `website/`);
-   - `CHANGELOG.md` (the newest section, a bold lead per entry), the detailed record for anyone working on Vela;
+   - `CHANGELOG.md` (the newest section, a bold lead per entry, ending with its pull request, issues and code: [The Changelog](CONTRIBUTING.md#the-changelog)), the detailed record for anyone working on Vela;
    - `RELEASE-NOTES.md`, the short notes people read, when the change is a highlight of the release or a fix people would notice (see **Release notes are short**, below);
    - the README or ROADMAP where they mention it;
    - screenshots, when the UI they show changes.
