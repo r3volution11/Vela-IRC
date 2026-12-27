@@ -1,13 +1,17 @@
 ---
 title: About
-description: Why Doug C. Hardester made Vela. Almost 30 years on IRC, a long wish for a Mac IRC app you can make your own, and a hope that IRC doesn't just survive, but thrives.
+description: Why Doug C. Hardester made Vela. The BBS and ANSI art scenes, almost 30 years on IRC, a long wish for a Mac IRC app you can make your own, and a hope that IRC doesn't just survive, but thrives.
 ---
 
 # About Vela
 
 I've been using IRC since the mid-1990s. I've gone by several nicknames over the years, some of them comical, like headbanger. My last one, revolution (often r3volution11, since others were already using revolution), I've been using now for almost 30 years. Ack, that makes me feel old.
 
-For the better part of that time, I've wanted to make an IRC app for the Mac. Especially back in the 90s, in the days before Mac OS X (and now macOS). And now for iPhone and iPad as well.
+The BBS scene is what got me into IRC, and into ANSI and ASCII art. I became a member of ACiD, Remorse and other art groups, and eventually created my own, Breed, before adulthood required my attention elsewhere.
+
+I learned so much from others through IRC. It's where I learned about development, and where I made friends across the world. IRC is a huge reason I became a web designer and developer, and now I'm bringing everything I learned to Vela.
+
+For the better part of those 30 years, I've wanted to make an IRC app for the Mac. Especially back in the 90s, in the days before Mac OS X (and now macOS). And now for iPhone and iPad as well.
 
 I wanted an app with what I really like about my favorite applications. Great performance and features, yes, but also the ability to theme it and customize things to your preference. Apps like [VS Code](https://code.visualstudio.com), [Vivaldi](https://vivaldi.com) and [Bear](https://bear.app). Those are my inspiration.
 
