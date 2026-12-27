@@ -57,7 +57,8 @@ A change is done when all of these hold. Say in the commit or pull request what 
 5. **It's documented, always, in the same pull request.** velairc.app is Vela's user manual, and it stays true. Anything that adds, changes or removes a feature, a setting, a command, a shortcut or behavior people can see updates it. So does a fix that changes what people see or do, and anything else people would need to know: a limit, a new requirement, a new connection (the [Privacy](website/help/privacy.md) page). When you notice something people need that the site doesn't say, add it, even if your change didn't cause the gap. The docs never wait for a later change, and a pull request with nothing to document says so. Update:
    - velairc.app (`website/guide`, `customize` and `help`, and the hand-written reference pages, such as slash commands, keyboard shortcuts and IRCv3; search every page for the old names);
    - the generated reference (`npm run generate` in `website/`);
-   - `CHANGELOG.md` (the newest section, a bold lead per entry);
+   - `CHANGELOG.md` (the newest section, a bold lead per entry), the detailed record for anyone working on Vela;
+   - `RELEASE-NOTES.md`, the short notes people read, when the change is a highlight of the release or a fix people would notice (see **Release notes are short**, below);
    - the README or ROADMAP where they mention it;
    - screenshots, when the UI they show changes.
 6. **It works on older systems too.** A bug that shows only on an older supported version (macOS 26.0, say) gets fixed, not shipped as a known issue.
@@ -65,6 +66,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 ## Rules That Always Apply
 
 - **Ask before changing how anything looks.** Colors, layout, spacing, icons, components and artwork are the maintainer's call. Propose options with screenshots in a dark and a light theme, in an issue or a draft pull request, and let the maintainer pick. Fixes that restore an approved look, like an alignment or a contrast nudge, are fine; say what you changed. Artwork follows the welcome scene: flat backgrounds with realistic, shaded characters and props, and stars drawn as round, glowing points. Never outline or line-art styles.
+- **Release notes are short; the changelog is detailed.** What people read about a release, on velairc.app/changelog, in What's New, on the App Store and in TestFlight's notes, is short and comes from `RELEASE-NOTES.md`. Each release there has up to five highlights, a sentence each (`- **Lead.** One sentence.`), then one `**Fixes:**` line naming the fixes people would notice, ending in "and more" when there are others. Say more only when a change needs it: something people have to do, a setting that moved or went away, privacy, or a new connection. No settings.json keys, measurements or how it works inside. Every detail stays in `CHANGELOG.md`, for anyone working on Vela.
 - **Notices follow one formula:** a sheet asks, a card offers, a capsule tells ([Notices](CONTRIBUTING.md#notices)).
 - **Theme tokens only.** Views never hard-code colors. A new surface gets a new token with dark and light defaults ([Code guidelines](CONTRIBUTING.md#code-guidelines)).
 - **Themes look as their authors made them.** Contrast fixes are subtle (at most 3.5% lightness, hue and chroma kept); bigger gaps are marked as designed, never recolored, and high-contrast themes always pass ([Contrast and Themes as Designed](docs/THEMES.md#contrast-and-themes-as-designed)).
