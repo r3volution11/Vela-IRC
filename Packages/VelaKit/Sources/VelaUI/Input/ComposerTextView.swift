@@ -379,8 +379,24 @@ struct ComposerTextView: NSViewRepresentable {
 
         // MARK: Writing Tools
 
+        /// Writing Tools is working on the text: its session is open (from
+        /// will-begin to did-end) and AppKit still says so. Either can
+        /// outlast the session alone. AppKit's `isWritingToolsActive` can
+        /// stay true after did-end (macOS 27's Writing Tools button, opened
+        /// under the pointer and put away, left it so), and a session can
+        /// end with no did-end. Read alone, either kept Return from sending
+        /// in that message box until switching conversations made a new
+        /// one (#155).
         var isWritingToolsActive: Bool {
-            writingToolsUndo.isSessionActive || (textView?.isWritingToolsActive ?? false)
+            writingToolsUndo.isSessionActive && (textView?.isWritingToolsActive ?? false)
+        }
+
+        /// A session AppKit is done with, though no did-end came, ends as
+        /// did-end would end it: its undo group closes, and what it changed
+        /// is reported.
+        private func endFinishedWritingToolsSession() {
+            guard writingToolsUndo.isSessionActive, let textView, !textView.isWritingToolsActive else { return }
+            textViewWritingToolsDidEnd(textView)
         }
 
         func textViewWritingToolsWillBegin(_ textView: NSTextView) {
@@ -578,6 +594,8 @@ struct ComposerTextView: NSViewRepresentable {
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+            // A key from you: a session that ended unannounced ends now.
+            endFinishedWritingToolsSession()
             if isWritingToolsActive {
                 switch selector {
                 // Return doesn't send, Tab doesn't complete and ↑/↓ only
