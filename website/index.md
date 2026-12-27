@@ -130,7 +130,7 @@ Vela fits its layout to the room it has, <Device mac ipad>in every window and ti
 - **The sidebar steps back** to its rail, unread counts and all, while the member list shows <Device mac ipad>in a window too narrow for both</Device><Device iphone>on the biggest iPhones held sideways</Device>.<Device ipad> Narrower still, both become panels, as on iPhone.</Device>
 - <Device mac ipad>**In a short window or tile,**</Device><Device iphone>**Held sideways, or in a short tile,**</Device> Comfortable density becomes Standard, so more messages fit.
 - **A card says so** when your Columns shows as Modern. **Keep Columns** brings it back at that size, and remembers.
-- **Your choice, size by size.** **By Window Size**, in **Settings → Messages** and **Settings → Layout**, chooses what Narrow, Medium, Wide and Short show, or turns Vela's picks off and keeps your own layout everywhere.
+- **Your choice.** Turn off **Fit layouts to the window**, at the top of **By Window Size** in **Settings → Messages** or **Settings → Layout**, and your layout stays as you set it at every size. Or leave it on, and choose what Narrow, Medium, Wide and Short show.
 
 </ShowcaseRow>
 
