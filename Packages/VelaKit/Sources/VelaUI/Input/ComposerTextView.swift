@@ -67,6 +67,16 @@ struct ComposerActions {
     var deleteBackwardAtStart: () -> Bool = { false }
 }
 
+/// What the composer's owner can have its text view do at once, where a
+/// binding reaches it only at the next update.
+@MainActor
+final class ComposerControl {
+    /// Takes what's being composed as typed, and reports the text
+    /// (`Coordinator.commitComposition()`). A send does it first, so the
+    /// message has all of it and the box can empty (#168).
+    var commitComposition: () -> Void = {}
+}
+
 /// Text to insert at the caret, delivered once per `id`.
 struct ComposerInsertion: Equatable {
     let id = UUID()
@@ -119,6 +129,8 @@ struct ComposerTextView: NSViewRepresentable {
     var suggestionPick: ComposerSuggestionPick?
     var maxLines = 8
     var actions: ComposerActions
+    /// Filled in with what the owner can have this text view do at once.
+    var control: ComposerControl?
 
     static let verticalInset: CGFloat = 7
 
@@ -181,6 +193,7 @@ struct ComposerTextView: NSViewRepresentable {
         textView.onWillCheckText = { [weak coordinator] in coordinator?.refreshIgnoredWords() }
         textView.textCheckingFilter = { [weak coordinator] results in coordinator?.filter(results) ?? results }
         textView.onWillChangeText = { [weak coordinator] in coordinator?.willChangeText() }
+        control?.commitComposition = { [weak coordinator] in coordinator?.commitComposition() }
 
         scrollView.documentView = textView
         coordinator.textView = textView
@@ -375,6 +388,24 @@ struct ComposerTextView: NSViewRepresentable {
                 changeInLength: delta,
                 inserted: isProgrammaticChange || isApplyingCompletion || isInserting || isWritingToolsActive
             )
+        }
+
+        // MARK: Composing
+
+        /// Takes what an input method is composing (a Japanese or Chinese
+        /// word not yet confirmed, an accent waiting for its letter) as
+        /// typed, and reports the text. It's marked text until then, which
+        /// the binding doesn't have, and which the box keeps when its text
+        /// is set: a send without this went without it and left it all in
+        /// the box, to go again with the next (#168). The input method lets
+        /// go of it too, so the next key starts afresh: unmarked only, the
+        /// next Japanese letter typed the word again in front of itself.
+        func commitComposition() {
+            guard let textView, textView.hasMarkedText() else { return }
+            textView.unmarkText()
+            textView.inputContext?.discardMarkedText()
+            let value = textView.string
+            if parent.text != value { parent.text = value }
         }
 
         // MARK: Writing Tools
@@ -610,6 +641,11 @@ struct ComposerTextView: NSViewRepresentable {
             }
             switch selector {
             case #selector(NSResponder.insertNewline(_:)):
+                // An input method that wants Return to confirm a word
+                // keeps it; one that passes it on (Korean, an accent) has
+                // let go of what it composed first. What's still marked is
+                // taken as typed, as they would, and Return does the rest.
+                commitComposition()
                 let flags = NSApp.currentEvent?.modifierFlags ?? []
                 if flags.contains(.shift) || flags.contains(.option) {
                     textView.insertNewlineIgnoringFieldEditor(nil)
@@ -1035,6 +1071,8 @@ struct ComposerTextView: UIViewRepresentable {
     var suggestionPick: ComposerSuggestionPick?
     var maxLines = 8
     var actions: ComposerActions
+    /// Filled in with what the owner can have this text view do at once.
+    var control: ComposerControl?
 
     static let verticalInset: CGFloat = 7
 
@@ -1065,6 +1103,7 @@ struct ComposerTextView: UIViewRepresentable {
         coordinator.lastTypingRequest = typingRequest
         coordinator.apply(appearance)
         coordinator.setInitialText(text)
+        control?.commitComposition = { [weak coordinator] in coordinator?.commitComposition() }
         return textView
     }
 
@@ -1246,6 +1285,20 @@ struct ComposerTextView: UIViewRepresentable {
         private func isKeyboardRewrite(range: NSRange, replacement: String, in textView: UITextView) -> Bool {
             guard range.length > 0, !replacement.isEmpty, range != textView.selectedRange else { return false }
             return ((textView.text ?? "") as NSString).substring(with: range) != replacement
+        }
+
+        // MARK: Composing
+
+        /// Takes what the keyboard is composing (a Japanese or Chinese word
+        /// not yet confirmed) as typed, and reports the text, as on the
+        /// Mac. The binding has it already, but the box keeps marked text
+        /// when its text is set: the Send button sent the message and left
+        /// it in the box, to go again (#168).
+        func commitComposition() {
+            guard let textView, textView.markedTextRange != nil else { return }
+            textView.unmarkText()
+            let value = textView.text ?? ""
+            if parent.text != value { parent.text = value }
         }
 
         // MARK: Editing
