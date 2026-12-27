@@ -1279,12 +1279,13 @@ struct VelaCommandCatalog {
     /// it closes that window, as ⌘W does everywhere else.
     ///
     /// On iPad (and iPhone with a keyboard), the window is the main one
-    /// (`MobileRootView`): Close Tab does the same there. With a sheet or
-    /// Activity in front of the conversation, or nothing to close (a
-    /// console), it does nothing: the tab behind them stays (Done or Esc
-    /// closes those). It's never dimmed there, as a dimmed ⌘W goes on to
-    /// iPadOS's own Close Window (`UIWindowScene.performClose(_:)`), which
-    /// would close Vela's window.
+    /// (`MobileRootView`): Close Tab does the same there. With Settings in
+    /// front, it closes Settings, as ⌘W closes the Mac's Settings window.
+    /// With another sheet or Activity in front of the conversation, or
+    /// nothing to close (a console), it does nothing: the tab behind them
+    /// stays (Done or Esc closes those). It's never dimmed there, as a
+    /// dimmed ⌘W goes on to iPadOS's own Close Window
+    /// (`UIWindowScene.performClose(_:)`), which would close Vela's window.
     func closeTab(inMainWindow: Bool) -> VelaCommand {
         guard inMainWindow else {
             #if os(macOS)
@@ -1295,11 +1296,16 @@ struct VelaCommandCatalog {
             ) { Self.closeKeyWindow() }
             #else
             // Enabled, so ⌘W stays Vela's (see above).
+            let uiState = uiState
             return VelaCommand(
                 id: "file.closeTab", category: .tabs, title: "Close Tab",
                 summary: "Leaves, hides or closes the selected channel or conversation",
+                menuTitle: uiState.showsSettingsInFront ? "Close Settings" : "Close Tab",
                 shortcut: Shortcuts.closeTab, showsInPalette: false
-            ) {}
+            ) {
+                // What's in front when it's pressed, as Done does.
+                if uiState.showsSettingsInFront { uiState.showsSettings = false }
+            }
             #endif
         }
         let app = app

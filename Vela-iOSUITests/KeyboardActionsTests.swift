@@ -6,8 +6,8 @@ import XCTest
 
 /// With a keyboard on iPad (and iPhone): File → Close Tab (⌘W) closes the
 /// conversation that's open, as in the Mac's main window, asking first
-/// where that asks, leaving what's behind a sheet or Activity alone, and a
-/// console, without closing Vela's window; the keys
+/// where that asks; it closes Settings, and leaves what's behind Activity
+/// alone, and a console, without closing Vela's window; the keys
 /// staying in the message box as a key moves to the next conversation
 /// (and the on-screen keyboard going down as a touch does); and the
 /// Activity list's keys: ↑ and ↓, ⌘Z and Esc (Return and Delete too, which
@@ -94,15 +94,20 @@ final class KeyboardActionsTests: XCTestCase {
         XCTAssertTrue(swift.waitForExistence(timeout: 5), "still there")
     }
 
-    func testCommandWLeavesTheConversationBehindSettingsAlone() {
+    /// ⌘W with Settings in front closes Settings, as it closes the Mac's
+    /// Settings window: not the conversation behind it, nor Vela's window.
+    func testCommandWClosesSettingsAndLeavesTheConversationBehindIt() {
         launch()
         open("Conversation with marisol")
+        let composer = app.textViews["composer"]
+        let conversation = composer.label
         app.typeKey(",", modifierFlags: .command)
         let settings = app.navigationBars["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "Settings")
         app.typeKey("w", modifierFlags: .command)
-        expectTheWindowStaysOpen(showing: settings, "Settings, after ⌘W")
-        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(settings.waitForNonExistence(timeout: 5), "⌘W closed Settings")
+        expectTheWindowStaysOpen(showing: composer, "the conversation, after ⌘W closed Settings")
+        XCTAssertEqual(composer.label, conversation, "the same conversation, still open")
         let marisol = row("Conversation with marisol")
         showSidebar(for: marisol)
         XCTAssertTrue(marisol.waitForExistence(timeout: 5), "⌘W didn't close what was behind Settings")

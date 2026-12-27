@@ -292,8 +292,10 @@ struct CommandSummaryTests {
 }
 
 /// File → Close Tab (⌘W) on the Mac: dimmed with nothing to close, as its
-/// menus are. (iPhone and iPad keep it on, so iPadOS's Close Window never
-/// takes ⌘W: `KeyboardActionsTests` in the iOS UI tests checks that.)
+/// menus are, and Close in any other window, such as Settings. (iPhone and
+/// iPad keep it on, so iPadOS's Close Window never takes ⌘W, and close
+/// Settings with it: `KeyboardActionsTests` in the iOS UI tests checks
+/// that.)
 @MainActor
 @Suite("Close Tab")
 struct CloseTabCommandTests {
@@ -316,5 +318,20 @@ struct CloseTabCommandTests {
         let close = catalog.closeTab(inMainWindow: true)
         #expect(close.isEnabled)
         #expect(close.resolvedMenuTitle == "Close Conversation")
+    }
+
+    @Test func theMacClosesAnyOtherWindowInFront() throws {
+        let app = AppModel.demo()
+        let themes = FileManager.default.temporaryDirectory.appending(path: "VelaCloseTabTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: themes) }
+        let catalog = VelaCommandCatalog(VelaCommandContext(
+            app: app, themeStore: ThemeStore(userThemesDirectory: themes), uiState: UIState(),
+            openWindow: EnvironmentValues().openWindow,
+            openSettings: EnvironmentValues().openSettings
+        ))
+        let close = catalog.closeTab(inMainWindow: false)
+        #expect(close.id == "file.close")
+        #expect(close.resolvedMenuTitle == "Close")
+        #expect(close.isEnabled)
     }
 }
