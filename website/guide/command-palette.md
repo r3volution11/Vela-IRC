@@ -61,7 +61,7 @@ The line at the top of the list says which list it's showing, and how to get to 
 
 ## The Palette
 
-<kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open the palette, which floats at the top of the window. Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.
+<kbd>⌘P</kbd> and <kbd>⌃⌘T</kbd> open the palette, which floats at the top of the window. Start typing to filter; matching is fuzzy, so `vl` finds `#vela`. Move with <kbd>↑</kbd> <kbd>↓</kbd> (or <kbd>⌃P</kbd> <kbd>⌃N</kbd>), press <kbd>Return</kbd> to choose and <kbd>Esc</kbd> to close. Pressing the same shortcut again also closes it.<Device touch> With a keyboard, the field has the keys as the palette opens, and closing it gives them back to the message box. Without one, tap the field to type: the on-screen keyboard doesn't come up over the list until you do.</Device>
 
 ## Go to a Conversation
 

@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import Testing
+import VelaCore
 import VelaTheme
 @testable import VelaUI
 
@@ -170,5 +171,50 @@ struct ShortcutGlyphTests {
         #expect(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.nextNetwork) == "⌃⌘]")
         #expect(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.moveTabBack) == "⌥⇧⌘[")
         #expect(ShortcutGlyphs.string(for: VelaCommandCatalog.Shortcuts.moveNetworkForward) == "⌃⌥⌘]")
+    }
+}
+
+/// ⌘P and ⌃⌘T, from the menu bar or by their shortcut: the palette's field
+/// takes the keys, since a key opened it (`MenuInvocation`), and closing
+/// gives them back to the message box. Run from the palette or Search or
+/// Commands, or opened by touch, it goes by GameController, as before.
+@MainActor
+@Suite("Palette opened by its shortcut")
+struct PaletteShortcutTests {
+    private func catalog(_ uiState: UIState) -> (VelaCommandCatalog, URL) {
+        let themes = FileManager.default.temporaryDirectory.appending(path: "VelaPaletteShortcutTests-\(UUID().uuidString)")
+        let catalog = VelaCommandCatalog(VelaCommandContext(
+            app: .demo(), themeStore: ThemeStore(userThemesDirectory: themes), uiState: uiState,
+            openWindow: EnvironmentValues().openWindow,
+            openSettings: EnvironmentValues().openSettings
+        ))
+        return (catalog, themes)
+    }
+
+    @Test func theMenuAndTheShortcutCountAsAKey() {
+        let uiState = UIState()
+        let (catalog, themes) = catalog(uiState)
+        defer { try? FileManager.default.removeItem(at: themes) }
+        MenuInvocation.run(catalog.goToConversation.perform)
+        #expect(uiState.commandPalette == .buffers)
+        #expect(uiState.commandPaletteByShortcut)
+        #expect(!MenuInvocation.isRunning, "only while the command runs")
+        // Pressed again, it closes.
+        MenuInvocation.run(catalog.goToConversation.perform)
+        #expect(uiState.commandPalette == nil)
+        MenuInvocation.run(catalog.selectTheme.perform)
+        #expect(uiState.commandPalette == .themes)
+        #expect(uiState.commandPaletteByShortcut)
+    }
+
+    @Test func runAnotherWayItGoesByGameController() {
+        let uiState = UIState()
+        let (catalog, themes) = catalog(uiState)
+        defer { try? FileManager.default.removeItem(at: themes) }
+        uiState.commandPaletteByShortcut = true
+        // The palette and Search or Commands call `perform` themselves.
+        catalog.goToConversation.perform()
+        #expect(uiState.commandPalette == .buffers)
+        #expect(!uiState.commandPaletteByShortcut)
     }
 }
