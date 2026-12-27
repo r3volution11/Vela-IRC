@@ -47,7 +47,7 @@ export const FEATURES = {
     code: [
       ui('Updates/**'),
       ui('WhatsNew/**'),
-      ui('Resources/{CHANGELOG.md,WhatsNew/**}'),
+      ui('Resources/{RELEASE-NOTES.md,WhatsNew/**}'),
       ui('Commands/UpdateChannelCommands.swift'),
       ui('Settings/UpdatesPane.swift'),
       core('{WhatsNew,AppVersion}.swift'),

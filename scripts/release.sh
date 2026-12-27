@@ -19,17 +19,18 @@
 #                         on origin, unless --beta-number gives it. The app
 #                         gets VELA_VERSION_LABEL = "Beta <N>" (Info.plist's
 #                         VelaVersionLabel); a stable release gets it empty.
-#                         The release notes are CHANGELOG.md's "## Unreleased"
-#                         section and scripts/release-notes-footer-beta.md.
+#                         The release notes are RELEASE-NOTES.md's
+#                         "## Unreleased" section and
+#                         scripts/release-notes-footer-beta.md.
 #                         The feed lives on main: --publish commits the item on
 #                         top of origin/main in a temporary worktree (your
 #                         checkout stays on next), merges that commit into
 #                         next, and pushes main, then next.
 #
 # Before archiving (after the quick certificate checks), it runs the preflight
-# checks (scripts/release-preflight.sh): git, version and changelog, CI, the
-# GIF key, the adult-domain list, generated files, the bundled Alfred
-# workflow, the package tests, the website, the media sites
+# checks (scripts/release-preflight.sh): git, version, changelog and release
+# notes, CI, the GIF key, the adult-domain list, generated files, the bundled
+# Alfred workflow, the package tests, the website, the media sites
 # (scripts/check-media-sites.sh) and the scroll benchmark
 # (scripts/benchmark-scroll.sh). If one fails, no release is built. Once the DMG is made, notarized and stapled, scripts/verify-release.sh
 # checks the app inside it, and a failure there stops the release too. A
@@ -46,10 +47,12 @@
 # DMG, then pushes the feed's commit to main and waits for velairc.app to
 # serve it. The feed goes last, so the updater never offers a release whose download isn't there
 # yet. The tag is signed when git has a signing key (user.signingkey or
-# tag.gpgSign), and annotated otherwise. The release notes are CHANGELOG.md's
-# section for the version followed by scripts/release-notes-footer.md, written
-# to build/release/release-notes.md, unless --notes gives a file; the feed
-# shows the changelog section. Whether gh and the 1Password CLI are ready, the
+# tag.gpgSign), and annotated otherwise. The release notes are the short
+# notes people read, RELEASE-NOTES.md's section for the version, followed by
+# scripts/release-notes-footer.md (whose "Full changelog" link is to the
+# detailed CHANGELOG.md as of the tag), written to
+# build/release/release-notes.md, unless --notes gives a file; the feed
+# shows the same section. Whether gh and the 1Password CLI are ready, the
 # update key in 1Password matches Vela/Info.plist, and there are notes is
 # checked before anything is built. If a publishing step fails, nothing is
 # deleted: it prints the commands left to finish by hand. See
@@ -65,7 +68,7 @@
 #                        --adhoc, --skip-notarize, --skip-preflight or
 #                        --allow-dirty.
 #   --notes <file>       With --publish: the release notes, instead of the ones
-#                        made from CHANGELOG.md.
+#                        made from RELEASE-NOTES.md.
 #   --skip-notarize      Sign, but don't notarize (for testing the pipeline).
 #   --adhoc              No Developer ID at all (local testing). Skips the git,
 #                        version and CI checks, the media check and the scroll
@@ -125,6 +128,7 @@ invoked_from=$PWD
 cd "${0:A:h}/.."
 source scripts/lib/release-checks.zsh
 source scripts/lib/release-channels.zsh
+source scripts/lib/release-notes.zsh
 source scripts/lib/sparkle.zsh
 source scripts/lib/klipy.zsh
 
@@ -214,28 +218,12 @@ display_version=$(release_display_version "$version" "$channel" "$beta_number")
 release_title="Vela $display_version"
 notes_footer=scripts/release-notes-footer.md
 [[ $channel == beta ]] && notes_footer=scripts/release-notes-footer-beta.md
-changelog_notes=""
+release_notes=""
 built_commit=""
 # The in-app updater's feed, and where Xcode puts Sparkle's tools.
 appcast=website/public/appcast.xml
 appcast_notes=""
 derived_data=build/DerivedData-release
-
-# changelog_section <version>: the body of CHANGELOG.md's "## <version> - …"
-# section, without its heading or the blank lines around it.
-changelog_section() {
-  [[ -f CHANGELOG.md ]] || return 0
-  awk -v version="$1" '
-    /^## / {
-      if (found) exit
-      heading = $2
-      gsub(/^\[|\]$/, "", heading)
-      found = (heading == version)
-      next
-    }
-    found && (NF || started) { started = 1; print }
-  ' CHANGELOG.md
-}
 
 # Every check's result, for the summary printed once, when the script ends
 # (however it ends) or just before it stops on a failed check.
@@ -336,8 +324,9 @@ if (( publish )); then
     || fail "--publish needs the GitHub CLI (gh): brew install gh, then gh auth login."
   gh auth status --hostname github.com >/dev/null 2>&1 \
     || fail "--publish needs gh signed in to GitHub: run gh auth login."
-  # A stable release's notes are its version's changelog section; a beta's
-  # are "## Unreleased", everything since the last stable release.
+  # A stable release's notes are its version's section of RELEASE-NOTES.md
+  # (lib/release-notes.zsh); a beta's are "## Unreleased", everything since
+  # the last stable release.
   notes_section=$version
   [[ $channel == beta ]] && notes_section=Unreleased
   if [[ -n "$notes_file" ]]; then
@@ -346,18 +335,17 @@ if (( publish )); then
     [[ -f "$notes_file" && -s "$notes_file" ]] || fail "The release notes file $notes_file is missing or empty."
     notes_from="given with --notes"
   else
-    changelog_notes=$(changelog_section "$notes_section")
-    # Headings, blank lines and HTML comments aren't entries.
-    if [[ -z "$(print -r -- "$changelog_notes" | grep -vE '^[[:space:]]*(#|<!--|$)' || true)" ]]; then
+    release_notes=$(release_notes_section "$notes_section")
+    if ! print -r -- "$release_notes" | release_notes_has_entries; then
       if [[ $channel == beta ]]; then
-        fail "CHANGELOG.md's \"## Unreleased\" section has no entries to make the beta's release notes from. List what's new since the last stable release there (docs/RELEASING.md, \"Beta Releases\"), or give the notes with --notes <file>."
+        fail "$release_notes_file's \"## Unreleased\" section has no entries to make the beta's release notes from. Write what's new since the last stable release there, in short (docs/RELEASING.md, \"Beta Releases\"), or give the notes with --notes <file>."
       fi
-      fail "CHANGELOG.md has no \"## $version\" section with entries to make the release notes from. Write it (docs/RELEASING.md, \"Before each release\"), or give the notes with --notes <file>."
+      fail "$release_notes_file has no \"## $version\" section with entries to make the release notes from. Write it (docs/RELEASING.md, \"Before each release\"), or give the notes with --notes <file>."
     fi
     [[ -s "$notes_footer" ]] \
       || fail "$notes_footer, the end of the release notes, is missing. Restore it from git, or give the notes with --notes <file>."
     notes_file="$out/release-notes.md"
-    notes_from="CHANGELOG.md's \"## $notes_section\" section and $notes_footer, written when the build starts"
+    notes_from="$release_notes_file's \"## $notes_section\" section and $notes_footer, written when the build starts"
   fi
   # The update: the key in 1Password must be the one Vela/Info.plist trusts
   # (1Password asks now, not after the long build), and the feed must take
@@ -386,10 +374,10 @@ if (( publish )); then
   node website/scripts/appcast.mjs can-add "$appcast_to_check" "${appcast_identity[@]}" \
     || fail "$appcast$feed_where doesn't take $display_version ($build_number) (above). If the build is already in it, bump CURRENT_PROJECT_VERSION."
   [[ $channel == beta ]] && rm -f "$appcast_to_check"
-  # The feed shows the changelog section (or, without one, the --notes file).
-  appcast_notes=$(changelog_section "$notes_section")
-  if [[ -z "$(print -r -- "$appcast_notes" | grep -vE '^[[:space:]]*(#|<!--|$)' || true)" ]]; then
-    [[ -f "$notes_file" ]] || fail "CHANGELOG.md has no \"## $notes_section\" section for the update feed's release notes."
+  # The feed shows the same short notes (or, without them, the --notes file).
+  appcast_notes=$(release_notes_section "$notes_section")
+  if ! print -r -- "$appcast_notes" | release_notes_has_entries; then
+    [[ -f "$notes_file" ]] || fail "$release_notes_file has no \"## $notes_section\" section for the update feed's release notes."
     appcast_notes=$(<"$notes_file")
   fi
   if [[ $channel == beta ]]; then
@@ -458,17 +446,18 @@ fi
 rm -rf "$out"
 mkdir -p "$out"
 
-# The release notes for --publish: CHANGELOG.md's section for this version,
-# with its relative links (such as ROADMAP.md) pointing at the files on GitHub
-# as of the tag, then the standard footer. Written now, so they can be read
-# while the release builds.
-if (( publish )) && [[ -n "$changelog_notes" ]]; then
+# The release notes for --publish: RELEASE-NOTES.md's section for this
+# version, with its relative links (such as ROADMAP.md) pointing at the files
+# on GitHub as of the tag, then the standard footer, whose "Full changelog"
+# (blob/main/CHANGELOG.md) is the detailed changelog as of the tag too.
+# Written now, so they can be read while the release builds.
+if (( publish )) && [[ -n "$release_notes" ]]; then
   step "Writing the release notes"
   {
-    print -r -- "$changelog_notes" \
+    print -r -- "$release_notes" \
       | sed -E "s|\]\(([^):/#[:space:]][^):[:space:]]*)\)|](https://github.com/$github_repo/blob/$tag/\1)|g"
     print
-    cat "$notes_footer"
+    sed "s|/$github_repo/blob/main/CHANGELOG.md|/$github_repo/blob/$tag/CHANGELOG.md|g" "$notes_footer"
   } > "$notes_file"
   print "    $notes_file"
 fi

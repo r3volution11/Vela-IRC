@@ -22,6 +22,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `update-alfred-workflow.sh` | Refreshes the Alfred workflow Vela bundles |
 | `verify-release.sh`, `verify-appstore.sh` | Check a built disk image or store build |
 | `ci-changes.mjs` | Says which CI jobs a pull request needs, from the files it changes ([What CI Runs](../CONTRIBUTING.md#what-ci-runs)). `node scripts/ci-changes.mjs --help` |
+| `release-notes.sh` | Prints a release's short notes from `RELEASE-NOTES.md`, as Markdown or with `--plain` as text for TestFlight's What to Test and the App Store's What's New ([Release notes](../docs/RELEASING.md#release-notes)) |
 
 **Only the maintainer runs these,** or someone they ask: they sign, publish, use the maintainer's keys, or take over the screen.
 
@@ -32,7 +33,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `release.sh` | Builds a signed, notarized Vela.dmg; `--publish` tags and publishes the release |
 | `make-dmg.sh` | Makes the disk image (`release.sh` runs it) |
 | `release-store.sh` | Builds for the App Store; `--upload` uploads to App Store Connect, tags the commit and runs `testflight.sh` |
-| `testflight.sh` | Waits for App Store Connect to process an upload, writes its What to Test and checks the TestFlight group; with `--external`, adds it to an external group by way of Beta App Review; lists and adds testers |
+| `testflight.sh` | Waits for App Store Connect to process an upload, writes its What to Test (by default, the version's short notes from `RELEASE-NOTES.md`) and checks the TestFlight group; with `--external`, adds it to an external group by way of Beta App Review; lists and adds testers |
 | `klipy-key.sh` | Writes the GIF search key from the password manager into the git-ignored `Config/Secrets.xcconfig` |
 | `sparkle-key.sh` | Manages the update signing key |
 

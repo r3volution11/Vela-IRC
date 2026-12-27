@@ -18,8 +18,8 @@
 //         screen code, themes, the iOS app and its UI tests, the project,
 //         the package manifest, build settings and the workflows.
 //   site  The website job (npm test, docs:build, docs:check): the website,
-//         CHANGELOG.md, docs/, and the Swift sources the site's generated
-//         reference pages read.
+//         RELEASE-NOTES.md (the changelog page), CHANGELOG.md, docs/, and
+//         the Swift sources the site's generated reference pages read.
 //
 // With no BASE (a push to main, next or vela-2, or a manual run) all three
 // are true: pushes run everything, so what a pull request skipped is
@@ -34,9 +34,10 @@ import { fileURLToPath } from 'node:url';
 
 /** Docs no test reads: changing only these skips the app's jobs. */
 export function isDocsOnly(file) {
-  // Read by Swift tests: the What's New and changelog tests, the theme
-  // token table, the terms the app shows, the media sites page.
-  const readByTests = ['CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md', 'website/reference/media-sites.md'];
+  // Read by Swift tests: the release notes What's New shows and the
+  // changelog they're checked against, the theme token table, the terms
+  // the app shows, the media sites page.
+  const readByTests = ['RELEASE-NOTES.md', 'CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md', 'website/reference/media-sites.md'];
   if (readByTests.includes(file)) return false;
   if (file.startsWith('Packages/')) return false;
   if (file.startsWith('website/')) return true;
@@ -64,7 +65,7 @@ export function touchesUI(file) {
 
 /** What velairc.app is built from. */
 export function touchesSite(file) {
-  return file.startsWith('website/') || file === 'CHANGELOG.md' || file.startsWith('docs/')
+  return file.startsWith('website/') || file === 'RELEASE-NOTES.md' || file === 'CHANGELOG.md' || file.startsWith('docs/')
     || file.startsWith('Packages/VelaKit/Sources/') || file.startsWith('.github/workflows/')
     || file === 'scripts/ci-changes.mjs';
 }

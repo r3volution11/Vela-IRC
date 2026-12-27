@@ -1,5 +1,5 @@
 // A markdown-it plugin for content included from the repository root, such
-// as CHANGELOG.md (<!--@include: ../CHANGELOG.md-->). Its relative links
+// as RELEASE-NOTES.md (<!--@include: ../RELEASE-NOTES.md-->). Its relative links
 // ("ROADMAP.md", "docs/THEMES.md") are written for GitHub, so on the site
 // they would point at pages that don't exist and fail the dead-link check.
 //
@@ -18,7 +18,9 @@ const GITHUB_BLOB = 'https://github.com/r3volution11/Vela-IRC/blob/main/'
 
 /** Repository files that have a page of their own on the site. */
 const sitePages: Record<string, string> = {
-  'CHANGELOG.md': '/changelog',
+  // The changelog page shows the short release notes; the full,
+  // detailed CHANGELOG.md is for contributors and stays on GitHub.
+  'RELEASE-NOTES.md': '/changelog',
   'docs/THEMES.md': '/customize/creating-themes',
   'docs/THEME-CREDITS.md': '/help/license#theme-credits',
   'THIRD_PARTY_NOTICES.md': '/help/license',

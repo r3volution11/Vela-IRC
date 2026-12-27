@@ -30,12 +30,12 @@ struct WhatsNewHeadlinesTests {
 
     /// A version without headlines is the notes alone, as before.
     @Test func windowContentCarriesThemByVersion() {
-        let changelog = "# Changelog\n\n## 2.6 - Unreleased\n\n- Custom.\n\n## 2.5 - 2026-12-20\n\n- Tiles.\n\n## 1.6.1 - 2026-12-04\n\n- Fixed.\n"
-        #expect(WhatsNewContent.make(version: "2.6", changelog: changelog).headlines.map(\.clip)
+        let notes = "# What's New in Vela\n\n## 2.6 - Unreleased\n\n- Custom.\n\n## 2.5 - 2026-12-20\n\n- Tiles.\n\n## 1.6.1 - 2026-12-04\n\n- Fixed.\n"
+        #expect(WhatsNewContent.make(version: "2.6", notes: notes).headlines.map(\.clip)
             == ["mac-custom-formats", "mac-narrow-window"])
-        #expect(WhatsNewContent.make(version: "2.5", changelog: changelog).headlines.isEmpty)
-        #expect(WhatsNewContent.make(version: "1.6.1", changelog: changelog).headlines.isEmpty)
-        #expect(WhatsNewContent.make(version: "2.6", changelog: nil).headlines.count == 2)
+        #expect(WhatsNewContent.make(version: "2.5", notes: notes).headlines.isEmpty)
+        #expect(WhatsNewContent.make(version: "1.6.1", notes: notes).headlines.isEmpty)
+        #expect(WhatsNewContent.make(version: "2.6", notes: nil).headlines.count == 2)
     }
 
     // MARK: The clips

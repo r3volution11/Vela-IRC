@@ -4,19 +4,22 @@
 
 import Foundation
 
-/// CHANGELOG.md, as bundled with the app (Resources/CHANGELOG.md is a
-/// link to the repository's own, so it's always the one being released),
-/// and the parts What's New shows.
-enum Changelog {
-    /// Where "Full changelog" goes.
-    static let fullChangelogURL = URL(string: "https://velairc.app/changelog")!
-    /// Relative links in the changelog are to files in the repository.
+/// RELEASE-NOTES.md, the short notes people read about each release, as
+/// bundled with the app (Resources/RELEASE-NOTES.md is a link to the
+/// repository's own, so it's always the one being released), and the
+/// parts What's New shows. The detailed CHANGELOG.md, for anyone working
+/// on Vela, isn't in the app.
+enum ReleaseNotes {
+    /// Where All Releases goes: velairc.app's changelog page, which shows
+    /// RELEASE-NOTES.md. The apps keep this address.
+    static let allReleasesURL = URL(string: "https://velairc.app/changelog")!
+    /// Relative links in the notes are to files in the repository.
     static let repositoryURL = URL(string: "https://github.com/r3volution11/Vela-IRC/blob/main/")!
     static let websiteURL = URL(string: "https://velairc.app")!
 
-    /// The bundled CHANGELOG.md, or nil if it's missing.
+    /// The bundled RELEASE-NOTES.md, or nil if it's missing.
     static func bundledText() -> String? {
-        guard let url = Bundle.module.url(forResource: "CHANGELOG", withExtension: "md") else { return nil }
+        guard let url = Bundle.module.url(forResource: "RELEASE-NOTES", withExtension: "md") else { return nil }
         return try? String(contentsOf: url, encoding: .utf8)
     }
 
@@ -160,10 +163,10 @@ enum Changelog {
         return string
     }
 
-    /// A relative link from the changelog, made absolute.
+    /// A relative link from the notes, made absolute.
     static func resolve(_ link: String) -> URL? {
         if link.hasPrefix("/") { return URL(string: link, relativeTo: websiteURL)?.absoluteURL }
-        if link.hasPrefix("#") { return URL(string: link, relativeTo: fullChangelogURL)?.absoluteURL }
+        if link.hasPrefix("#") { return URL(string: link, relativeTo: allReleasesURL)?.absoluteURL }
         return URL(string: link, relativeTo: repositoryURL)?.absoluteURL
     }
 }

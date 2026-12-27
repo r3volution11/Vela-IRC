@@ -124,7 +124,7 @@ Vela from the Mac App Store updates through the App Store instead, like any app 
 The App Store keeps Vela up to date, like any app from it: by itself, with automatic app updates on, or when you tap **Update** on Vela's page in the App Store. Vela on iPhone and iPad has no update settings of its own and no beta versions.
 :::
 
-The first time a new version opens, **What's New in Vela** shows what changed in it, with anything you need to know first, such as a setting that works differently now. A release with headline features, such as 2.0, starts with short clips of them, each with a title and a line about it; they play muted, and wait for you to press **Play** with [Reduce Motion](/guide/accessibility#motion) on. The [changelog](/changelog) lists what changed in every release.
+The first time a new version opens, **What's New in Vela** shows what changed in it, in short: its highlights and the fixes you'd notice, after anything you need to know first, such as a setting that works differently now. A release with headline features, such as 2.0, starts with short clips of them, each with a title and a line about it; they play muted, and wait for you to press **Play** with [Reduce Motion](/guide/accessibility#motion) on. **All Releases** opens the [changelog](/changelog), with the same short notes for every release. Every detail of every change is in the [full changelog](https://github.com/r3volution11/Vela-IRC/blob/main/CHANGELOG.md) on GitHub.
 
 ::: device mac
 Press <kbd>Return</kbd> or <kbd>Esc</kbd> to close it, and choose **Help → What's New in Vela** (or **Help: What's New in Vela** in [Search or Commands](/guide/command-palette#run-a-command)) to see it again.
