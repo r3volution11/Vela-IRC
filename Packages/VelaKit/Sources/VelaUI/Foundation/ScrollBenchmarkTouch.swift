@@ -109,6 +109,9 @@ final class ScrollBenchmarkRunner: NSObject {
                 // does; --bench-tiles works here as there.
                 notes.append("resize skipped: it's Mac-only")
                 continue
+            case .restyle:
+                notes.append("restyle skipped: it's Mac-only")
+                continue
             }
             if !results.isEmpty {
                 let accessibilityAfter = Self.accessibilityIsActive

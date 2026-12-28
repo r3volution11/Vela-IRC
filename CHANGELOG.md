@@ -27,6 +27,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The console's message box names a command that works.** In a network's console, the message box said "Type /commands for the server", but Vela has no `/commands`: it went to the server as it was, and most servers, Libera.Chat's and OFTC's among them, answered "Unknown command". It now says "Type a command, like /join #channel". ([#146]; issue [#96]; `VelaUI/Input/InputBar.swift`)
 - **Return sends after Writing Tools on the Mac.** Once Writing Tools had worked on your message, or its button by the message had opened and gone, as it can when you switch to another app and back, macOS could go on saying Writing Tools was busy. Vela believed it, so in that message box **Return** didn't send, and **Tab** and **Esc** did nothing, until you went to another conversation and back. Now they wait only while Writing Tools is really working: its session is open and macOS says so. A session macOS ends without telling Vela ends at your next key, and that key does what it should. ([#158]; issue [#155]; `VelaUI/Input/ComposerTextView.swift`: `endFinishedWritingToolsSession()`)
 - **Sending a word you're still composing sends it once, with the rest.** Typing in Japanese or Chinese, a word you haven't confirmed yet isn't part of the message until you do. The Send button sent the message without it on a Mac (with it on iPhone and iPad) and left everything in the message box, where confirming the word and sending again sent it all a second time. Now **Send** takes the word as you typed it, sends the whole message once and leaves the box empty, and the next word starts afresh. **Return** still confirms the word first, as in other apps. ([#172], merged by way of [#175]; issue [#168]; `VelaUI/Input/ComposerTextView.swift`: `ComposerControl.commitComposition`, `VelaUI/Input/InputBar.swift`)
+- **Changing the message layout no longer stalls a long conversation.** Switching between Classic, Modern, Columns and Custom, by hand or as Vela fits the layout to the window, laid out again every message SwiftUI was keeping from the conversation, not only those on screen: the ones you'd scrolled past, and the first screen of its history, laid out as it opened. The window stopped for that long, longer the further you'd scrolled and on older Macs. Now the messages near those on screen change at once, and the rest as you scroll toward them, before they show; the same goes for a new density or message spacing. Your place, jumps, Page Up and Page Down, Home and End, and VoiceOver are as before. ([#182]; issue [#54]; `VelaUI/Chat/Messages/StyleHold.swift`: `StyleHold`, `VelaUI/Chat/Messages/MessageRowView.swift`: `DisplayItemRow`, `VelaUI/Chat/MessageListView.swift`)
 
 ### For Contributors
 
@@ -34,6 +35,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The short notes come from `RELEASE-NOTES.md`.** The GitHub release, the update window, TestFlight's What to Test and the App Store's What's New are made from it, `scripts/release-notes.sh` prints a version's (`--plain` for the stores), the preflight checks its headings against this file's, `WhatsNewUITests` keeps each release's short, and the app no longer bundles `CHANGELOG.md`. ([#171]; `scripts/lib/release-notes.zsh`, `scripts/release-notes.sh`, `scripts/release-preflight.sh`, `Packages/VelaKit/Tests/VelaUITests/WhatsNewUITests.swift`)
 - **TestFlight: `--external`.** `scripts/testflight.sh --external "IRC Friends"`, and `release-store.sh`, add a build to an external group by way of Beta App Review. ([#127]; `scripts/testflight.sh`, `scripts/lib/testflight.swift`)
 - **A feature map and `npm run impact`.** `website/scripts/features.mjs` ties each feature to its pages, code, settings, CHANGELOG leads and developer docs, pages name what else they cover in `covers:`, and `npm run impact` in `website/` lists what a change should update; CI's Docs impact job writes it to each pull request's summary. ([#45]; `website/scripts/features.mjs`, `website/scripts/impact.mjs`)
+- **The scroll benchmark's `restyle` switches the message layout** six times at the newest line and six up the channel, and reports each switch's longest stall, when asked for by name (`-- --bench-scenarios restyle`). ([#182]; issue [#54]; `VelaUI/Foundation/ScrollBenchmark.swift`)
 - **The scroll benchmark's sweep-a11y measures SwiftUI's accessibility,** turning it on as a client does, and comparisons leave out what another app changed. ([#121]; issue [#120]; `VelaUI/Foundation/ScrollBenchmark.swift`, `scripts/benchmark-scroll.sh`, `scripts/lib/benchmark-scroll.py`)
 - **CI runs a failed iOS audit test once more.** ([#154]; `.github/workflows/ci.yml`)
 - **CI emails the maintainer about stars and forks,** by a comment on the Stars and forks issue; on `main`. ([#176]; issue [#178]; `.github/workflows/stars-and-forks.yml`)
@@ -54,6 +56,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **Builds 18 and 19 for TestFlight.** ([#124], [#175])
 
 [#45]: https://github.com/r3volution11/Vela-IRC/pull/45
+[#54]: https://github.com/r3volution11/Vela-IRC/issues/54
 [#64]: https://github.com/r3volution11/Vela-IRC/issues/64
 [#75]: https://github.com/r3volution11/Vela-IRC/issues/75
 [#78]: https://github.com/r3volution11/Vela-IRC/issues/78
@@ -133,6 +136,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#176]: https://github.com/r3volution11/Vela-IRC/pull/176
 [#177]: https://github.com/r3volution11/Vela-IRC/pull/177
 [#178]: https://github.com/r3volution11/Vela-IRC/issues/178
+[#182]: https://github.com/r3volution11/Vela-IRC/pull/182
 [#183]: https://github.com/r3volution11/Vela-IRC/pull/183
 
 ## 2.6 - 2026-12-24

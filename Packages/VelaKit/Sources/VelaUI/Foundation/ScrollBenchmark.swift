@@ -21,7 +21,7 @@ import VelaTheme
 /// does, measures how smoothly and how cheaply, writes the numbers and quits.
 ///
 ///     Vela --demo --scroll-benchmark --bench-output /path/result.json
-///          [--bench-scenarios slow,medium,fling,jump,sweep,sweep-a11y] [--bench-mix full|text]
+///          [--bench-scenarios slow,medium,fling,jump,sweep,sweep-a11y,restyle] [--bench-mix full|text]
 ///          [--bench-size 1280x800] [--bench-window invisible|visible]
 ///          [--bench-pointer none|list] [--bench-screen <n>]
 ///          [--bench-accessibility auto|on] [--bench-label <text>]
@@ -56,6 +56,12 @@ import VelaTheme
 ///   `--bench-other-tiles still` turns `navigation.animateOtherTiles` and
 ///   `navigation.playMediaInOtherTiles` off, so the other tiles hold still
 ///   and show still frames; `moving`, the default, leaves them on.
+/// - `--bench-scenarios restyle` switches the message style by hand, as
+///   Settings → Messages' cards do: Columns, Classic, Custom, Modern,
+///   Custom and Modern, at the newest line and then halfway up the
+///   channel, a second each, and puts the style back. Each switch's
+///   longest stall and frame, main-thread time and instructions are in
+///   the scenario's `switches` and the summary.
 /// - Scenarios, in order: `slow` (short swipes up, as when reading back),
 ///   `medium` (steady swipes that glide), `fling` (hard flings up to the
 ///   top, then down to the bottom), `jump` (to the top and back to the
@@ -174,9 +180,12 @@ struct ScrollBenchmarkOptions {
         /// held still for 0.35 s (a rest, which saves the shares: one
         /// layout), six times; asked for by name only.
         case resizePauses = "resize-pauses"
+        /// The message style switched by hand, a second a switch, at the
+        /// newest line and up the channel; asked for by name only.
+        case restyle
     }
 
-    var scenarios: [Scenario] = Scenario.allCases.filter { $0 != .resize && $0 != .resizePauses }
+    var scenarios: [Scenario] = Scenario.allCases.filter { $0 != .resize && $0 != .resizePauses && $0 != .restyle }
     /// `--bench-tiles <n>`: how many tiles the window has (1: none).
     var tiles = 1
     /// `--bench-traffic <lines a second>`: lines arriving in the other
@@ -359,6 +368,7 @@ final class ScrollBenchmarkRunner: NSObject {
             case .sweepAccessibility: await sweep(named: "sweep-a11y")
             case .resize: await resize(pausing: false)
             case .resizePauses: await resize(pausing: true)
+            case .restyle: await restyle()
             }
             let accessibilityAfter = accessibilityIsOn()
             if !results.isEmpty {
@@ -519,6 +529,71 @@ final class ScrollBenchmarkRunner: NSObject {
         recording?.markActive(until: now + 0.1)
     }
 
+    /// The message style switched by hand (`chat.layout`), as Settings →
+    /// Messages' cards switch it: through Columns, Classic, Custom, Modern,
+    /// Custom and Modern, at the newest line, then again halfway up the
+    /// channel, each given a second, and then back to the run's own. For
+    /// each switch: the stalls in its second (the main thread held up for
+    /// more than 17 ms, display or not), the longest frame and the frames
+    /// over twice the refresh interval, and the main thread's time and
+    /// instructions (`switches` in the scenario's results).
+    private func restyle() async {
+        guard let scrollView else { return }
+        let settings = app.settings
+        let own = settings[.chatLayout]
+        let order: [ChatLayout] = [.columns, .classic, .custom, .grouped, .custom, .grouped]
+        var switches: [[String: Any]] = []
+        begin("restyle")
+        for place in ["newest", "up"] {
+            if place == "up" {
+                scroll(scrollView, toOffset: maxOffset / 2)
+                await sleep(1.5)
+            }
+            for layout in order where settings[.chatLayout] != layout {
+                let before = probe.sample()
+                restyleFrames = []
+                restyleWatch = true
+                settings[.chatLayout] = layout
+                recording?.markActive(for: 1)
+                // How long the main thread couldn't get to a task that
+                // wakes every millisecond: the stalls, display or not.
+                let clock = ContinuousClock()
+                let end = clock.now + .seconds(1)
+                var last = clock.now
+                var stalls: [Double] = []
+                while clock.now < end {
+                    try? await Task.sleep(for: .milliseconds(1))
+                    let now = clock.now
+                    let gap = Double((now - last).components.attoseconds) / 1e15 + Double((now - last).components.seconds) * 1_000
+                    if gap > 17 { stalls.append(gap) }
+                    last = now
+                }
+                restyleWatch = false
+                let after = probe.sample()
+                let refresh = refreshInterval
+                switches.append([
+                    "place": place,
+                    "layout": layout.rawValue,
+                    "longestFrameMs": (restyleFrames.max() ?? 0) * 1_000,
+                    "framesOver2x": restyleFrames.filter { $0 > refresh * 2 }.count,
+                    "stallsMs": stalls,
+                    "longestStallMs": stalls.max() ?? 0,
+                    "mainThreadCpuMs": (after.mainThreadCPU - before.mainThreadCPU) * 1_000,
+                    "instructionsM": Double(after.instructions &- before.instructions) / 1e6,
+                ])
+            }
+        }
+        settings[.chatLayout] = own
+        await sleep(1)
+        end()
+        if !results.isEmpty { results[results.count - 1]["switches"] = switches }
+    }
+
+    /// While `restyle` watches a switch: the frame intervals since.
+    private var restyleWatch = false
+    private var restyleFrames: [Double] = []
+    private var lastTick: CFTimeInterval?
+
     /// `--bench-traffic`: lines arriving in the other tiles' conversations
     /// (never the scrolled one), one at a time, round and round.
     private func startTraffic() {
@@ -640,6 +715,8 @@ final class ScrollBenchmarkRunner: NSObject {
 
     @objc private func tick(_ link: CADisplayLink) {
         let now = CACurrentMediaTime()
+        if restyleWatch, let lastTick { restyleFrames.append(link.timestamp - lastTick) }
+        lastTick = link.timestamp
         resizeFrame(at: now)
         if !sweepEvents.isEmpty {
             send(sweepEvents.removeFirst())
@@ -1339,6 +1416,16 @@ enum ScrollBenchmarkReport {
                 accessibility += ", \(requests) request\(requests == 1 ? "" : "s") from another app"
             }
             lines.append(row + "  " + accessibility)
+            // `restyle`: each switch's longest frame.
+            if let switches = scenario["switches"] as? [[String: Any]], !switches.isEmpty {
+                let each = switches.map { change in
+                    String(
+                        format: "%@ %@ %.0f ms (frame %.0f ms)", change["place"] as? String ?? "?", change["layout"] as? String ?? "?",
+                        change["longestStallMs"] as? Double ?? 0, change["longestFrameMs"] as? Double ?? 0
+                    )
+                }
+                lines.append("  restyle, longest stall: " + each.joined(separator: ", "))
+            }
         }
         lines.append("a11y: whether SwiftUI was building accessibility for an accessibility client, which makes scrolling cost more")
         lines.append(String(format: "memory: peak %.0f MB, at the end %.0f MB", memory["peakMB"] as? Double ?? 0, memory["endMB"] as? Double ?? 0))

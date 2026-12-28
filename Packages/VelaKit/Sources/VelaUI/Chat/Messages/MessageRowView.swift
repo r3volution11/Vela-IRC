@@ -27,12 +27,27 @@ struct DisplayItemRow: View, Equatable {
     var textStamp = 0
     /// `MessageListController.selection`, for the selected row only.
     var selection: RowSelection?
+    /// The style it keeps while it's far from the rows in view, after a
+    /// new one (`StyleHold`).
+    var heldStyle: StyleHold.Held?
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.item == rhs.item && lhs.textGeneration == rhs.textGeneration && lhs.textStamp == rhs.textStamp
+            && lhs.selection == rhs.selection && lhs.heldStyle === rhs.heldStyle
+    }
 
     var body: some View {
         #if DEBUG && os(macOS)
         // Vela Dev's Performance HUD counts the rows built.
         let _ = DevCounters.messageRowBodies += 1
         #endif
+        row
+            .transformEnvironment(\.chatStyle) { [heldStyle] style in
+                if let heldStyle { style = heldStyle.style }
+            }
+    }
+
+    @ViewBuilder private var row: some View {
         switch item {
         case .dayDivider(let date, _):
             DayDividerRow(date: date)
@@ -77,6 +92,9 @@ struct MessageRow: View {
     @State private var isPickerOpen = false
 
     var body: some View {
+        #if DEBUG && os(macOS)
+        let _ = DevCounters.messageBodyRan?(item.line.id)
+        #endif
         let line = item.line
         let rendered = line.isRedacted ? nil : controller.textCache.rendered(line)
         let links = rendered?.links ?? []
