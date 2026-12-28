@@ -12,7 +12,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `run-ios.sh` | Builds Vela Dev for iPhone and iPad, and runs it on a Simulator or your own device |
 | `dev-signing.sh` | Signs Vela Dev with your own certificate, so the Keychain stops asking after every build |
 | `benchmark-scroll.sh`, `benchmark-scroll-ios.sh` | Measure how smoothly and cheaply Vela scrolls a big channel, against `benchmarks/` |
-| `fuzz-message-list.sh` | Runs the message list fuzz test over and over (on macOS 26, in a VM) |
+| `fuzz-message-list.sh` | Runs the message list fuzz test over and over (on macOS 26, in a VM), and says how any run that froze or ended early ended |
 | `check-media-sites.sh` | Checks every supported media site's sample links against the real sites |
 | `check-gif-search.sh` | Checks GIF search against the real services |
 | `demo-screenshot.sh` | Renders the main window or a Settings pane in demo mode to a PNG |

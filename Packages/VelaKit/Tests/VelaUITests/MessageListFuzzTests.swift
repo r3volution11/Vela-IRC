@@ -181,6 +181,19 @@ struct MessageListFuzzTests {
         app.settings[.mediaSiteRules] = ["ytimg.com": .string("block")]
         app.settings[.mediaShowLinkCards] = false
         app.settings[.chatScrollbackInMemory] = 500
+        // No spelling, grammar or correction bubbles in the message boxes,
+        // where the steps leave bits of words: AppKit's spelling guesses
+        // come up after a pause (`NSCorrectionPanel`), and showing them
+        // posts an event, which stops the main thread's run loop so the
+        // event loop takes it. Vela's event loop carries on; the test
+        // runner's main thread runs a bare `CFRunLoopRun()` and exits with
+        // 0 when it returns, which ended about one run in ten on macOS 26,
+        // quietly (#64).
+        app.settings[.inputSpellCheck] = false
+        app.settings[.inputGrammarCheck] = false
+        app.settings[.inputAutocorrect] = .off
+        app.settings[.inputTextReplacements] = .off
+        app.settings[.inputWritingTools] = false
         // The window sizes' trial: Columns, which Vela switches by size.
         if Self.sizes != nil { app.settings[.chatLayout] = .columns }
         let session = try #require(app.sessions.first)
