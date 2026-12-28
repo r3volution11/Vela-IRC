@@ -52,7 +52,8 @@ import VelaTheme
 ///   tiles' places changed, and the window made too small for them (they
 ///   fold) and big again. `VELA_LIST_FUZZ_TILES=0` leaves them out.
 ///
-/// Each step goes to standard error as `FUZZ <time> op <n> kind <kind>`.
+/// Each step goes to standard error as `FUZZ <time> op <n> kind <kind>`,
+/// and a run that ends during a seed says how (`FuzzEndReport`).
 @MainActor
 @Suite("Message list fuzz", .serialized, .enabled(if: ProcessInfo.processInfo.environment["VELA_LIST_FUZZ"] == "1"))
 struct MessageListFuzzTests {
@@ -222,6 +223,9 @@ struct MessageListFuzzTests {
         let began = Date()
         var ops = 0
         var index = count
+        FuzzEndReport.install()
+        FuzzEndReport.seed = Int32(seed)
+        defer { FuzzEndReport.seed = 0 }
         Self.log("start seed \(seed) \(preset)")
         while Date().timeIntervalSince(began) < Self.seconds {
             ops += 1
@@ -380,5 +384,71 @@ struct MessageListFuzzTests {
             try await Task.sleep(for: .milliseconds(Int.random(in: 0...Self.pause, using: &rng)))
         }
         Self.log("done seed \(seed) ops \(ops)")
+    }
+}
+
+/// Says, on standard error, how a fuzz run ended while a seed was under
+/// way, so `scripts/fuzz-message-list.sh` can tell why a run stopped early
+/// (#64): `exit()` called, with the stack that called it; AppKit
+/// terminating, with the stack that asked; or a signal that can be caught.
+/// SIGKILL can't be: the script reads the status the process ended with.
+nonisolated enum FuzzEndReport {
+    /// The seed under way, or 0 between seeds.
+    nonisolated(unsafe) static var seed: Int32 = 0
+    nonisolated(unsafe) private static var installed = false
+
+    /// The signals that end a process quietly, without a crash report.
+    private static let signals = [SIGTERM, SIGHUP, SIGINT, SIGQUIT, SIGPIPE, SIGALRM, SIGUSR1, SIGUSR2, SIGXCPU, SIGXFSZ, SIGVTALRM, SIGPROF]
+
+    /// Nonisolated, as everything here is: `exit()` can be called on any
+    /// thread (Swift Testing calls it off the main one once the run is
+    /// over), and a main-actor callback would trap there.
+    static func install() {
+        guard !installed else { return }
+        installed = true
+        atexit(exited)
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
+            FileHandle.standardError.write(Data("FUZZ ended: AppKit terminating during seed \(seed)\n\(Thread.callStackSymbols.joined(separator: "\n"))\n".utf8))
+        }
+        for number in signals {
+            // Only where the signal would end the process: one the test
+            // runner ignores or handles stays as it was.
+            let previous = signal(number, caught)
+            if previous != nil { signal(number, previous) }
+        }
+    }
+
+    /// `exit()` called during a seed: by whom. From
+    /// `swift_task_asyncMainDrainQueue`, the main run loop stopped: the
+    /// test runner's main thread runs it (`CFRunLoopRun`) and exits with 0
+    /// as soon as it returns.
+    private static let exited: @convention(c) () -> Void = {
+        guard seed != 0 else { return }
+        let stack = Thread.callStackSymbols
+        let why = stack.contains { $0.contains("asyncMainDrainQueue") } ? ", as the main run loop stopped" : ""
+        FileHandle.standardError.write(Data("FUZZ ended: exit() called during seed \(seed)\(why)\n\(stack.joined(separator: "\n"))\n".utf8))
+    }
+
+    /// Writes which signal came (with nothing a signal handler can't
+    /// call), then lets it end the process as it would have.
+    private static let caught: @convention(c) (Int32) -> Void = { number in
+        let text: StaticString = switch number {
+        case SIGTERM: "FUZZ ended: signal SIGTERM\n"
+        case SIGHUP: "FUZZ ended: signal SIGHUP\n"
+        case SIGINT: "FUZZ ended: signal SIGINT\n"
+        case SIGQUIT: "FUZZ ended: signal SIGQUIT\n"
+        case SIGPIPE: "FUZZ ended: signal SIGPIPE\n"
+        case SIGALRM: "FUZZ ended: signal SIGALRM\n"
+        case SIGUSR1: "FUZZ ended: signal SIGUSR1\n"
+        case SIGUSR2: "FUZZ ended: signal SIGUSR2\n"
+        case SIGXCPU: "FUZZ ended: signal SIGXCPU\n"
+        case SIGXFSZ: "FUZZ ended: signal SIGXFSZ\n"
+        case SIGVTALRM: "FUZZ ended: signal SIGVTALRM\n"
+        case SIGPROF: "FUZZ ended: signal SIGPROF\n"
+        default: "FUZZ ended: a signal\n"
+        }
+        _ = write(2, text.utf8Start, text.utf8CodeUnitCount)
+        signal(number, SIG_DFL)
+        raise(number)
     }
 }
