@@ -277,6 +277,7 @@ Vela must scroll smoothly on 2019–2020 Intel Macs and an 8 GB M1. These patter
 - **Equatable rows.** `DisplayItemRow` is `Equatable`, so SwiftUI skips rows whose inputs didn't change.
 - **Reads without subscriptions.** In row bodies, `BufferModel.member(foldedNick:)` and `nickColorIndex(for:palette:)` read raw storage (`_memberMap`, `_lines`). Otherwise every row would re-run on each new line.
 - **No observation per frame.** `MessageListController` keeps its scroll bookkeeping `@ObservationIgnored`, so scrolling never re-evaluates rows.
+- **A new style near the reader first.** SwiftUI keeps alive rows it has built far off screen. A new `ChatStyle` (a layout, density or spacing) goes at once only to the rows within a few screens of those in view; the rest keep the one they were laid out in until the reader comes near or the list jumps there (`StyleHold`). Rows read the style from `\.chatStyle` only, and a new kind of jump calls `MessageListController.thawStyle(around:)` before it moves.
 - **Batched side effects.** Messages are written every 400 ms. Replayed history updates unread totals at most every 150 ms.
 - **Bounded memory.** A buffer keeps `chat.scrollbackInMemory` lines, at least 200. Media caches are LRU caches sized by `MemoryBudget`.
 
