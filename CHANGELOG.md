@@ -28,6 +28,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **Return sends after Writing Tools on the Mac.** Once Writing Tools had worked on your message, or its button by the message had opened and gone, as it can when you switch to another app and back, macOS could go on saying Writing Tools was busy. Vela believed it, so in that message box **Return** didn't send, and **Tab** and **Esc** did nothing, until you went to another conversation and back. Now they wait only while Writing Tools is really working: its session is open and macOS says so. A session macOS ends without telling Vela ends at your next key, and that key does what it should. ([#158]; issue [#155]; `VelaUI/Input/ComposerTextView.swift`: `endFinishedWritingToolsSession()`)
 - **Sending a word you're still composing sends it once, with the rest.** Typing in Japanese or Chinese, a word you haven't confirmed yet isn't part of the message until you do. The Send button sent the message without it on a Mac (with it on iPhone and iPad) and left everything in the message box, where confirming the word and sending again sent it all a second time. Now **Send** takes the word as you typed it, sends the whole message once and leaves the box empty, and the next word starts afresh. **Return** still confirms the word first, as in other apps. ([#172], merged by way of [#175]; issue [#168]; `VelaUI/Input/ComposerTextView.swift`: `ComposerControl.commitComposition`, `VelaUI/Input/InputBar.swift`)
 - **Changing the message layout no longer stalls a long conversation.** Switching between Classic, Modern, Columns and Custom, by hand or as Vela fits the layout to the window, laid out again every message SwiftUI was keeping from the conversation, not only those on screen: the ones you'd scrolled past, and the first screen of its history, laid out as it opened. The window stopped for that long, longer the further you'd scrolled and on older Macs. Now the messages near those on screen change at once, and the rest as you scroll toward them, before they show; the same goes for a new density or message spacing. Your place, jumps, Page Up and Page Down, Home and End, and VoiceOver are as before. ([#182]; issue [#54]; `VelaUI/Chat/Messages/StyleHold.swift`: `StyleHold`, `VelaUI/Chat/Messages/MessageRowView.swift`: `DisplayItemRow`, `VelaUI/Chat/MessageListView.swift`)
+- **The font pickers fit the larger text sizes on iPhone and iPad.** In **Settings → Messages**, the **Font** and **Monospace font** pickers were 200 points wide at every text size, and iOS's pop-up picker keeps one line's height whatever its text. On a 375-point iPhone, such as an iPhone 12 mini or SE, **Monospace font**'s "SF Mono (System)" broke onto a second line at XXXL and AX1, which the picker cut off, and at the largest size **Font**'s "System" broke inside the word ("Sys / tem") while **Monospace font** showed one letter. Settings on iPad did the same. Now a font whose name doesn't fit in 200 points gets the width it needs on one line, up to the row's, and where even the row is too narrow, its name takes two lines, broken only between words, in a menu with the same fonts. Where the pickers fit, and on the Mac, they're as they were, and VoiceOver reads them as before ("Monospace font, SF Mono (System)"). See [Text Size](https://velairc.app/guide/accessibility#text-size). ([#181]; issue [#69]; `VelaUI/Settings/MessagesPane.swift`: `FontMenuPicker`)
 
 ### For Contributors
 
@@ -52,12 +53,14 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The keys across Search or Commands and conversation switches are tested.** ([#162]; issue [#101])
 - **The sidebar's step record counts only a change, per window,** so `StepBackHostedTests` passes on CI after [#160]. ([#177]; `VelaUI/Sidebar/SidebarStepBack.swift`)
 - **The message list fuzz no longer ends runs by itself, and says how any run ended early.** On macOS 26 about one run in ten stopped quietly: macOS's spelling guesses came up in a message box the fuzz had typed bits of words into, and showing them posts an event, which stops the main thread's run loop. Vela's event loop carries on, but the test runner's is a bare `CFRunLoopRun()`, which exits with 0 when it returns, so any posted event ends `swift test` that way (now a test quirk in `Packages/VelaKit/AGENTS.md`). The fuzz turns text checking off in its message boxes, and `scripts/fuzz-message-list.sh` notes each early end's pid, its status or signal, the stack that called `exit()`, its crash report and what the system logged. ([#183]; issue [#64]; `VelaUITests/MessageListFuzzTests.swift`, `scripts/fuzz-message-list.sh`)
+- **The font pickers are read off the screen at the larger text sizes.** `FontPickerTests` reads Settings → Messages' pickers with Vision at XXXL, AX1 and AX XXXL, whole and broken only between words, checks their VoiceOver labels, and chooses a font from the two-line menu. ([#181]; issue [#69]; `Vela-iOSUITests/FontPickerTests.swift`)
 - **velairc.app:** the gaps around the window sizes filled ([#143]), a Window Sizes row on the home page with the 2.7 clip ([#145]), an About page ([#153], [#165], [#167]) and the short changelog page ([#169]).
 - **Builds 18 and 19 for TestFlight.** ([#124], [#175])
 
 [#45]: https://github.com/r3volution11/Vela-IRC/pull/45
 [#54]: https://github.com/r3volution11/Vela-IRC/issues/54
 [#64]: https://github.com/r3volution11/Vela-IRC/issues/64
+[#69]: https://github.com/r3volution11/Vela-IRC/issues/69
 [#75]: https://github.com/r3volution11/Vela-IRC/issues/75
 [#78]: https://github.com/r3volution11/Vela-IRC/issues/78
 [#80]: https://github.com/r3volution11/Vela-IRC/issues/80
@@ -136,6 +139,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#176]: https://github.com/r3volution11/Vela-IRC/pull/176
 [#177]: https://github.com/r3volution11/Vela-IRC/pull/177
 [#178]: https://github.com/r3volution11/Vela-IRC/issues/178
+[#181]: https://github.com/r3volution11/Vela-IRC/pull/181
 [#182]: https://github.com/r3volution11/Vela-IRC/pull/182
 [#183]: https://github.com/r3volution11/Vela-IRC/pull/183
 
