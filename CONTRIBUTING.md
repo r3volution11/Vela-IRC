@@ -37,12 +37,23 @@ Thanks for helping build Vela! This guide covers the basics. [AGENTS.md](AGENTS.
 - **Document it on velairc.app, in the same pull request.** The website is Vela's user manual. Whenever a feature, setting, command, shortcut or visible behavior is added, changed or removed, update:
   - the pages that mention it in `website/` (search every page for the old names);
   - the generated reference (`npm run generate` in `website/`);
-  - `CHANGELOG.md` (every detail, for contributors), the README and the ROADMAP where they mention it;
+  - `CHANGELOG.md` (every detail, for contributors, with the pull request and the code: see [The Changelog](#the-changelog)), the README and the ROADMAP where they mention it;
   - `RELEASE-NOTES.md`, the short notes people read, when it's a highlight or a fix people would notice ([AGENTS.md](AGENTS.md#rules-that-always-apply));
   - the screenshots it changes.
 
   `npm run impact -- --diff` in `website/` lists what to look at (see [The Feature Map](#the-feature-map)). Add what's missing when you find a gap, even one your change didn't make. Then run `npm run docs:build && npm run docs:check && npm test` in `website/`. See [AGENTS.md](AGENTS.md#done-means) and [website/AGENTS.md](website/AGENTS.md).
 - Keep pull requests focused. One feature or fix per PR is easiest to review.
+
+### The Changelog
+
+`CHANGELOG.md` is the detailed record, for anyone working on Vela; `RELEASE-NOTES.md` has the short notes people read. Under each version's `## <version> - <date>` heading:
+
+- **Each entry is a bullet with a bold lead,** saying the change as people would see it, then every detail: where it is, what it does, its settings.json keys and the guide page about it.
+- **It ends with where it came from,** in parentheses: its pull requests, the issues they fix and the main code, a semicolon between each, as in ``([#160]; issue [#144]; `VelaStore/WindowSizeSettings.swift`: `SettingKey.navigationFitToWindowSize`, `VelaUI/Foundation/WindowSizes.swift`)``. A path that starts with a module's name is under `Packages/VelaKit/Sources/`; any other starts at the repository's root. Add the pull request's number once it's open.
+- **Each `[#n]` is a reference link,** defined in a list at the end of the version's section: `[#160]: https://github.com/r3volution11/Vela-IRC/pull/160`, or `/issues/` for an issue. GitHub links a bare `#160` in issues and pull requests, but not in a file.
+- **What only contributors see,** such as tests, CI, scripts, release tooling and the docs tooling, goes under `### For Contributors` at the end of the version's section, a line each, with its pull request.
+
+The release scripts read only the headings (`## <version> - <date>`) and whether a section has entries, and the release notes come from `RELEASE-NOTES.md`, so none of this reaches what people read ([docs/RELEASING.md](docs/RELEASING.md#release-notes)).
 
 ### Notices
 
