@@ -14,11 +14,21 @@
 # froze, and it's stopped. Every run adds a line to <out>/summary.txt:
 #
 #   w2-14 03:12:09 ok seeds_done=4 secs=184
-#   w1-15 03:13:40 HUNG seeds_done=1 secs=163 seed=3 classic lastop=518 kind 10
+#   w1-15 03:13:40 HUNG seeds_done=1 secs=163 (pid 4211, signal SIGTERM) seed=3 classic lastop=518 kind 10
+#   w3-9 02:48:08 EXITED seeds_done=0 secs=18 (pid 16886, exit 0, exit() called during seed 2, as the main run loop stopped) seed=2 focus lastop=167 kind 19
 #
-# The logs and samples of runs that didn't end well stay in <out>; the
-# others are deleted. On macOS 26 SwiftUI's lazy stack could freeze the
-# list for good (MessageListView's sizeChangeAnchor); run this there (a VM)
+# EXITED is a run that ended by itself before the test run's last line. Its
+# note says how: its pid; the status it ended with (exit N, or the signal);
+# what the test said as it ended (exit() called, and by what: "as the main
+# run loop stopped" is the test runner's run loop returning, which ends the
+# process with 0; AppKit terminating; a signal it caught), with the stack in
+# the run's log; and its crash report, if ReportCrash has written it by then
+# (it can take minutes: it's the one with that pid). What the system logged
+# about the process goes in <out>/<run>.system.txt. The logs and samples of
+# runs that didn't end well stay in <out>; the others are deleted.
+#
+# On macOS 26 SwiftUI's lazy stack could freeze the list for good
+# (MessageListView's sizeChangeAnchor); run this there (a VM)
 # after changing how the list scrolls. Options:
 #
 #   --hours N      How long to keep starting runs (default 1).
@@ -77,6 +87,7 @@ worker() {
     local name=w$w-$i
     local log=$out/$name.log
     local t0=$(date +%s)
+    : > $out/.$name.started
     $helper --test-bundle-path $bundle --skip-build --filter MessageListFuzzTests $bundle --testing-library swift-testing > $log 2>&1 &
     local pid=$! state=ok note=""
     while kill -0 $pid 2> /dev/null; do
@@ -97,7 +108,6 @@ worker() {
           continue
         fi
         state=HUNG
-        note+=" seed=$(grep -a 'start seed' $log | tail -1 | sed 's/.*start seed //') lastop=$(grep -a 'FUZZ.* op ' $log | tail -1 | sed 's/.* op //' | cut -c1-40)"
         break
       fi
     done
@@ -107,8 +117,29 @@ worker() {
       kill -9 $pid 2> /dev/null
     fi
     wait $pid 2> /dev/null
+    local code=$?
     local seeds=$(grep -ac 'done seed' $log)
-    [[ $state == ok ]] && ! grep -aq 'Test run with' $log && state=EXITED
+    [[ $state == (ok|stall) ]] && ! grep -aq 'Test run with' $log && state=EXITED
+    if [[ $state != (ok|stall) ]]; then
+      # How it ended: the status (exit N, or the signal), what the test said
+      # as it ended (exit() called, with its stack in the log; AppKit
+      # terminating; a signal it caught), a crash report, and, for a run
+      # that ended by itself, what the system logged about the process.
+      local how="pid $pid, exit $code"
+      (( code > 128 )) && how="pid $pid, signal SIG$(kill -l $(( code - 128 )) 2> /dev/null || print $(( code - 128 )))"
+      local said=$(grep -a 'FUZZ ended' $log | head -1 | sed 's/FUZZ ended: //')
+      [[ -n $said && $how != *"$said"* ]] && how+=", $said"
+      # ReportCrash can take minutes to write one: it's the one with this pid.
+      local report=$(grep -l "\"pid\" : $pid," $(find ~/Library/Logs/DiagnosticReports -name 'swiftpm-testing-helper*' -newer $out/.$name.started 2> /dev/null) /dev/null 2> /dev/null | tail -1)
+      [[ -n $report ]] && how+=", crash report ${report:t}"
+      note=" ($how)$note seed=$(grep -a 'start seed' $log | tail -1 | sed 's/.*start seed //') lastop=$(grep -a 'FUZZ.* op ' $log | tail -1 | sed 's/.* op //' | cut -c1-40)"
+      if [[ $state == EXITED ]]; then
+        /usr/bin/log show --start "$(date -r $t0 '+%Y-%m-%d %H:%M:%S')" --style compact \
+          --predicate "processID == $pid OR eventMessage CONTAINS \"[$pid]\" OR eventMessage CONTAINS \":$pid]\" OR eventMessage CONTAINS \"($pid)\" OR eventMessage CONTAINS \"pid $pid\" OR eventMessage CONTAINS \"pid: $pid\"" \
+          > $out/$name.system.txt 2>&1
+      fi
+    fi
+    rm -f $out/.$name.started
     print "$name $(date '+%H:%M:%S') $state seeds_done=$seeds secs=$(( $(date +%s) - t0 ))$note" >> $summary
     [[ $state == ok ]] && rm -f $log $out/$name.sample.txt
   done

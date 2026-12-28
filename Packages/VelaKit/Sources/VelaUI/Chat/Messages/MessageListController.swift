@@ -666,6 +666,53 @@ final class MessageListController {
         topVisibleIndex = top
         topVisibleID = ids.first
         visibleIDs = ids
+        // Nearing rows that kept an old style: they take the new one.
+        if styleHold.held != nil, let shown = shownRows(in: displayCache.items),
+           styleHold.thaw(shown: shown, items: displayCache.items) {
+            styleHoldRevision &+= 1
+        }
+    }
+
+    // MARK: A new style, near the reader first
+
+    /// The rows far from those in view that keep the style they were laid
+    /// out in after a new one (`StyleHold`).
+    @ObservationIgnored private(set) var styleHold = StyleHold()
+    /// Changes as rows that kept an old style take the new one: the list
+    /// runs again to pass it to them.
+    private(set) var styleHoldRevision = 0
+
+    /// The list's body lays out `style`: a new one goes to the rows near
+    /// those in view, and the rest keep theirs until the reader comes near.
+    /// Every row takes it when the list lays out every row (a short
+    /// conversation on macOS 26) or doesn't know the rows in view.
+    func listStyle(_ style: ChatStyle, items: DisplayItems, laysOutEveryRow: Bool) {
+        styleHold.list(style, items: items, shown: laysOutEveryRow || showsNoRows ? nil : shownRows(in: items))
+    }
+
+    /// Before a jump to `id` (nil: the newest line): the rows around it
+    /// take the list's style, so it lands among rows laid out in it.
+    func thawStyle(around id: DisplayItemID?) {
+        guard styleHold.held != nil else { return }
+        let items = displayCache.items
+        let index = id.map { id in items.firstIndex { $0.id == id } } ?? items.indices.last
+        guard let index else { return }
+        let shown = max(1, visibleIDs.count { $0 != .end })
+        if styleHold.thaw(around: index, in: items, shown: shown) { styleHoldRevision &+= 1 }
+    }
+
+    /// Where the rows in view are in `items`.
+    private func shownRows(in items: DisplayItems) -> Range<Int>? {
+        guard let top = topVisibleID else { return nil }
+        let count = visibleIDs.count { $0 != .end }
+        guard count > 0 else { return nil }
+        let start: Int? = if let hint = topVisibleIndex, items.indices.contains(hint), items[hint].id == top {
+            hint
+        } else {
+            items.firstIndex { $0.id == top }
+        }
+        guard let start else { return nil }
+        return start ..< min(items.endIndex, start + count)
     }
 
     /// SwiftUI's latest report shows no rows in view (`visibleIDs` keeps the

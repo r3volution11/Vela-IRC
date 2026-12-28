@@ -139,7 +139,8 @@ struct MessageListView: View {
             item: item,
             textGeneration: textGeneration,
             textStamp: stampRevision == 0 ? 0 : controller.textStamp(for: item),
-            selection: selection?.id == item.id ? selection : nil
+            selection: selection?.id == item.id ? selection : nil,
+            heldStyle: controller.styleHold.style(for: item.id)
         )
         .equatable()
     }
@@ -198,6 +199,11 @@ struct MessageListView: View {
         // On macOS 26, a short conversation has every row laid out
         // (`ListStackChoice`). Another stack makes the rows anew.
         let whole = controller.laysOutEveryRow(rows: items.count)
+        // A new style: the rows near those in view take it now, and the
+        // rest as the reader comes near them (`StyleHold`), when this runs
+        // again.
+        let _ = controller.styleHoldRevision
+        let _ = controller.listStyle(style, items: items, laysOutEveryRow: whole)
         // A row being landed on (`correctLanding`): observed here, so only
         // that row gets its probe.
         let landingRow = controller.landingRow
@@ -931,6 +937,9 @@ struct MessageListView: View {
             return
         }
         #endif
+        // From up the conversation, the newest rows may have kept an old
+        // style (`StyleHold`).
+        controller.thawStyle(around: nil)
         if scrollBackFromPastTheEnd() {
             controller.bottomCheck?.cancel()
             controller.bottomCheck = Task { await settleAtBottom(firstAnchor: 1) }
@@ -1207,6 +1216,7 @@ struct MessageListView: View {
     /// everything new fits on screen this lands at the bottom and the list
     /// stays pinned.
     private func landAtUnread(_ target: DisplayItemID) {
+        controller.thawStyle(around: target)
         controller.unpin()
         controller.beginProgrammaticScroll(for: 0.4) { follow in
             if follow { scrollToBottom() }
@@ -1263,6 +1273,7 @@ struct MessageListView: View {
     /// top, so the card has room to grow beneath it.
     private func revealCatchUpCard() {
         guard let target = controller.displayCache.items.catchUpCardScrollTarget else { return }
+        controller.thawStyle(around: target)
         controller.unpin()
         controller.beginProgrammaticScroll(for: 0.4) { _ in updatePill() }
         let anchor = UnitPoint(x: 0.5, y: 0.08)
@@ -1360,6 +1371,7 @@ struct MessageListView: View {
     private func scroll(to id: DisplayItemID, at anchorY: CGFloat, quietly: Bool, holdsPlace: Bool = false, measuresRow: Bool = false) {
         let items = controller.displayCache.items
         guard let targetIndex = items.firstIndex(where: { $0.id == id }) else { return }
+        controller.thawStyle(around: id)
         let anchor = UnitPoint(x: 0.5, y: anchorY)
         controller.unpin()
         controller.beginProgrammaticScroll(holdsPlace: holdsPlace) { follow in
@@ -1514,6 +1526,7 @@ struct MessageListView: View {
     /// loads as it does when scrolling there.
     private func scrollToTop(glides: Bool) {
         guard let metrics = controller.shownMetrics, !metrics.fitsWithoutScrolling, metrics.visibleMinY > 0.5 else { return }
+        if let first = controller.displayCache.items.first { controller.thawStyle(around: first.id) }
         controller.unpin()
         // Long animated scrolls through a lazy stack land unreliably (rows
         // are estimated); animate only short trips.
@@ -1581,6 +1594,7 @@ struct MessageListView: View {
     /// beside it: SwiftUI places a run scrolled to by id a row off.
     private func scrollNear(_ id: DisplayItemID, at edge: VerticalEdge) {
         let target = MessageSelection.scrollTarget(for: id, toward: edge, in: controller.displayCache.items)
+        controller.thawStyle(around: target)
         if edge == .top { controller.unpin() }
         controller.beginProgrammaticScroll(for: 0.3, followsNearBottom: false) { follow in
             if follow { scrollToBottom() }

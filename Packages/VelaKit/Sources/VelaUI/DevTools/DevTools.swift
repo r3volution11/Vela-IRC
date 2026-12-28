@@ -106,6 +106,10 @@ final class DevTools {
 enum DevCounters {
     /// Message list rows built or rebuilt (`DisplayItemRow.body`).
     static var messageRowBodies = 0
+    /// Told the line of each message laid out in its style, built or run
+    /// again (`MessageRow.body`): for tests that check which rows a change
+    /// reaches. Nil unless one sets it.
+    static var messageBodyRan: ((UUID) -> Void)?
 }
 
 // MARK: - Registry
