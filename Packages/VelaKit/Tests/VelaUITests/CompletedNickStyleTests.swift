@@ -6,9 +6,10 @@ import AppKit
 import Testing
 @testable import VelaUI
 
-/// A nick completed in the message box shows bold, in its nick color, for
-/// as long as it reads as that nick (#184): which edits leave it so, and
-/// which take it back to plain (`CompletedNickStyle`).
+/// A nick completed in the message box, or put in with Mention, shows
+/// bold, in its nick color, for as long as it reads as that nick (#184):
+/// which edits leave it so, and which take it back to plain
+/// (`CompletedNickStyle`).
 @MainActor
 struct CompletedNickStyleTests {
     // MARK: The nick in a completion
@@ -21,6 +22,20 @@ struct CompletedNickStyleTests {
         #expect(later.range == NSRange(location: 6, length: 4), "the space after it stays plain")
         #expect(CompletedNickStyle.nickRange(of: "", at: 0) == nil)
         #expect(CompletedNickStyle.nickRange(of: ": ", at: 0) == nil)
+    }
+
+    @Test func theNickInAMentionIsWithoutItsColonAndSpaces() {
+        let start = ComposerInsertion.mention("wren", before: "")
+        #expect(start.text == "wren: ")
+        #expect(start.nickRange == NSRange(location: 0, length: 4))
+        let afterSpace = ComposerInsertion.mention("wren", before: "thanks ")
+        #expect(afterSpace.text == "wren ")
+        #expect(afterSpace.nickRange == NSRange(location: 0, length: 4))
+        let afterWord = ComposerInsertion.mention("wren", before: "thanks")
+        #expect(afterWord.text == " wren ")
+        #expect(afterWord.nickRange == NSRange(location: 1, length: 4), "the space before it stays plain")
+        let wide = ComposerInsertion.mention("léa😀", before: "")
+        #expect(wide.nickRange == NSRange(location: 0, length: 5), "UTF-16, as the text storage counts")
     }
 
     @Test func aNickReadsAsItselfWithIRCCaseFolding() {
@@ -117,6 +132,38 @@ struct CompletedNickStyleTests {
         #expect(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == .systemPink)
         #expect(text.attribute(CompletedNickStyle.nickKey, at: 4, effectiveRange: nil) == nil, "the separator is plain")
         #expect(text.string == "wren: ", "only the look changes")
+    }
+
+    @Test func aMentionPutInStylesOnlyTheNick() throws {
+        // " wren " mentioned after "thanks", right after kenji's completed
+        // nick, whose look it took as it went in.
+        let fonts = Self.fonts
+        let text = NSMutableAttributedString(string: "kenji wren ", attributes: [.font: fonts.regular, .foregroundColor: fonts.color])
+        CompletedNickStyle.mark(text, range: NSRange(location: 0, length: 11), nick: "kenji", color: .systemOrange, fonts: fonts)
+        let mention = ComposerInsertion.mention("wren", before: "kenji")
+        let inserted = NSRange(location: 5, length: (mention.text as NSString).length)
+        let nick = NSRange(location: inserted.location + mention.nickRange.location, length: mention.nickRange.length)
+        CompletedNickStyle.style(text, inserted: inserted, nick: (nick, "wren"), color: { $0 == "wren" ? .systemTeal : nil }, fonts: fonts)
+
+        #expect(CompletedNickStyle.nicks(in: text).map(\.nick) == ["kenji", "wren"])
+        #expect(CompletedNickStyle.nicks(in: text).map(\.range) == [NSRange(location: 0, length: 5), nick])
+        #expect(text.attribute(.foregroundColor, at: 6, effectiveRange: nil) as? NSColor == .systemTeal)
+        let font = try #require(text.attribute(.font, at: 6, effectiveRange: nil) as? NSFont)
+        #expect(NSFontManager.shared.traits(of: font).contains(.boldFontMask))
+        for location in [5, 10] {
+            #expect(text.attribute(CompletedNickStyle.nickKey, at: location, effectiveRange: nil) == nil, "the space at \(location) is plain")
+            #expect(text.attribute(.font, at: location, effectiveRange: nil) as? NSFont == fonts.regular)
+        }
+        #expect(text.string == "kenji wren ", "only the look changes")
+    }
+
+    @Test func styleLeavesTextThatIsntTheNickPlain() {
+        let fonts = Self.fonts
+        let text = NSMutableAttributedString(string: "kenji ")
+        CompletedNickStyle.style(text, inserted: NSRange(location: 0, length: 6), nick: (NSRange(location: 0, length: 5), "wren"), color: { _ in .systemTeal }, fonts: fonts)
+        #expect(CompletedNickStyle.nicks(in: text).isEmpty)
+        CompletedNickStyle.style(text, inserted: NSRange(location: 0, length: 6), nick: (NSRange(location: 4, length: 9), "wren"), color: { _ in .systemTeal }, fonts: fonts)
+        #expect(CompletedNickStyle.nicks(in: text).isEmpty, "past the end")
     }
 
     @Test func withNickColorsOffItsStillBold() throws {

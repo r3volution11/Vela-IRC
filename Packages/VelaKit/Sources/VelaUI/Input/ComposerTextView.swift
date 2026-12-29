@@ -120,8 +120,17 @@ struct ComposerInsertion: Equatable {
     /// A nick mentioned from a menu: `nick: ` to start a message,
     /// ` nick ` after a word, `nick ` after a space.
     static func mentionText(for nick: String, before preceding: String) -> String {
-        guard let last = preceding.last else { return "\(nick): " }
-        return last.isWhitespace ? "\(nick) " : " \(nick) "
+        mention(nick, before: preceding).text
+    }
+
+    /// `mentionText(for:before:)`, and where the nick is in it: the nick
+    /// shows bold, in its color, as a completed one does (#184), and the
+    /// colon and spaces around it stay plain (`CompletedNickStyle`).
+    static func mention(_ nick: String, before preceding: String) -> (text: String, nickRange: NSRange) {
+        let nickRange = NSRange(location: 0, length: (nick as NSString).length)
+        guard let last = preceding.last else { return ("\(nick): ", nickRange) }
+        if last.isWhitespace { return ("\(nick) ", nickRange) }
+        return (" \(nick) ", NSRange(location: 1, length: nickRange.length))
     }
 }
 
@@ -661,17 +670,25 @@ struct ComposerTextView: NSViewRepresentable {
             }
             let text = textView.string as NSString
             let caret = min(textView.selectedRange().location, text.length)
-            insert(ComposerInsertion.mentionText(for: insertion.text, before: text.substring(to: caret)))
+            let mention = ComposerInsertion.mention(insertion.text, before: text.substring(to: caret))
+            guard let inserted = insert(mention.text) else { return }
+            // The nick looks as a completed one does (#184).
+            let nickRange = NSRange(location: inserted.location + mention.nickRange.location, length: mention.nickRange.length)
+            styleInsertedNick((nickRange, insertion.text), in: inserted)
         }
 
         /// Inserts `string` at the selection as a user edit (it's reported
-        /// and undoable) that autocorrect leaves alone.
-        func insert(_ string: String) {
-            guard let textView else { return }
+        /// and undoable) that autocorrect leaves alone. Where it went, nil
+        /// if the text view turned it down.
+        @discardableResult
+        func insert(_ string: String) -> NSRange? {
+            guard let textView else { return nil }
             let range = textView.selectedRange()
+            var inserted: NSRange?
             isInserting = true
             if textView.shouldChangeText(in: range, replacementString: string) {
                 textView.replaceCharacters(in: range, with: string)
+                inserted = NSRange(location: range.location, length: (string as NSString).length)
                 // Caret after the text before reporting, as typing would
                 // (emoji replacement looks just before it).
                 textView.setSelectedRange(NSRange(location: range.location + (string as NSString).length, length: 0))
@@ -679,6 +696,7 @@ struct ComposerTextView: NSViewRepresentable {
             }
             isInserting = false
             textView.scrollRangeToVisible(textView.selectedRange())
+            return inserted
         }
 
         func textDidChange(_ notification: Notification) {
@@ -889,17 +907,18 @@ struct ComposerTextView: NSViewRepresentable {
         /// A nick Tab put in shows bold, in its color; its separator, and
         /// what's typed after it, are plain (`CompletedNickStyle`).
         private func styleCompletion(_ state: CompletionState) {
-            guard state.isNick, let textView, let storage = textView.textStorage, let fonts = nickFonts,
-                  NSMaxRange(state.range) <= storage.length
-            else { return }
-            let candidate = state.candidates[state.index]
+            guard state.isNick else { return }
+            let nick = CompletedNickStyle.nickRange(of: state.candidates[state.index], at: state.range.location)
+            styleInsertedNick(nick, in: state.range)
+        }
+
+        /// A nick Vela put in at `inserted`, with Tab or Mention, shows
+        /// bold, in its color; the rest of what it put in, and what's typed
+        /// after it, are plain (`CompletedNickStyle.style`).
+        private func styleInsertedNick(_ nick: (range: NSRange, nick: String)?, in inserted: NSRange) {
+            guard let textView, let storage = textView.textStorage, let fonts = nickFonts else { return }
             storage.beginEditing()
-            // All of it plain first: put in over the last candidate, it
-            // took that one's look.
-            CompletedNickStyle.clear(storage, range: state.range, fonts: fonts)
-            if let nick = CompletedNickStyle.nickRange(of: candidate, at: state.range.location) {
-                CompletedNickStyle.mark(storage, range: nick.range, nick: nick.nick, color: parent.actions.nickColor(nick.nick), fonts: fonts)
-            }
+            CompletedNickStyle.style(storage, inserted: inserted, nick: nick, color: parent.actions.nickColor, fonts: fonts)
             storage.endEditing()
             textView.typingAttributes = [.font: fonts.regular, .foregroundColor: fonts.color]
         }
@@ -1587,15 +1606,18 @@ struct ComposerTextView: UIViewRepresentable {
         /// A nick Tab or the suggestion bar put in shows bold, in its
         /// color; its separator, and what's typed after it, are plain.
         private func styleCompletion(_ candidate: String, in range: NSRange) {
-            guard let textView, let fonts = nickFonts, NSMaxRange(range) <= textView.textStorage.length else { return }
+            styleInsertedNick(CompletedNickStyle.nickRange(of: candidate, at: range.location), in: range)
+        }
+
+        /// A nick Vela put in at `inserted`, with Tab, the suggestion bar
+        /// or Mention, shows bold, in its color; the rest of what it put
+        /// in, and what's typed after it, are plain
+        /// (`CompletedNickStyle.style`).
+        private func styleInsertedNick(_ nick: (range: NSRange, nick: String)?, in inserted: NSRange) {
+            guard let textView, let fonts = nickFonts else { return }
             let storage = textView.textStorage
             storage.beginEditing()
-            // All of it plain first: put in over the last candidate, it
-            // took that one's look.
-            CompletedNickStyle.clear(storage, range: range, fonts: fonts)
-            if let nick = CompletedNickStyle.nickRange(of: candidate, at: range.location) {
-                CompletedNickStyle.mark(storage, range: nick.range, nick: nick.nick, color: parent.actions.nickColor(nick.nick), fonts: fonts)
-            }
+            CompletedNickStyle.style(storage, inserted: inserted, nick: nick, color: parent.actions.nickColor, fonts: fonts)
             storage.endEditing()
             textView.typingAttributes = [.font: fonts.regular, .foregroundColor: fonts.color]
         }
@@ -1783,15 +1805,17 @@ struct ComposerTextView: UIViewRepresentable {
         /// as a user edit that autocorrect leaves alone; then the keyboard.
         func insert(_ insertion: ComposerInsertion) {
             guard let textView else { return }
-            let string: String
             if insertion.isMention {
                 let text = (textView.text ?? "") as NSString
                 let caret = min(textView.selectedRange.location, text.length)
-                string = ComposerInsertion.mentionText(for: insertion.text, before: text.substring(to: caret))
+                let mention = ComposerInsertion.mention(insertion.text, before: text.substring(to: caret))
+                let inserted = replace(textView.selectedRange, with: mention.text)
+                // The nick looks as a completed one does (#184).
+                let nickRange = NSRange(location: inserted.location + mention.nickRange.location, length: mention.nickRange.length)
+                styleInsertedNick((nickRange, insertion.text), in: inserted)
             } else {
-                string = insertion.text
+                replace(textView.selectedRange, with: insertion.text)
             }
-            replace(textView.selectedRange, with: string)
             focus()
             // Mention, from a menu (on iPhone, in the members panel that
             // goes for it): VoiceOver goes where the keyboard went.
