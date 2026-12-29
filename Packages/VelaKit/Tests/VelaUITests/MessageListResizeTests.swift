@@ -31,6 +31,14 @@ extension LinkSelectionTests {
     /// an offscreen window, can keep the rows of a passing layout of the
     /// resize.
     ///
+    /// Issue #189: now and then on CI's Mac, narrower, three pages up, the
+    /// reader's row was at the top, but the list took the newest line for
+    /// in view, and Jump to Present went. The stack had laid out the space
+    /// after the last row below the rows in view during the drag, without
+    /// it appearing, and the list took its frame for current long after it
+    /// had moved on (`ListEnd`). On macOS 27.3, a resize to 838 points a
+    /// page up did it in 3 runs of 3 (the third case).
+    ///
     /// The main window is hosted in an offscreen window it fills, resized by
     /// its edge a frame at a time. Nested in the serialized
     /// `LinkSelectionTests` with the other suites that use offscreen
@@ -47,8 +55,12 @@ extension LinkSelectionTests {
             var tiles: Tiles
             /// How far the reader went up, with Page Up.
             var pages: Int
+            /// The window's width narrower, when it isn't the usual one
+            /// (`sizes`).
+            var narrow: CGFloat?
             var description: String {
                 "\(tiles == .none ? "alone" : tiles == .sideBySide ? "in a tile beside another" : "in a tile above another"), \(pages) \(pages == 1 ? "page" : "pages") up"
+                    + (narrow.map { ", to \(Int($0)) points" } ?? "")
             }
         }
 
@@ -103,8 +115,8 @@ extension LinkSelectionTests {
         /// two tiles side by side get more room, so neither folds away.
         private static func sizes(_ setup: Setup) -> (wide: CGSize, narrow: CGSize) {
             setup.tiles == .sideBySide
-                ? (CGSize(width: 1700, height: 760), CGSize(width: 1000, height: 760))
-                : (CGSize(width: 1180, height: 760), CGSize(width: 640, height: 760))
+                ? (CGSize(width: 1700, height: 760), CGSize(width: setup.narrow ?? 1000, height: 760))
+                : (CGSize(width: 1180, height: 760), CGSize(width: setup.narrow ?? 640, height: 760))
         }
 
         private func host(_ setup: Setup) async throws -> Hosted {
@@ -281,6 +293,7 @@ extension LinkSelectionTests {
 
         @Test(arguments: [
             Setup(tiles: .none, pages: 1), Setup(tiles: .none, pages: 3),
+            Setup(tiles: .none, pages: 1, narrow: 838),
             Setup(tiles: .sideBySide, pages: 1), Setup(tiles: .stacked, pages: 1),
         ])
         func aLiveResizeKeepsYouUpTheConversation(_ setup: Setup) async throws {

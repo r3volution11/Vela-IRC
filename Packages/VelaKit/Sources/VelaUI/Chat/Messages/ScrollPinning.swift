@@ -68,8 +68,8 @@ nonisolated struct ScrollMetrics: Equatable, Sendable {
 /// appearing, the window resized), rows that had been estimated end up at
 /// their real height, and in a long channel everything below moves by a
 /// thousand points or more. The stack reports the space's new frame only
-/// while it holds it, so once it's out of view, its last frame can be far
-/// from where it is.
+/// while it lays the space out, so once it's out of view, its last frame
+/// can be far from where it is.
 ///
 /// Taken at its word, such a frame put the list's end where older rows now
 /// were. The list scrolled there (`MessageListView.scrollBackFromPastTheEnd`),
@@ -82,24 +82,39 @@ nonisolated struct ScrollMetrics: Equatable, Sendable {
 /// turn, it isn't there at all (`MessageListController.queueEndCheck`): its
 /// frame no longer counts as where the list ends (`contentEnd`), and the
 /// list goes to the space by id.
+///
+/// The stack holds the space from its `onAppear` to its `onDisappear`, and
+/// only then. A frame reported outside that is where the space was laid out
+/// for that pass, no more: on macOS 27, a lazy stack lays out the space
+/// below the rows in view, its frame reported, without it appearing, and
+/// lets it go again without a word. Such a frame once counted as the stack
+/// holding the space, and so stayed current for good. In a live resize a
+/// page up, the space was laid out just below the rows in view, at 43,928
+/// points, as the stack estimated the rows anew; the rows then grew to
+/// 45,210 points without it, and once the window held still, with the
+/// reader's row back at the top, that old frame was in view: the list took
+/// the newest line for shown, and Jump to Present went (issue #189). A
+/// frame like that in view is now checked on the next turn, as any frame
+/// of a space out of the stack is.
 nonisolated struct ListEnd: Equatable, Sendable {
     /// Where the space was last laid out, in content coordinates.
     private(set) var frame: CGRect?
-    /// The lazy stack holds the space: its frame is current.
+    /// The lazy stack holds the space (between its `appeared()` and
+    /// `disappeared()`): its frame is current.
     private(set) var isLaidOut = false
     /// The space wasn't in the stack where its frame put it in view.
     private(set) var isOutOfDate = false
 
-    /// The space was laid out at `frame`.
+    /// The space was laid out at `frame`, for now: whether the stack holds
+    /// it is up to `appeared()` and `disappeared()`.
     mutating func laidOut(at frame: CGRect) {
         self.frame = frame
-        isLaidOut = true
         isOutOfDate = false
     }
 
-    /// The stack took the space in again. If it's somewhere else now, its
-    /// new frame is reported too (`laidOut(at:)`). Returns whether its frame
-    /// counts again, having been out of date.
+    /// The stack took the space in (its `onAppear`). If it's somewhere else
+    /// now, its new frame is reported too (`laidOut(at:)`). Returns whether
+    /// its frame counts again, having been out of date.
     mutating func appeared() -> Bool {
         isLaidOut = true
         defer { isOutOfDate = false }
