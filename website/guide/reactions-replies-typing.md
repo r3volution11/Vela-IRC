@@ -54,7 +54,7 @@ With a keyboard, pick the message (<kbd>⌥⌘2</kbd>, then <kbd>↑</kbd> and <
 
 When someone replies to one of your messages, it counts as a mention, even if it doesn't say your nick: you're notified, it counts in the mention badges, and it goes in [Activity](/guide/activity). See [Replies to you](/guide/notifications#replies).
 
-**On servers without reply support** (Libera.Chat, and most bouncers), **Reply** answers the usual IRC way instead: it puts the sender's nick in the message field, as in `marisol: `, and your message goes out as a normal one. That works on any message, in channels and private conversations alike.
+**On servers without reply support** (Libera.Chat, and most bouncers), **Reply** answers the usual IRC way instead: it puts the sender's nick in the message field, as in `marisol: `, in bold, in their nick color, as **Mention** does, and your message goes out as a normal one, in plain text. That works on any message, in channels and private conversations alike.
 
 ## Typing Indicators
 
