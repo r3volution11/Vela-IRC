@@ -39,6 +39,20 @@ extension LinkSelectionTests {
     /// had moved on (`ListEnd`). On macOS 27.3, a resize to 838 points a
     /// page up did it in 3 runs of 3 (the third case).
     ///
+    /// Issue #191: three pages up, narrower to 775 or 925 points and wider
+    /// again, the row above the reader's ended at the top, and theirs 47
+    /// points down. In the last frame of the drag narrower, SwiftUI
+    /// reported the rows in view as the list was laid out at the new width,
+    /// before it went back to the row it held, and sent nothing once it was
+    /// there. Once the settle let the place go, the list took the row
+    /// above, at the top of that report, for the row being read, and the
+    /// drag wider held that one (`MessageListController.rowLandedAtTop`).
+    /// It showed with the demo's lines counting back from 2:52 in the
+    /// morning, when the issue was found (and from 0:20 and 23:50, at 925
+    /// points), and never from 6:30 to 21:45: the day changes among them at
+    /// night, which lays the rows out otherwise. Those cases count back from
+    /// 2:52 whatever the time (`Setup.clock`).
+    ///
     /// The main window is hosted in an offscreen window it fills, resized by
     /// its edge a frame at a time. Nested in the serialized
     /// `LinkSelectionTests` with the other suites that use offscreen
@@ -58,9 +72,14 @@ extension LinkSelectionTests {
             /// The window's width narrower, when it isn't the usual one
             /// (`sizes`).
             var narrow: CGFloat?
+            /// The time of day the demo's lines count back from
+            /// (`DemoClock`), for a case whose rows must be laid out the same
+            /// whatever the time; nil for the real time.
+            var clock: DemoClock.TimeOfDay?
             var description: String {
                 "\(tiles == .none ? "alone" : tiles == .sideBySide ? "in a tile beside another" : "in a tile above another"), \(pages) \(pages == 1 ? "page" : "pages") up"
                     + (narrow.map { ", to \(Int($0)) points" } ?? "")
+                    + (clock.map { ", at \($0.hour):\(String(format: "%02d", $0.minute))" } ?? "")
             }
         }
 
@@ -120,7 +139,11 @@ extension LinkSelectionTests {
         }
 
         private func host(_ setup: Setup) async throws -> Hosted {
+            // On the main actor and back to the real time before anything
+            // awaits, as `DemoClockTests` does: no other test's demo sees it.
+            if let clock = setup.clock { DemoClock.start(at: clock) }
             let app = AppModel.demo()
+            if setup.clock != nil { DemoClock.reset() }
             app.settings[.mediaShowLinkCards] = false
             app.settings[.mediaAutoLoad] = false
             app.settings[.chatLayout] = .columns
@@ -294,6 +317,8 @@ extension LinkSelectionTests {
         @Test(arguments: [
             Setup(tiles: .none, pages: 1), Setup(tiles: .none, pages: 3),
             Setup(tiles: .none, pages: 1, narrow: 838),
+            Setup(tiles: .none, pages: 3, narrow: 775, clock: DemoClock.TimeOfDay(hour: 2, minute: 52)),
+            Setup(tiles: .none, pages: 3, narrow: 925, clock: DemoClock.TimeOfDay(hour: 2, minute: 52)),
             Setup(tiles: .sideBySide, pages: 1), Setup(tiles: .stacked, pages: 1),
         ])
         func aLiveResizeKeepsYouUpTheConversation(_ setup: Setup) async throws {

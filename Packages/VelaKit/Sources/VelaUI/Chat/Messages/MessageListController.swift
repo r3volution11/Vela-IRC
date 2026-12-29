@@ -673,6 +673,23 @@ final class MessageListController {
         }
     }
 
+    /// A landing found `row`'s own frame at the top of the view
+    /// (`MessageListView.correctLanding`): it's the row at the top, whatever
+    /// SwiftUI last reported. The rows above it leave the rows in view.
+    ///
+    /// SwiftUI's report can be of a layout that passed: in the last frame of
+    /// a live resize, it reported the rows in view as the list was laid out
+    /// at the new width, before it went back to the row it held, and sent
+    /// nothing once it was there. The row above was taken for the one at
+    /// the top, and then for the row being read (`readingRow`), as soon as
+    /// the settle let the place go: the next resize held that row, and the
+    /// one the reader had been reading ended up a row lower (issue #191).
+    func rowLandedAtTop(_ row: DisplayItemID) {
+        guard topVisibleID != row else { return }
+        let fromRow = visibleIDs.drop { $0 != row }
+        rowsInView(fromRow.isEmpty ? [row] : Array(fromRow))
+    }
+
     // MARK: A new style, near the reader first
 
     /// The rows far from those in view that keep the style they were laid

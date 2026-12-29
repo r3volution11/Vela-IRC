@@ -4,7 +4,7 @@
 
 import Foundation
 import Testing
-import VelaCore
+@testable import VelaCore
 import VelaStore
 @testable import VelaUI
 
@@ -159,6 +159,30 @@ struct MessageDisplayPipelineTests {
         #expect(items.inOrder([.end], near: 10) == nil)
         #expect(items.inOrder([.catchUpCard], near: 10) == nil)
         #expect(items.inOrder([], near: nil) == nil)
+    }
+
+    /// A row a landing found at the top by its own frame is the row at the
+    /// top, over SwiftUI's last report of the rows in view, which can be of
+    /// a layout that passed (#191): the rows above it leave the rows in
+    /// view, and those below stay.
+    @Test func aRowLandedAtTheTopIsTheTopRow() {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let buffer = BufferModel(id: BufferID(networkID: UUID(), foldedName: "#vela"), name: "#vela", kind: .channel)
+        buffer.insertSorted((0..<200).map { message(["a", "b"][$0 % 2], "\($0)", Double($0)) })
+        let controller = MessageListController(buffer: buffer, session: session)
+        let ids = controller.displayCache.items(for: buffer.lines, options: MessageDisplayOptions(calendar: calendar)).map(\.id)
+        controller.rowsInView(Array(ids[120..<130]))
+        controller.rowLandedAtTop(ids[121])
+        let top = controller.topVisibleID
+        let inView = controller.visibleIDs
+        #expect(top == ids[121])
+        #expect(inView == Array(ids[121..<130]))
+        // Not in the report at all: the only row known to be in view.
+        controller.rowLandedAtTop(ids[60])
+        let farTop = controller.topVisibleID
+        let farInView = controller.visibleIDs
+        #expect(farTop == ids[60])
+        #expect(farInView == [ids[60]])
     }
 
     // MARK: Membership events
