@@ -502,6 +502,8 @@ struct ListEndTests {
         var end = ListEnd()
         #expect(end.contentEnd(visibleMinY: 2575, visibleMaxY: 3045) == nil)
         end.laidOut(at: endFrame)
+        _ = end.appeared()
+        #expect(end.isLaidOut)
         #expect(end.contentEnd(visibleMinY: 2575, visibleMaxY: 3045) == 3045)
         // Out of the visible rect.
         #expect(end.contentEnd(visibleMinY: 1000, visibleMaxY: 1470) == nil)
@@ -582,6 +584,33 @@ struct ListEndTests {
         #expect(end.contentEnd(visibleMinY: 2975, visibleMaxY: 3445) == 3445)
     }
 
+    /// Issue #189, as a live resize a page up left it on macOS 27: the lazy
+    /// stack laid the space out just below the rows in view, its frame
+    /// reported, without it appearing, then let it go without a word as
+    /// the rows grew 1,300 points past it. With the reader's row back at
+    /// the top, that frame was in view. It isn't the stack holding the
+    /// space, so the check a turn later finds it out of date
+    /// (`theEndIsCheckedOnTheNextTurn`), and the list is up the
+    /// conversation again, Jump to Present with it.
+    @Test func aFrameReportedWithoutAppearingIsntTheStackHoldingIt() {
+        var end = ListEnd()
+        end.laidOut(at: CGRect(x: 0, y: 43905, width: 637, height: 23))
+        #expect(!end.isLaidOut)
+        let reading = ScrollMetrics(visibleMinY: 43565, visibleMaxY: 44220, contentHeight: 45210, containerHeight: 655)
+        // For now, the frame counts…
+        #expect(metrics(reading, end: end).contentEnd == 43928)
+        // …until it's found not to be there.
+        end.markOutOfDate()
+        let checked = metrics(reading, end: end)
+        #expect(checked.contentEnd == nil)
+        #expect(!ScrollPinning.isAtBottom(checked))
+        #expect(checked.distanceFromBottom > checked.containerHeight * 0.5)
+        // Appearing, the stack holds it, and its frame is current.
+        let countsAgain = end.appeared()
+        #expect(countsAgain)
+        #expect(end.isLaidOut)
+    }
+
     /// The check a turn later: a space that's back in the stack by then was
     /// only early; one still missing is out of date, and the list judges
     /// its position again.
@@ -614,6 +643,28 @@ struct ListEndTests {
         #expect(judgedAgain == 1)
         #expect(controller.end.isOutOfDate)
         #expect(controller.contentEnd(in: bottom) == nil)
+    }
+
+    /// A frame reported without the space appearing is checked a turn
+    /// later as well: it never says the stack holds the space (#189).
+    @MainActor
+    @Test func aFrameReportedWithoutAppearingIsCheckedOnTheNextTurn() async throws {
+        let session = NetworkSession(config: NetworkConfig(name: "Test", host: "irc.test", nick: "doug"), database: nil)
+        let controller = MessageListController(buffer: session.ensureBuffer(name: "#end", kind: .channel, persist: false), session: session)
+        controller.isShown = true
+        controller.end.laidOut(at: endFrame)
+        _ = controller.scrollGeometryChanged(metrics(bottom, end: controller.end))
+        let judged = controller.metrics?.contentEnd
+        #expect(judged == 3045)
+
+        var judgedAgain = 0
+        controller.queueEndCheck { judgedAgain += 1 }
+        let checked = await RunningDeadline.wait(timeout: .seconds(5)) { judgedAgain > 0 }
+        #expect(checked)
+        let isOutOfDate = controller.end.isOutOfDate
+        let contentEnd = controller.contentEnd(in: bottom)
+        #expect(isOutOfDate)
+        #expect(contentEnd == nil)
     }
 }
 
@@ -680,10 +731,12 @@ struct ListStackChoiceTests {
         controller.laysOutShortConversationsWhole = true
         #expect(controller.laysOutEveryRow(rows: 10))
         controller.end.laidOut(at: CGRect(x: 0, y: 300, width: 600, height: 10))
+        _ = controller.end.appeared()
         #expect(!controller.laysOutEveryRow(rows: ListStackChoice.lazyFrom + 1))
         #expect(!controller.end.isLaidOut)
-        // The same stack again: nothing changes.
+        // The new stack's space appears; the same stack again changes nothing.
         controller.end.laidOut(at: CGRect(x: 0, y: 900, width: 600, height: 10))
+        _ = controller.end.appeared()
         #expect(!controller.laysOutEveryRow(rows: ListStackChoice.lazyFrom + 2))
         #expect(controller.end.isLaidOut)
     }

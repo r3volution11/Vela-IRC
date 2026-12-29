@@ -31,6 +31,14 @@ extension LinkSelectionTests {
     /// an offscreen window, can keep the rows of a passing layout of the
     /// resize.
     ///
+    /// Issue #189: now and then on CI's Mac, narrower, three pages up, the
+    /// reader's row was at the top, but the list took the newest line for
+    /// in view, and Jump to Present went. The stack had laid out the space
+    /// after the last row below the rows in view during the drag, without
+    /// it appearing, and the list took its frame for current long after it
+    /// had moved on (`ListEnd`). On macOS 27.3, a resize to 838 points a
+    /// page up did it in 3 runs of 3 (the third case).
+    ///
     /// The main window is hosted in an offscreen window it fills, resized by
     /// its edge a frame at a time. Nested in the serialized
     /// `LinkSelectionTests` with the other suites that use offscreen
@@ -47,8 +55,12 @@ extension LinkSelectionTests {
             var tiles: Tiles
             /// How far the reader went up, with Page Up.
             var pages: Int
+            /// The window's width narrower, when it isn't the usual one
+            /// (`sizes`).
+            var narrow: CGFloat?
             var description: String {
                 "\(tiles == .none ? "alone" : tiles == .sideBySide ? "in a tile beside another" : "in a tile above another"), \(pages) \(pages == 1 ? "page" : "pages") up"
+                    + (narrow.map { ", to \(Int($0)) points" } ?? "")
             }
         }
 
@@ -103,8 +115,8 @@ extension LinkSelectionTests {
         /// two tiles side by side get more room, so neither folds away.
         private static func sizes(_ setup: Setup) -> (wide: CGSize, narrow: CGSize) {
             setup.tiles == .sideBySide
-                ? (CGSize(width: 1700, height: 760), CGSize(width: 1000, height: 760))
-                : (CGSize(width: 1180, height: 760), CGSize(width: 640, height: 760))
+                ? (CGSize(width: 1700, height: 760), CGSize(width: setup.narrow ?? 1000, height: 760))
+                : (CGSize(width: 1180, height: 760), CGSize(width: setup.narrow ?? 640, height: 760))
         }
 
         private func host(_ setup: Setup) async throws -> Hosted {
@@ -113,9 +125,13 @@ extension LinkSelectionTests {
             app.settings[.mediaAutoLoad] = false
             app.settings[.chatLayout] = .columns
             app.settings[.memberListVisible] = false
-            let session = try #require(app.sessions.first { $0.displayName == "Libera.Chat" })
-            let vela = try #require(session.buffer(named: "#vela"))
-            let first = try #require(vela.lines.first?.time)
+            // Values go into locals before an expectation (`expectUp`).
+            let libera = app.sessions.first { $0.displayName == "Libera.Chat" }
+            let session = try #require(libera, "the demo has Libera.Chat")
+            let found = session.buffer(named: "#vela")
+            let vela = try #require(found, "the demo has #vela")
+            let oldest = vela.lines.first?.time
+            let first = try #require(oldest, "#vela has lines")
             // One-liners and messages that wrap more as the window narrows.
             let count = max(0, Self.rows - vela.lines.count)
             vela.insertSorted((0..<count).map { index in
@@ -128,7 +144,8 @@ extension LinkSelectionTests {
             })
             // And after the demo's lines, so a page or two up from the newest
             // is numbered messages too.
-            let last = try #require(vela.lines.last?.time)
+            let newest = vela.lines.last?.time
+            let last = try #require(newest, "#vela has lines")
             vela.insertSorted((0..<Self.newest).map { index in
                 ChatLine(
                     msgid: "resize-new-\(index)", time: last.addingTimeInterval(Double(index + 1) * 30),
@@ -214,10 +231,19 @@ extension LinkSelectionTests {
             _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 list.scrollDriver == .idle && Self.isUp(list)
             }
-            #expect(list.isShown, "\(what): #vela's list was made anew")
-            #expect(!list.isPinnedToBottom, "\(what): the list follows the newest line again: \(describe(list))")
-            #expect(list.metrics.map { $0.contentEnd == nil } == true, "\(what): the newest line is in view: \(describe(list))")
-            #expect(list.showsJumpToPresent, "\(what): Jump to Present went: \(describe(list))")
+            // Into locals first, as everywhere here: a failed expectation
+            // describes every value in its expression, and the list's
+            // description (its buffer, a thousand lines, the session) held
+            // CI's log up for 10 minutes before the step gave up (#189).
+            let isShown = list.isShown
+            let follows = list.isPinnedToBottom
+            let newestOutOfView = list.metrics.map { $0.contentEnd == nil } == true
+            let showsJump = list.showsJumpToPresent
+            let place = describe(list)
+            #expect(isShown, "\(what): #vela's list was made anew")
+            #expect(!follows, "\(what): the list follows the newest line again: \(place)")
+            #expect(newestOutOfView, "\(what): the newest line is in view: \(place)")
+            #expect(showsJump, "\(what): Jump to Present went: \(place)")
         }
 
         /// The number of a numbered message's row (`host`).
@@ -261,47 +287,59 @@ extension LinkSelectionTests {
                 try await Task.sleep(for: .milliseconds(100))
             }
             let message = Self.number(of: row, in: list).map { "message \($0)" } ?? "the row"
-            #expect(miss.map { abs($0) <= 1 } == true,
-                    "\(what): \(message) is \(miss.map { "\(Int($0)) points from" } ?? "nowhere near") the top: \(describe(list))")
+            let atTop = miss.map { abs($0) <= 1 } == true
+            #expect(atTop, "\(what): \(message) is \(miss.map { "\(Int($0)) points from" } ?? "nowhere near") the top: \(describe(list))")
         }
 
         @Test(arguments: [
             Setup(tiles: .none, pages: 1), Setup(tiles: .none, pages: 3),
+            Setup(tiles: .none, pages: 1, narrow: 838),
             Setup(tiles: .sideBySide, pages: 1), Setup(tiles: .stacked, pages: 1),
         ])
         func aLiveResizeKeepsYouUpTheConversation(_ setup: Setup) async throws {
             let hosted = try await host(setup)
             defer { hosted.close() }
             let sizes = Self.sizes(setup)
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            let opened = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 list(in: hosted).map { $0.isPinnedToBottom && $0.scrollDriver == .idle && $0.topVisibleID != nil } ?? false
-            }, "\(setup): #vela opened at its newest lines")
-            let list = try #require(list(in: hosted))
+            }
+            #expect(opened, "\(setup): #vela opened at its newest lines")
+            let shown = list(in: hosted)
+            let list = try #require(shown, "\(setup): #vela's list isn't shown")
 
             // Up the conversation with Page Up, as a reader would.
             hosted.uiState.focusInput()
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            let focused = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 hosted.window.firstResponder is ComposerNSTextView
-            }, "\(setup): the message box took the focus")
+            }
+            #expect(focused, "\(setup): the message box took the focus")
             for _ in 0..<setup.pages { try await hosted.pageUp() }
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            let wentUp = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 !list.isPinnedToBottom && list.scrollDriver == .idle && list.topVisibleID != nil
-            }, "\(setup): Page Up took #vela up from its newest lines")
+            }
+            #expect(wentUp, "\(setup): Page Up took #vela up from its newest lines")
             try await hosted.settle()
             await expectUp(list, "\(setup), before the resize")
             // The row the list keeps is the top one of those at least half in
             // view: the one above it, if any, is less than half in view.
-            let reading = try #require(list.readingRow, "\(setup): no row at the top: \(describe(list))")
-            let index = try #require(list.displayCache.items.firstIndex { $0.id == reading })
-            #expect(Self.number(of: reading, in: list) != nil, "\(setup): no numbered message at the top: \(describe(list))")
-            let top = try #require(await Self.place(of: reading, in: list), "\(setup): the row at the top isn't laid out")
+            let readingRow = list.readingRow
+            let reading = try #require(readingRow, "\(setup): no row at the top: \(describe(list))")
+            let readingIndex = list.displayCache.items.firstIndex { $0.id == reading }
+            let index = try #require(readingIndex, "\(setup): the row at the top isn't in the list")
+            let numbered = Self.number(of: reading, in: list) != nil
+            #expect(numbered, "\(setup): no numbered message at the top: \(describe(list))")
+            let readingPlace = await Self.place(of: reading, in: list)
+            let top = try #require(readingPlace, "\(setup): the row at the top isn't laid out")
             #expect(top.inView >= top.frame.height / 2 - 1, "\(setup): the row the list keeps is \(Int(top.inView)) of \(Int(top.frame.height)) points in view")
             if index > 0, let above = await Self.place(of: list.displayCache.items[index - 1].id, in: list) {
                 #expect(above.inView < above.frame.height / 2 + 1, "\(setup): the row above the one the list keeps is \(Int(above.inView)) of \(Int(above.frame.height)) points in view")
             }
 
             try await liveResize(hosted, to: sizes.narrow)
-            if setup.tiles != .none { #expect(!hosted.app.tilesFolded, "\(setup): the tiles folded") }
+            if setup.tiles != .none {
+                let folded = hosted.app.tilesFolded
+                #expect(!folded, "\(setup): the tiles folded")
+            }
             await expectUp(list, "\(setup), narrower")
             try await expectTop(reading, of: list, "\(setup), narrower")
 
