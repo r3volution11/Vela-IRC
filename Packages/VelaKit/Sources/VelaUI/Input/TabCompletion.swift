@@ -40,11 +40,16 @@ enum TabCompletion {
             return EmojiShortcodes.completions(forPrefix: String(word.dropFirst())).map(\.emoji)
         }
 
-        if session.isupport.isChannel(word) || word.hasPrefix("#") {
+        guard completesNicks(word, session: session) else {
             return channelCandidates(prefix: word, session: session)
         }
-
         return nickCandidates(prefix: word, atLineStart: atLineStart, buffer: buffer, session: session)
+    }
+
+    /// Whether `word`'s candidates are nicks: not a `/command`, an
+    /// `:emoji:` or a `#channel`.
+    static func completesNicks(_ word: String, session: NetworkSession) -> Bool {
+        !(word.hasPrefix("/") || word.hasPrefix(":") || word.hasPrefix("#") || session.isupport.isChannel(word))
     }
 
     static func channelCandidates(prefix: String, session: NetworkSession) -> [String] {

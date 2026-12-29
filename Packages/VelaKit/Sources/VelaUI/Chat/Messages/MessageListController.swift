@@ -1432,9 +1432,16 @@ extension ResolvedTheme {
     /// and `chat.selfNick`. Your own nick is always `chat.selfNick`, and
     /// nobody else is given a color like it (`NickPaletteGeometry.reserved`).
     func nickDisplayColor(_ nick: String?, isSelf: Bool, colorNicks: Bool, in buffer: BufferModel?) -> Color {
-        if isSelf { return self[ThemeKey.chatSelfNick] }
-        guard let nick, colorNicks else { return self[ThemeKey.chatForeground] }
-        return nickColor(for: nick, in: buffer).color
+        nickDisplayThemeColor(nick, isSelf: isSelf, colorNicks: colorNicks, in: buffer)?.color ?? self[ThemeKey.chatForeground]
+    }
+
+    /// `nickDisplayColor` as a theme color, nil where it's the text's own
+    /// (nicks aren't colored): a nick completed in the message box takes
+    /// it, so it matches the list (#184).
+    func nickDisplayThemeColor(_ nick: String?, isSelf: Bool, colorNicks: Bool, in buffer: BufferModel?) -> ThemeColor? {
+        if isSelf { return color(ThemeKey.chatSelfNick) }
+        guard let nick, colorNicks else { return nil }
+        return nickColor(for: nick, in: buffer)
     }
 
     /// A member's nick in the member list: dimmed while away, otherwise the

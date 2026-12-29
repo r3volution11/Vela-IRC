@@ -52,6 +52,8 @@ Press <kbd>Tab</kbd> after typing the start of a word:
 
 Press <kbd>Tab</kbd> again to cycle through the other matches.
 
+A nick you complete<Device touch>, with <kbd>Tab</kbd> or a suggestion,</Device> shows in bold, in that person's nick color, until you edit it into something else (with **Colored nicknames** off, it's bold in the field's own color). It's only how it looks while you type: the message goes out as plain text, with no IRC formatting.
+
 ::: device touch
 An on-screen keyboard has no <kbd>Tab</kbd>, so a row of suggestions appears over the message field as you type: commands after `/` at the start of a line, emoji after `:` and two letters, every channel after `#`, everyone after `@`, and otherwise nicks once you've typed two letters. People show in their nick colors, those who spoke here lately first. Tap one to complete the word, just as <kbd>Tab</kbd> would (`wren: ` at the start of a message). With a keyboard, <kbd>Tab</kbd> works too.
 :::

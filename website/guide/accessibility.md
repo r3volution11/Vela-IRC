@@ -188,7 +188,7 @@ Chat text has its own size: **View → Bigger** (<kbd>⌘+</kbd>), **Smaller** (
 - **Links are underlined.**
 - **[Find in Conversation](/guide/command-palette#find-in-conversation)'s matches are underlined,** beside their tint. The match you're on is bold whatever the setting.
 
-Some marks are there whatever the setting: **Settings → Networks** shows a warning sign beside a network that dropped on an error, and in the theme editor, a nick color with too little contrast has a warning sign and an mIRC color the theme sets has a pencil.
+Some marks are there whatever the setting: a nick you complete in the message box is bold as well as in its color, **Settings → Networks** shows a warning sign beside a network that dropped on an error, and in the theme editor, a nick color with too little contrast has a warning sign and an mIRC color the theme sets has a pencil.
 
 ### Underlined Links {#underline-links}
 
