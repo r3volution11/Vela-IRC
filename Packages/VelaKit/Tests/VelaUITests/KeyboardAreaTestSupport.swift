@@ -26,15 +26,18 @@ final class KeyLikeWindow: NSWindow {
 final class KeyboardHostedWindow {
     let app: AppModel
     let uiState: UIState
+    /// The window's themes: `themeStore.current` is the one it draws with.
+    let themeStore: ThemeStore
     let window: NSWindow
     let host: NSView
     /// The folded networks as they were before, put back on close (the
     /// sidebar keeps them in the defaults).
     private let savedCollapsedNetworks: Any?
 
-    private init(app: AppModel, uiState: UIState, window: NSWindow, host: NSView, savedCollapsedNetworks: Any?) {
+    private init(app: AppModel, uiState: UIState, themeStore: ThemeStore, window: NSWindow, host: NSView, savedCollapsedNetworks: Any?) {
         self.app = app
         self.uiState = uiState
+        self.themeStore = themeStore
         self.window = window
         self.host = host
         self.savedCollapsedNetworks = savedCollapsedNetworks
@@ -88,7 +91,7 @@ final class KeyboardHostedWindow {
         window.isReleasedWhenClosed = false
         window.contentView = host
         window.orderFrontRegardless()
-        let hosted = KeyboardHostedWindow(app: app, uiState: uiState, window: window, host: host, savedCollapsedNetworks: saved)
+        let hosted = KeyboardHostedWindow(app: app, uiState: uiState, themeStore: themeStore, window: window, host: host, savedCollapsedNetworks: saved)
         try await hosted.settle()
         return hosted
     }

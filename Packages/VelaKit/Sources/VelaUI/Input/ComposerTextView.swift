@@ -10,6 +10,7 @@ import UIKit
 #endif
 import SwiftUI
 import VelaCore
+import VelaTheme
 
 /// Colors, font and text settings for the composer's text view.
 struct ComposerAppearance: Equatable {
@@ -22,6 +23,31 @@ struct ComposerAppearance: Equatable {
     /// Spelling, autocorrect, substitutions and Writing Tools.
     var textChecking: TextCheckingOptions
     var accessibilityLabel: String
+    /// What completed nicks' colors come from: when they change, the nicks
+    /// in the box are colored again (`ComposerActions.nickColor`).
+    var nickColors = ComposerNickColors()
+}
+
+/// What a nick's color in the message list comes from: the theme's nick
+/// colors and your own nick's, and the nick color settings. Only compared,
+/// so a completed nick in the message box (`CompletedNickStyle`) follows a
+/// new theme, Increase Contrast and the settings.
+struct ComposerNickColors: Equatable {
+    var themeID = ""
+    var palette: [ThemeColor] = []
+    var selfNick: ThemeColor?
+    var colorNicks = true
+    var shades = false
+
+    init() {}
+
+    init(theme: ResolvedTheme, colorNicks: Bool) {
+        themeID = theme.id
+        palette = theme.nickPalette
+        selfNick = theme.color(ThemeKey.chatSelfNick)
+        self.colorNicks = colorNicks
+        shades = theme.usesNickShades
+    }
 }
 
 /// What text checking needs to know about the conversation: words it must
@@ -54,6 +80,12 @@ struct ComposerActions {
     var interceptPaste: (String) -> Bool
     /// Tab-completion candidates for the word before the caret.
     var completions: (_ word: String, _ atLineStart: Bool) -> [String]
+    /// Whether the candidates for `word` are nicks, not commands, channels
+    /// or emoji: a completed nick shows bold, in its color (#184).
+    var completesNicks: (_ word: String) -> Bool = { _ in false }
+    /// The color the message list gives `nick`, for a completed nick; nil
+    /// with nick colors off, where it's bold in the box's own color.
+    var nickColor: (_ nick: String) -> PlatformColor? = { _ in nil }
     /// iPhone and iPad: what the suggestion bar should offer now, as the
     /// text or the caret moves (nil: nothing).
     var suggestionsChanged: (ComposerSuggestions?) -> Void = { _ in }
@@ -259,6 +291,12 @@ struct ComposerTextView: NSViewRepresentable {
         /// never autocorrected.
         private var isInserting = false
         private var completion: CompletionState?
+        /// The box's font and color, and the bold completed nicks take
+        /// (`CompletedNickStyle`).
+        private var nickFonts: CompletedNickStyle.Fonts?
+        /// What changed in the text since completed nicks were last
+        /// looked at.
+        private var nickEdit: NSRange?
 
         /// Text Vela put in itself, which autocorrect leaves alone.
         private(set) var insertedRanges = InsertedTextRanges()
@@ -275,6 +313,8 @@ struct ComposerTextView: NSViewRepresentable {
             var range: NSRange
             var candidates: [String]
             var index: Int
+            /// The candidates are nicks (`ComposerActions.completesNicks`).
+            var isNick: Bool
         }
 
         init(parent: ComposerTextView) {
@@ -289,6 +329,15 @@ struct ComposerTextView: NSViewRepresentable {
             textView.insertionPointColor = appearance.caretColor
             textView.typingAttributes = [.font: appearance.font, .foregroundColor: appearance.textColor]
             textView.selectedTextAttributes = [.backgroundColor: appearance.selectionColor, .foregroundColor: appearance.textColor]
+            // The font and color just went over all the text: completed
+            // nicks take theirs again, in the new theme, size or settings.
+            let fonts = CompletedNickStyle.Fonts(regular: appearance.font, color: appearance.textColor)
+            nickFonts = fonts
+            if let storage = textView.textStorage, storage.length > 0 {
+                storage.beginEditing()
+                CompletedNickStyle.restyle(storage, fonts: fonts, color: parent.actions.nickColor)
+                storage.endEditing()
+            }
             applyTextChecking(appearance.textChecking)
             textView.placeholder = NSAttributedString(
                 string: appearance.placeholder,
@@ -391,6 +440,34 @@ struct ComposerTextView: NSViewRepresentable {
                 changeInLength: delta,
                 inserted: isProgrammaticChange || isApplyingCompletion || isInserting || isWritingToolsActive
             )
+            // Looked at once the edit is done (`repairCompletedNicks`),
+            // not while the text storage is still processing it.
+            nickEdit = nickEdit.map { NSUnionRange($0, editedRange) } ?? editedRange
+        }
+
+        /// A completed nick an edit made into something else goes back to
+        /// plain (`CompletedNickStyle.brokenRanges`). Cheap: it looks only
+        /// at the characters either side of the edit.
+        private func repairCompletedNicks() {
+            guard let textView, let edited = nickEdit, !textView.hasMarkedText(), !isWritingToolsActive,
+                  let fonts = nickFonts, let storage = textView.textStorage
+            else { return }
+            nickEdit = nil
+            let broken = CompletedNickStyle.brokenRanges(in: storage, editedRange: edited)
+            guard !broken.isEmpty else { return }
+            storage.beginEditing()
+            for range in broken { CompletedNickStyle.clear(storage, range: range, fonts: fonts) }
+            storage.endEditing()
+        }
+
+        /// What's typed next to a completed nick doesn't take its look.
+        func textView(
+            _ textView: NSTextView,
+            shouldChangeTypingAttributes oldTypingAttributes: [String: Any],
+            toAttributes newTypingAttributes: [NSAttributedString.Key: Any]
+        ) -> [NSAttributedString.Key: Any] {
+            guard let fonts = nickFonts else { return newTypingAttributes }
+            return CompletedNickStyle.plainTypingAttributes(newTypingAttributes, fonts: fonts) ?? newTypingAttributes
         }
 
         // MARK: Composing
@@ -444,6 +521,7 @@ struct ComposerTextView: NSViewRepresentable {
         func textViewWritingToolsDidEnd(_ textView: NSTextView) {
             writingToolsUndo.sessionDidEnd()
             textView.breakUndoCoalescing()
+            repairCompletedNicks()
             let value = textView.string
             if parent.text != value { parent.text = value }
             if let before = textBeforeWritingTools, before != value {
@@ -555,6 +633,7 @@ struct ComposerTextView: NSViewRepresentable {
                 textView.didChangeText()
             }
             isProgrammaticChange = false
+            clearCompletedNicks()
             textView.setSelectedRange(NSRange(location: (newText as NSString).length, length: 0))
             completion = nil
             textView.needsDisplay = true
@@ -569,6 +648,7 @@ struct ComposerTextView: NSViewRepresentable {
             isProgrammaticChange = true
             textView.string = initial
             isProgrammaticChange = false
+            nickEdit = nil
         }
 
         /// Inserts text from outside (a mention, an edited paste) at the
@@ -604,6 +684,7 @@ struct ComposerTextView: NSViewRepresentable {
         func textDidChange(_ notification: Notification) {
             guard let textView else { return }
             textView.needsDisplay = true
+            repairCompletedNicks()
             if !isApplyingCompletion { completion = nil }
             updateHeight(deferred: false)
             guard !isProgrammaticChange else { return }
@@ -781,6 +862,7 @@ struct ComposerTextView: NSViewRepresentable {
                 let count = state.candidates.count
                 state.index = (state.index + (forward ? 1 : count - 1)) % count
                 state.range = replace(state.range, with: state.candidates[state.index])
+                styleCompletion(state)
                 completion = state
                 announce(state)
                 return true
@@ -797,10 +879,39 @@ struct ComposerTextView: NSViewRepresentable {
             }
             let index = forward ? 0 : candidates.count - 1
             let range = replace(target.range, with: candidates[index])
-            let state = CompletionState(range: range, candidates: candidates, index: index)
+            let state = CompletionState(range: range, candidates: candidates, index: index, isNick: parent.actions.completesNicks(target.word))
+            styleCompletion(state)
             completion = state
             announce(state)
             return true
+        }
+
+        /// A nick Tab put in shows bold, in its color; its separator, and
+        /// what's typed after it, are plain (`CompletedNickStyle`).
+        private func styleCompletion(_ state: CompletionState) {
+            guard state.isNick, let textView, let storage = textView.textStorage, let fonts = nickFonts,
+                  NSMaxRange(state.range) <= storage.length
+            else { return }
+            let candidate = state.candidates[state.index]
+            storage.beginEditing()
+            // All of it plain first: put in over the last candidate, it
+            // took that one's look.
+            CompletedNickStyle.clear(storage, range: state.range, fonts: fonts)
+            if let nick = CompletedNickStyle.nickRange(of: candidate, at: state.range.location) {
+                CompletedNickStyle.mark(storage, range: nick.range, nick: nick.nick, color: parent.actions.nickColor(nick.nick), fonts: fonts)
+            }
+            storage.endEditing()
+            textView.typingAttributes = [.font: fonts.regular, .foregroundColor: fonts.color]
+        }
+
+        /// Text Vela puts in whole (a history entry, a draft) is plain, as
+        /// it's sent.
+        private func clearCompletedNicks() {
+            guard let textView, let storage = textView.textStorage, storage.length > 0, let fonts = nickFonts else { return }
+            nickEdit = nil
+            storage.beginEditing()
+            CompletedNickStyle.clearAll(storage, fonts: fonts)
+            storage.endEditing()
         }
 
         /// Says what Tab put in, and where it is among the choices: the
@@ -1099,6 +1210,7 @@ struct ComposerTextView: UIViewRepresentable {
         coordinator.textView = textView
         textView.coordinator = coordinator
         textView.delegate = coordinator
+        textView.textStorage.delegate = coordinator
         textView.backgroundColor = .clear
         textView.isScrollEnabled = false
         textView.textContainerInset = UIEdgeInsets(top: Self.verticalInset, left: 0, bottom: Self.verticalInset, right: 0)
@@ -1171,7 +1283,7 @@ struct ComposerTextView: UIViewRepresentable {
 
     // MARK: Coordinator
 
-    final class Coordinator: NSObject, UITextViewDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, @preconcurrency NSTextStorageDelegate {
         var parent: ComposerTextView
         weak var textView: ComposerUITextView?
         var appliedAppearance: ComposerAppearance?
@@ -1194,6 +1306,12 @@ struct ComposerTextView: UIViewRepresentable {
         private var isProgrammaticChange = false
         private var isApplyingCompletion = false
         private var completion: CompletionState?
+        /// The box's font and color, and the bold completed nicks take
+        /// (`CompletedNickStyle`).
+        private var nickFonts: CompletedNickStyle.Fonts?
+        /// What changed in the text since completed nicks were last
+        /// looked at.
+        private var nickEdit: NSRange?
         private var lastNicks: [String]?
         private var nickSet = NickSet([String]())
 
@@ -1210,6 +1328,8 @@ struct ComposerTextView: UIViewRepresentable {
             var range: NSRange
             var candidates: [String]
             var index: Int
+            /// The candidates are nicks (`ComposerActions.completesNicks`).
+            var isNick: Bool
         }
 
         init(parent: ComposerTextView) {
@@ -1223,6 +1343,16 @@ struct ComposerTextView: UIViewRepresentable {
             textView.textColor = appearance.textColor
             textView.tintColor = appearance.caretColor
             textView.typingAttributes = [.font: appearance.font, .foregroundColor: appearance.textColor]
+            // The font and color just went over all the text: completed
+            // nicks take theirs again, in the new theme, size or settings.
+            let fonts = CompletedNickStyle.Fonts(regular: appearance.font, color: appearance.textColor)
+            nickFonts = fonts
+            let storage = textView.textStorage
+            if storage.length > 0 {
+                storage.beginEditing()
+                CompletedNickStyle.restyle(storage, fonts: fonts, color: parent.actions.nickColor)
+                storage.endEditing()
+            }
             textView.promptLabel.text = appearance.placeholder
             textView.promptLabel.font = appearance.font
             textView.promptLabel.textColor = appearance.placeholderColor
@@ -1392,6 +1522,7 @@ struct ComposerTextView: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             guard let textView = self.textView else { return }
+            repairCompletedNicks()
             if !isApplyingCompletion { completion = nil }
             textView.updatePlaceholder()
             updateHeight(deferred: false)
@@ -1413,8 +1544,71 @@ struct ComposerTextView: UIViewRepresentable {
 
         func textViewDidChangeSelection(_ textView: UITextView) {
             if !isApplyingCompletion { completion = nil }
+            // UIKit takes the typing attributes from the text before the
+            // caret: what's typed next to a completed nick doesn't take
+            // its look.
+            if let fonts = nickFonts, let plain = CompletedNickStyle.plainTypingAttributes(textView.typingAttributes, fonts: fonts) {
+                textView.typingAttributes = plain
+            }
             updateProtectedTextTraits()
             refreshSuggestions()
+        }
+
+        // MARK: Completed nicks
+
+        func textStorage(
+            _ textStorage: NSTextStorage,
+            didProcessEditing editedMask: NSTextStorage.EditActions,
+            range editedRange: NSRange,
+            changeInLength delta: Int
+        ) {
+            guard editedMask.contains(.editedCharacters) else { return }
+            // Looked at once the edit is done (`repairCompletedNicks`),
+            // not while the text storage is still processing it.
+            nickEdit = nickEdit.map { NSUnionRange($0, editedRange) } ?? editedRange
+        }
+
+        /// A completed nick an edit made into something else goes back to
+        /// plain (`CompletedNickStyle.brokenRanges`). Cheap: it looks only
+        /// at the characters either side of the edit.
+        private func repairCompletedNicks() {
+            guard let textView, let edited = nickEdit, textView.markedTextRange == nil, !textView.isWritingToolsActive,
+                  let fonts = nickFonts
+            else { return }
+            nickEdit = nil
+            let storage = textView.textStorage
+            let broken = CompletedNickStyle.brokenRanges(in: storage, editedRange: edited)
+            guard !broken.isEmpty else { return }
+            storage.beginEditing()
+            for range in broken { CompletedNickStyle.clear(storage, range: range, fonts: fonts) }
+            storage.endEditing()
+        }
+
+        /// A nick Tab or the suggestion bar put in shows bold, in its
+        /// color; its separator, and what's typed after it, are plain.
+        private func styleCompletion(_ candidate: String, in range: NSRange) {
+            guard let textView, let fonts = nickFonts, NSMaxRange(range) <= textView.textStorage.length else { return }
+            let storage = textView.textStorage
+            storage.beginEditing()
+            // All of it plain first: put in over the last candidate, it
+            // took that one's look.
+            CompletedNickStyle.clear(storage, range: range, fonts: fonts)
+            if let nick = CompletedNickStyle.nickRange(of: candidate, at: range.location) {
+                CompletedNickStyle.mark(storage, range: nick.range, nick: nick.nick, color: parent.actions.nickColor(nick.nick), fonts: fonts)
+            }
+            storage.endEditing()
+            textView.typingAttributes = [.font: fonts.regular, .foregroundColor: fonts.color]
+        }
+
+        /// Text Vela puts in whole (a history entry, a draft) is plain, as
+        /// it's sent.
+        private func clearCompletedNicks() {
+            guard let textView, let fonts = nickFonts, textView.textStorage.length > 0 else { return }
+            nickEdit = nil
+            let storage = textView.textStorage
+            storage.beginEditing()
+            CompletedNickStyle.clearAll(storage, fonts: fonts)
+            storage.endEditing()
         }
 
         // MARK: Suggestions
@@ -1452,12 +1646,19 @@ struct ComposerTextView: UIViewRepresentable {
                   let target = ComposerEditing.completionWord(endingAt: selection.location, in: (textView.text ?? "") as NSString)
             else { return }
             completion = nil
-            replace(target.range, with: candidate)
+            let inserted = replace(target.range, with: candidate)
+            if parent.actions.completesNicks(target.word) { styleCompletion(candidate, in: inserted) }
             refreshSuggestions()
         }
 
         func textView(_ textView: UITextView, writingToolsIgnoredRangesInEnclosingRange enclosingRange: NSRange) -> [NSValue] {
             protectedRanges(for: textView.text ?? "").ranges(in: enclosingRange).map { NSValue(range: $0) }
+        }
+
+        /// Completed nicks are looked at once Writing Tools is done with
+        /// the text, as on the Mac.
+        func textViewWritingToolsDidEnd(_ textView: UITextView) {
+            repairCompletedNicks()
         }
 
         // MARK: Focus
@@ -1558,6 +1759,7 @@ struct ComposerTextView: UIViewRepresentable {
             isProgrammaticChange = true
             textView.text = initial
             isProgrammaticChange = false
+            nickEdit = nil
             textView.updatePlaceholder()
         }
 
@@ -1568,6 +1770,7 @@ struct ComposerTextView: UIViewRepresentable {
             isProgrammaticChange = true
             textView.replace(full, withText: newText)
             isProgrammaticChange = false
+            clearCompletedNicks()
             textView.selectedRange = NSRange(location: (newText as NSString).length, length: 0)
             completion = nil
             pendingCorrection = nil
@@ -1641,6 +1844,7 @@ struct ComposerTextView: UIViewRepresentable {
                 let count = state.candidates.count
                 state.index = (state.index + (forward ? 1 : count - 1)) % count
                 state.range = replace(state.range, with: state.candidates[state.index])
+                if state.isNick { styleCompletion(state.candidates[state.index], in: state.range) }
                 completion = state
                 announce(state)
                 return true
@@ -1656,7 +1860,8 @@ struct ComposerTextView: UIViewRepresentable {
             }
             let index = forward ? 0 : candidates.count - 1
             let range = replace(target.range, with: candidates[index])
-            let state = CompletionState(range: range, candidates: candidates, index: index)
+            let state = CompletionState(range: range, candidates: candidates, index: index, isNick: parent.actions.completesNicks(target.word))
+            if state.isNick { styleCompletion(candidates[index], in: range) }
             completion = state
             announce(state)
             return true
@@ -1950,6 +2155,29 @@ final class ComposerUITextView: UITextView {
             return
         }
         super.deleteBackward()
+    }
+
+    // What's copied is the text as it's sent: a completed nick's bold and
+    // color are only how it looks here (#184).
+    override func copy(_ sender: Any?) {
+        let styled = selectionHasCompletedNick
+        super.copy(sender)
+        if styled { Self.makePasteboardPlain() }
+    }
+
+    override func cut(_ sender: Any?) {
+        let styled = selectionHasCompletedNick
+        super.cut(sender)
+        if styled { Self.makePasteboardPlain() }
+    }
+
+    private var selectionHasCompletedNick: Bool {
+        CompletedNickStyle.hasNick(in: textStorage, range: selectedRange)
+    }
+
+    private static func makePasteboardPlain() {
+        guard let string = UIPasteboard.general.string else { return }
+        UIPasteboard.general.string = string
     }
 
     override func paste(_ sender: Any?) {

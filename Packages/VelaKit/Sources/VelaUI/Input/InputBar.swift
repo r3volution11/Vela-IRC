@@ -176,7 +176,8 @@ struct InputBar: View {
             selectionColor: theme.color(ThemeKey.chatSelectionBackground).platformColor,
             placeholder: placeholder,
             textChecking: TextCheckingOptions(settings: app.settings, system: SystemTextSettings.shared.values),
-            accessibilityLabel: buffer.kind == .server ? "Command for \(session.displayName)" : "Message \(buffer.name)"
+            accessibilityLabel: buffer.kind == .server ? "Command for \(session.displayName)" : "Message \(buffer.name)",
+            nickColors: ComposerNickColors(theme: theme, colorNicks: style.colorNicks)
         )
     }
 
@@ -487,6 +488,16 @@ struct InputBar: View {
             },
             completions: { word, atLineStart in
                 TabCompletion.candidates(for: word, atLineStart: atLineStart, buffer: buffer, session: session)
+            },
+            completesNicks: { [session] word in
+                TabCompletion.completesNicks(word, session: session)
+            },
+            // As the message list colors them (`nickDisplayColor`), your
+            // own in `chat.selfNick`.
+            nickColor: { [theme, style, buffer, session] nick in
+                let mapping = session.isupport.caseMapping
+                let isSelf = mapping.fold(nick) == mapping.fold(session.nick)
+                return theme.nickDisplayThemeColor(nick, isSelf: isSelf, colorNicks: style.colorNicks, in: buffer)?.platformColor
             },
             suggestionsChanged: { new in
                 #if os(iOS)

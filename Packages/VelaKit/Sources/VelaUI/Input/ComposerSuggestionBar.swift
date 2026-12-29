@@ -70,8 +70,7 @@ struct ComposerSuggestionBar: View {
 
     /// A nick in its color; a command, channel or emoji in the text's.
     private func color(for candidate: String) -> Color {
-        let word = suggestions.word
-        if word.hasPrefix("/") || word.hasPrefix(":") || word.hasPrefix("#") || session.isupport.isChannel(word) {
+        guard TabCompletion.completesNicks(suggestions.word, session: session) else {
             return theme[ThemeKey.inputForeground]
         }
         let nick = ComposerSuggestions.title(for: candidate)
