@@ -208,3 +208,4 @@ extension CompletedNickStyle.Fonts {
         self.synthesizesBold = !isBold
     }
 }
+
