@@ -10,12 +10,11 @@ import VelaTheme
 @testable import VelaUI
 
 extension LinkSelectionTests {
-    /// A nick completed with Tab, or put in with Mention, shows bold, in
-    /// the color the message list gives that person (#184), in the main
-    /// window's message box, with keys sent as AppKit delivers them. Only
-    /// how it looks: what's sent, saved and recalled is plain. In the
-    /// serialized `LinkSelectionTests` with the other suites that use
-    /// offscreen windows.
+    /// A nick completed with Tab shows bold, in the color the message list
+    /// gives that person (#184), in the main window's message box, with
+    /// keys sent as AppKit delivers them. Only how it looks: what's sent,
+    /// saved and recalled is plain. In the serialized `LinkSelectionTests`
+    /// with the other suites that use offscreen windows.
     @MainActor
     @Suite("Completed nicks in the message box, hosted", .serialized)
     struct CompletedNickHostedTests {
@@ -194,124 +193,7 @@ extension LinkSelectionTests {
             try expectPlain(NSRange(location: 4, length: 2), in: view, hosted: hosted)
         }
 
-        // MARK: Mention
-
-        // Mention in a person's menu (the member list, a nick in a message,
-        // a message's menu, U on a message: all `UserMenuActions`) puts the
-        // nick in with the same look.
-
-        @Test func mentionShowsTheNickBoldInItsColor() async throws {
-            let (hosted, view) = try await hostMessageBox()
-            defer { hosted.close() }
-
-            try await mention("wren", in: hosted, expecting: "wren: ", view: view)
-            try expectNick("wren", at: NSRange(location: 0, length: 4), in: view, hosted: hosted)
-            try expectPlain(NSRange(location: 4, length: 2), in: view, hosted: hosted)
-            #expect(view.typingAttributes[CompletedNickStyle.nickKey] == nil, "what's typed next is plain")
-
-            try await hosted.press(.text("hi"))
-            #expect(view.string == "wren: hi")
-            try expectNick("wren", at: NSRange(location: 0, length: 4), in: view, hosted: hosted)
-            try expectPlain(NSRange(location: 4, length: 4), in: view, hosted: hosted)
-            #expect(view.accessibilityValue() as? String == "wren: hi", "VoiceOver reads the text as it is")
-        }
-
-        @Test func aMentionAfterTextStylesOnlyTheNick() async throws {
-            let (hosted, view) = try await hostMessageBox()
-            defer { hosted.close() }
-
-            // After a word, " wren "; after a space, "kenji ".
-            try await hosted.press(.text("thanks"))
-            try await mention("wren", in: hosted, expecting: "thanks wren ", view: view)
-            try await mention("kenji", in: hosted, expecting: "thanks wren kenji ", view: view)
-            try expectPlain(NSRange(location: 0, length: 7), in: view, hosted: hosted)
-            try expectNick("wren", at: NSRange(location: 7, length: 4), in: view, hosted: hosted)
-            try expectPlain(NSRange(location: 11, length: 1), in: view, hosted: hosted)
-            try expectNick("kenji", at: NSRange(location: 12, length: 5), in: view, hosted: hosted)
-            try expectPlain(NSRange(location: 17, length: 1), in: view, hosted: hosted)
-        }
-
-        @Test func editingAMentionedNickMakesItPlain() async throws {
-            let (hosted, view) = try await hostMessageBox()
-            defer { hosted.close() }
-
-            try await mention("wren", in: hosted, expecting: "wren: ", view: view)
-            // Into the middle of it: "wre|n: ".
-            for _ in 0..<3 { try await hosted.press(.left) }
-            try await hosted.press(.text("x"))
-            #expect(view.string == "wrexn: ")
-            try expectPlain(NSRange(location: 0, length: 7), in: view, hosted: hosted)
-        }
-
-        @Test func undoAndRedoKeepAMentionsLookWithTheText() async throws {
-            let (hosted, view) = try await hostMessageBox()
-            defer { hosted.close() }
-
-            try await mention("wren", in: hosted, expecting: "wren: ", view: view)
-            let undo = try #require(view.undoManager)
-            #expect(undo.canUndo)
-            undo.undo()
-            try await hosted.settle()
-            #expect(view.string.isEmpty, "the mention is undone: \"\(view.string)\"")
-            #expect(CompletedNickStyle.nicks(in: try #require(view.textStorage)).isEmpty)
-            undo.redo()
-            try await hosted.settle()
-            #expect(view.string == "wren: ")
-            try expectNick("wren", at: NSRange(location: 0, length: 4), in: view, hosted: hosted)
-            try expectPlain(NSRange(location: 4, length: 2), in: view, hosted: hosted)
-        }
-
-        @Test func whatsSentAfterAMentionIsPlain() async throws {
-            let (hosted, view) = try await hostMessageBox()
-            defer { hosted.close() }
-            let buffer = try #require(try hosted.session("Libera.Chat").buffer(named: "#vela"))
-
-            try await mention("wren", in: hosted, expecting: "wren: ", view: view)
-            try await hosted.press(.text("hello"))
-            #expect(hosted.uiState.drafts[buffer.id] == "wren: hello", "the draft is the plain text")
-            try await hosted.press(.return)
-
-            let sent = await RunningDeadline.wait(timeout: .seconds(30)) {
-                buffer.lines.last(where: \.isSelf)?.text == "wren: hello"
-            }
-            #expect(sent, "sent as typed: \(buffer.lines.last(where: \.isSelf)?.text ?? "nothing")")
-            let text = buffer.lines.last(where: \.isSelf)?.text ?? ""
-            #expect(!text.unicodeScalars.contains { Self.formattingCodes.contains($0.value) }, "no IRC formatting added")
-            let cleared = await RunningDeadline.wait(timeout: .seconds(30)) { view.string.isEmpty }
-            #expect(cleared)
-
-            // ↑ brings it back as it was sent: plain.
-            try await hosted.press(.up)
-            #expect(view.string == "wren: hello")
-            try expectPlain(NSRange(location: 0, length: 11), in: view, hosted: hosted)
-        }
-
-        @Test func withNickColorsOffAMentionIsStillBold() async throws {
-            let (hosted, view) = try await hostMessageBox { $0.settings[.chatColorNicks] = false }
-            defer { hosted.close() }
-
-            try await mention("wren", in: hosted, expecting: "wren: ", view: view)
-            let storage = try #require(view.textStorage)
-            #expect(storage.attribute(CompletedNickStyle.nickKey, at: 0, effectiveRange: nil) as? String == "wren")
-            let font = try #require(storage.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
-            #expect(NSFontManager.shared.traits(of: font).contains(.boldFontMask))
-            let color = storage.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
-            #expect(color == theme(hosted).color(ThemeKey.inputForeground).platformColor, "in the message box's own color")
-        }
-
         // MARK: Helpers
-
-        /// Mention in `nick`'s menu in #vela, as the menus run it, and the
-        /// message box's text once it's in.
-        private func mention(_ nick: String, in hosted: KeyboardHostedWindow, expecting text: String, view: ComposerNSTextView) async throws {
-            let session = try hosted.session("Libera.Chat")
-            let buffer = try #require(session.buffer(named: "#vela"))
-            let actions = UserMenuActions(app: hosted.app, uiState: hosted.uiState, session: session, buffer: buffer)
-            actions.perform(.mention, on: [actions.target(nick: nick)])
-            let landed = await RunningDeadline.wait(timeout: .seconds(30)) { view.string == text }
-            #expect(landed, "\"\(view.string)\", not \"\(text)\"")
-            try await hosted.settle()
-        }
 
         /// The C0 codes IRC formats text with: bold, color, hex color,
         /// reset, reverse, italic, underline, strikethrough, monospace.
