@@ -10,10 +10,11 @@ import UIKit
 import VelaFoundation
 
 /// How a nick put in by completion (Tab, or a suggestion over the message
-/// box) looks in the message box: bold, in that person's nick color, as in
-/// the message list (#184), for as long as its text still reads as that
-/// nick. Only how it looks: what's sent, saved as a draft, copied or
-/// brought back with ↑ is the plain text, with no IRC formatting.
+/// box) or by Mention in a person's menu looks in the message box: bold,
+/// in that person's nick color, as in the message list (#184), for as long
+/// as its text still reads as that nick. Only how it looks: what's sent,
+/// saved as a draft, copied or brought back with ↑ is the plain text, with
+/// no IRC formatting.
 ///
 /// A completed nick's characters carry `nickKey`, its value the nick, with
 /// the bold font and the color. The text storage keeps them with their
@@ -123,6 +124,27 @@ nonisolated enum CompletedNickStyle {
         ]
         if fonts.synthesizesBold { attributes[.strokeWidth] = syntheticBoldStroke }
         text.addAttributes(attributes, range: range)
+    }
+
+    /// The look of text Vela just put in at `inserted` with a nick in it:
+    /// a completion (`nickRange(of:at:)`) or a mention
+    /// (`ComposerInsertion.mention(_:before:)`). All of it goes plain
+    /// first, as it may have taken the look of what it went in over (the
+    /// last candidate, a nick before the caret), then `nick` is marked, in
+    /// its `color`, if its text reads as that nick.
+    static func style(
+        _ text: NSMutableAttributedString,
+        inserted: NSRange,
+        nick: (range: NSRange, nick: String)?,
+        color: (String) -> PlatformColor?,
+        fonts: Fonts
+    ) {
+        guard NSMaxRange(inserted) <= text.length else { return }
+        clear(text, range: inserted, fonts: fonts)
+        guard let nick, NSMaxRange(nick.range) <= text.length,
+              reads((text.string as NSString).substring(with: nick.range), as: nick.nick)
+        else { return }
+        mark(text, range: nick.range, nick: nick.nick, color: color(nick.nick), fonts: fonts)
     }
 
     /// Back to plain: the message box's own font and color.

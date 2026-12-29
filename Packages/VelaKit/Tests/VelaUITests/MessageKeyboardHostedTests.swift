@@ -426,6 +426,10 @@ extension LinkSelectionTests {
             try await focusMessages(hosted)
             try await press(.r, in: hosted, settling: 300)
             #expect(hosted.composer?.string == "marisol: doug ")
+            // Put in as Mention puts a nick in: bold, in its color (#184).
+            let nicks = try CompletedNickStyle.nicks(in: #require(hosted.composer?.textStorage))
+            #expect(nicks.map(\.nick) == ["marisol", "doug"])
+            #expect(nicks.map(\.range) == [NSRange(location: 0, length: 7), NSRange(location: 9, length: 4)])
         }
 
         @Test func cAndCommandCCopyTheText() async throws {
