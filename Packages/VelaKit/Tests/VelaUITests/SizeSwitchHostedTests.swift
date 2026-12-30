@@ -310,15 +310,58 @@ extension LinkSelectionTests {
             #expect(sizes.window?.width == .medium)
             #expect(sizes.tiles[tile]?.size.width == .narrow)
             #expect(sizes.shownLayout(in: tile, settings: hosted.app.settings) == .grouped)
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            let rail = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 hosted.window.contentView?.layoutSubtreeIfNeeded()
-                return has(hosted, "Show Sidebar") && has(hosted, "Member list width") && !has(hosted, "Sidebar width")
-            }, "the rail by the member list")
+                return railShows(hosted)
+            }
+            // On CI's runner, about once in a dozen whole-package runs and
+            // never on its own, the rail hasn't come (#218): what the window
+            // shows then, for the next time.
+            let diagnosis = rail ? "" : await railDiagnosis(hosted, list: list)
+            #expect(rail, "the rail by the member list\(diagnosis)")
             let restyles = styleChanges(in: drag.frames, from: first)
             #expect(restyles == (own == .columns ? 1 : 0), "\(changes(in: drag.frames, from: first))")
             #expect(drag.letGoStyle == drag.frames.last?.style, "nothing waited for the end")
             for place in places { #expect(!place.contains("LOST") && !place.contains("LEFT"), "\(place)") }
             print("SizeSwitchHostedTests: \(Self.rows) rows, 1180 to 740 pt with the member list, \(own.rawValue): \(changes(in: drag.frames, from: first).joined(separator: "; ")); let go \(Int(drag.letGo)) ms (indicative only)")
+        }
+
+        /// The sidebar stepped back to its rail beside the member list, as
+        /// VoiceOver finds them: the rail's Show Sidebar, the list's divider
+        /// and not the tree's.
+        private func railShows(_ hosted: KeyboardHostedWindow) -> Bool {
+            let frames = hosted.accessibilityFrames()
+            return frames["Show Sidebar"] != nil && frames["Member list width"] != nil && frames["Sidebar width"] == nil
+        }
+
+        /// What the window shows where the rail should be: the labels
+        /// `railShows` looks for; where the conversation is laid out (beside
+        /// the rail it starts 56 points in, about 513 wide, beside the
+        /// tree about 348); what would hide the member list or bring the
+        /// sidebar forward (the focus in it); and whether another
+        /// conversation and back, which draws the window again, brings the
+        /// rail. If that does, Vela decided right and the window wasn't
+        /// drawn again; if not, the decision was wrong.
+        private func railDiagnosis(_ hosted: KeyboardHostedWindow, list: MessageListController) async -> String {
+            let frames = hosted.accessibilityFrames()
+            var notes = ["Show Sidebar", "Sidebar width", "Member list width"].map { "\($0): \(frames[$0] == nil ? "no" : "yes")" }
+            let listView = KeyboardHostedWindow.findAll(in: hosted.host) { ($0 as? MessageKeyView)?.handler?.controller === list }.first
+            notes.append("the conversation at \(listView.map { "\($0.convert($0.bounds, to: nil).integral)" } ?? "none")")
+            notes.append("member list shown: \(hosted.app.settings.memberListShown)")
+            notes.append("stepped back: \(PaneRoom.shared.sidebarSteppedBack)")
+            notes.append("focus: \(hosted.window.firstResponder.map { String(describing: type(of: $0)) } ?? "none")")
+            if let vela = hosted.app.selectedBuffer,
+               let other = hosted.app.selectedSession?.buffers.first(where: { $0.kind == .channel && $0 !== vela }) {
+                hosted.app.select(other)
+                try? await hosted.settle()
+                hosted.app.select(vela)
+                let back = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(30)) {
+                    hosted.window.contentView?.layoutSubtreeIfNeeded()
+                    return railShows(hosted)
+                }
+                notes.append("another conversation and back: \(back ? "the rail came" : "still no rail")")
+            }
+            return ": " + notes.joined(separator: "; ")
         }
 
         /// One frame of a hand's drag: the window `width` points wide and
