@@ -47,6 +47,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ### For Contributors
 
+- **Stills show the real Moon: `--demo-moon-today`.** The GIF ada posts in #vela runs through a month of the Moon's phases, so each screenshot caught it on whatever frame was playing, mostly dark crescents, and no two agreed. With `--demo-moon-today` (and `--demo`), it holds the frame for the real Moon on the demo's date, at `--demo-clock`'s time if given: the phase is worked out after Meeus's *Astronomical Algorithms* (within an hour of the U.S. Naval Observatory's phases in 2026 and 2027), and matched to each frame's lit share and lit side, measured from the frames (NASA's are north up, as from the northern hemisphere). The frame is served at the same address as a GIF of two frames, so it keeps its GIF badge. The website's screenshot scripts pass it; clips don't, so the GIF still plays there, and without the flag nothing changes. ([#241]; `DemoMoon.swift`, `DemoMedia.swift`, `DemoMoonTests`, `website/scripts/screenshots.sh`, `website/scripts/screenshots-ios.sh`)
 - **Automation runs never bounce Vela Dev in the Dock.** Launched in the background with `--demo --no-activate`, Vela Dev's Dock icon bounced whenever it opened a sheet, such as Quick Connect in `--link-self-test` or the format editor in Settings → Messages, until someone clicked it: AppKit asks for attention itself when a sheet opens in a window of an app in the background. Those runs now drop every attention request. ([#233]; issue [#230]; `VelaUI/Automation/AutomationSupport.swift`: `AttentionRequests`)
 - **A test flags a menu that Press can't open on macOS 26.** `MenuPressSourceTests` reads the sources for each `Menu` with `.menuStyle(.button)` and a plain or custom button style, which macOS 26's SwiftUI gives Show Menu alone, and fails where one has no `.pressOpensMenu`. ([#213]; issue [#212]; `VelaUITests/MenuPressSourceTests.swift`)
 - **A test flags a menu whose label is several accessibility elements.** `MenuLabelElementHostedTests` hosts Recap's window and a conversation with translations, and fails where a menu is more than one menu button, or isn't the element its Press finds. The tree it reads splits the same way on macOS 26 and 27, so CI catches it. ([#216]; issue [#215]; `VelaUITests/MenuLabelElementTests.swift`)
@@ -223,6 +224,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#235]: https://github.com/r3volution11/Vela-IRC/pull/235
 [#238]: https://github.com/r3volution11/Vela-IRC/issues/238
 [#239]: https://github.com/r3volution11/Vela-IRC/pull/239
+[#241]: https://github.com/r3volution11/Vela-IRC/pull/241
 
 ## 2.6 - 2026-12-24
 
