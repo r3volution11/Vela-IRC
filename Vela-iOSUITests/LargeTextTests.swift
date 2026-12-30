@@ -607,16 +607,26 @@ final class LargeTextTests: XCTestCase {
 
     /// The lines of text in `frame` of `image`, top to bottom, each with
     /// where it is on the screen.
+    ///
+    /// Read accurately and, where that finds no text at all, read again
+    /// fast. In the iOS 27.2 Simulator the accurate pass finds nothing in
+    /// Choose a Layout's Columns row, its name beside a picture of columns
+    /// of dashes, though it reads the name alone, and the fast pass reads
+    /// "Columns" (#202). A line cut short still loses its words either way.
     private static func recognizedText(in frame: CGRect, of image: UIImage) throws -> [(text: String, frame: CGRect)] {
         let scale = image.scale
         let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale).integral
         guard let crop = image.cgImage?.cropping(to: pixels), crop.width > 2, crop.height > 2 else { return [] }
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: crop).perform([request])
+        var results: [VNRecognizedTextObservation] = []
+        for level in [VNRequestTextRecognitionLevel.accurate, .fast] where results.isEmpty {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = level
+            request.usesLanguageCorrection = false
+            try VNImageRequestHandler(cgImage: crop).perform([request])
+            results = request.results ?? []
+        }
         let cropped = CGRect(x: pixels.minX / scale, y: pixels.minY / scale, width: CGFloat(crop.width) / scale, height: CGFloat(crop.height) / scale)
-        return (request.results ?? [])
+        return results
             .sorted { $0.boundingBox.minY > $1.boundingBox.minY }
             .compactMap { result in
                 guard let text = result.topCandidates(1).first?.string else { return nil }
