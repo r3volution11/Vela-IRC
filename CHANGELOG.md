@@ -64,6 +64,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The message list fuzz no longer ends runs by itself, and says how any run ended early.** On macOS 26 about one run in ten stopped quietly: macOS's spelling guesses came up in a message box the fuzz had typed bits of words into, and showing them posts an event, which stops the main thread's run loop. Vela's event loop carries on, but the test runner's is a bare `CFRunLoopRun()`, which exits with 0 when it returns, so any posted event ends `swift test` that way (now a test quirk in `Packages/VelaKit/AGENTS.md`). The fuzz turns text checking off in its message boxes, and `scripts/fuzz-message-list.sh` notes each early end's pid, its status or signal, the stack that called `exit()`, its crash report and what the system logged. ([#183]; issue [#64]; `VelaUITests/MessageListFuzzTests.swift`, `scripts/fuzz-message-list.sh`)
 - **The font pickers are read off the screen at the larger text sizes.** `FontPickerTests` reads Settings → Messages' pickers with Vision at XXXL, AX1 and AX XXXL, whole and broken only between words, checks their VoiceOver labels, and chooses a font from the two-line menu. ([#181]; issue [#69]; `Vela-iOSUITests/FontPickerTests.swift`)
 - **Customize Appearance's large-text check reads "Columns" in the iOS 27.2 Simulator.** There, Vision's accurate text recognition finds no text in Choose a Layout's Columns row, the name beside its picture, so `LargeTextTests.testCustomizeAppearanceLayout` failed on a page drawn whole; a crop it reads nothing in is read again with the fast pass. ([#203]; issue [#202]; `Vela-iOSUITests/LargeTextTests.swift`)
+- **The rail check after a drag says what the window shows when it fails.** `SizeSwitchHostedTests` failed now and then on CI's runner, never on its own or in a VM, with the sidebar not stepped back at Medium in Columns; its message now names the labels it found, where the conversation is laid out, the member list and the focus, and whether another conversation and back brings the rail. ([#219]; issue [#218]; `Tests/VelaUITests/SizeSwitchHostedTests.swift`)
 - **velairc.app:** the gaps around the window sizes filled ([#143]), a Window Sizes row on the home page with the 2.7 clip ([#145]), an About page ([#153], [#165], [#167]) and the short changelog page ([#169]).
 - **Builds 18 and 19 for TestFlight.** ([#124], [#175])
 
@@ -168,6 +169,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#203]: https://github.com/r3volution11/Vela-IRC/pull/203
 [#207]: https://github.com/r3volution11/Vela-IRC/issues/207
 [#210]: https://github.com/r3volution11/Vela-IRC/pull/210
+[#218]: https://github.com/r3volution11/Vela-IRC/issues/218
+[#219]: https://github.com/r3volution11/Vela-IRC/pull/219
 
 ## 2.6 - 2026-12-24
 
