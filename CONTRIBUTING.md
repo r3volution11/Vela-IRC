@@ -112,7 +112,7 @@ To check that a run is silent, watch the alert sounds macOS plays while it runs.
 
 ### What CI Runs
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on a small, slow virtual Mac: Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour. So a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on GitHub's `xcode-27` runner, a small, slow virtual Mac: there Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour, and GitHub runs only one or two of them at a time. A pull request's Mac jobs can run on the maintainer's Mac instead ([Where the Mac Jobs Run](#where-the-mac-jobs-run)). Either way, a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
 
 | Job | On a pull request, it runs when the change touches |
 | --- | --- |
@@ -121,6 +121,25 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 | Website | `website/`, `RELEASE-NOTES.md` (the changelog page), `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
 
 Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `RELEASE-NOTES.md` (What's New, and the test that keeps each release's notes short) and `CHANGELOG.md` (whose releases it must match), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
+
+#### Where the Mac Jobs Run
+
+While the maintainer has it switched on, a pull request's Mac jobs run on the maintainer's Mac, each in a throwaway [Tart](https://github.com/openai/tart) VM made to match GitHub's `xcode-27` image, rather than waiting for GitHub's runners ([scripts/ci-runner/README.md](scripts/ci-runner/README.md)). "What changed" decides that too, with `.github/actions/mac-runner`, and its summary says which it chose and why. They run on the Mac when all of these hold:
+
+- local CI is on: the `LOCAL_CI` repository variable is `on`;
+- the Mac's runner was heard from in the last 15 minutes (`LOCAL_CI_HEARTBEAT`), so a Mac that's asleep or away never holds a pull request up;
+- the pull request comes from a branch of this repository. A fork's runs on GitHub's runners, always.
+
+Pushes to `main`, `next` and `vela-2`, the weekly media check and manual runs stay on GitHub's runners, so everything is still checked on GitHub's own image once it merges. The Mac runs one job at a time, and a pull request that runs every job takes about an hour there: Build & test about 16 minutes, iOS core 5, the Mac audit 10 and the iOS audit 25. On GitHub the same jobs take over two hours of runner time (31, 27, 17 and 57 minutes), after waiting an hour or more, on a busy day, for a runner.
+
+What's different on the Mac's VM:
+
+- **It's faster and bigger:** 8 CPUs and 16 GB, against GitHub's 3 CPUs and 7 GB. Size every wait for a hang, not for the speed you see: a test that's only slow on GitHub's runner shows up on the push after it merges.
+- **The same Xcode and Simulator:** Xcode 27.1 (27A9275), the iOS 27.2 Simulator (24B8117) with GitHub's iPhones and iPads (the audit runs on iPhone 18 Pro), and Xcode 27.3's Simulator service, as on GitHub's image. Its macOS is 27.0 (26A428), and GitHub's 27.0.1 (26A434).
+- **The same settings:** Reduce Motion and Reduce Transparency are on in the Mac VM and off in its Simulators, as on GitHub's runner.
+- **No SwiftPM cache:** each job builds the package from scratch, which takes a few minutes there.
+
+The VMs count against Apple's limit of two macOS VMs running at once on a Mac. A job's VM is named `vela-ci-job-…`; `scripts/ci-runner/ctl.sh status` shows what's running. Never stop or delete one: wait for it.
 
 ## Running on iPhone and iPad
 

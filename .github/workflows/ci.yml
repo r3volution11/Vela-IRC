@@ -155,14 +155,14 @@ jobs:
 
   # The modules that also run on iOS (the VelaKit-Core scheme), built and
   # tested on an iPhone Simulator. The simulator is booted first, so its
-  # start-up (several seconds on a 3-core runner) doesn't eat into the
+  # start-up (several seconds on GitHub's 3-core runner) doesn't eat into the
   # tests' timeouts.
   ios-core:
     name: iOS core
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
-    # Builds everything from scratch on a 3-core VM: about 30 minutes by
+    # Builds everything from scratch on GitHub's 3-core VM: about 30 minutes by
     # 2.0, up from 15 in 1.6.
     timeout-minutes: 45
     steps:
