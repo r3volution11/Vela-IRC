@@ -67,6 +67,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The font pickers are read off the screen at the larger text sizes.** `FontPickerTests` reads Settings → Messages' pickers with Vision at XXXL, AX1 and AX XXXL, whole and broken only between words, checks their VoiceOver labels, and chooses a font from the two-line menu. ([#181]; issue [#69]; `Vela-iOSUITests/FontPickerTests.swift`)
 - **Every UI test that reads the screen with Vision tries the fast pass where the accurate one reads nothing,** through one helper, `ScreenText`: `FontPickerTests`, `ThemeFilterTests` and `NickWidthTouchTests` read with the accurate pass alone, which in the iOS 27.2 Simulator can find no text in a crop it should read ([#202]). On iOS 26.5, `ThemeFilterTests` counts a capital I as an l, as Vision read its "All" as "AIl" there, and drags far enough to reach the theme filter at the largest text size. ([#214]; `Vela-iOSUITests/ScreenText.swift`)
 - **Customize Appearance's large-text check reads "Columns" in the iOS 27.2 Simulator.** There, Vision's accurate text recognition finds no text in Choose a Layout's Columns row, the name beside its picture, so `LargeTextTests.testCustomizeAppearanceLayout` failed on a page drawn whole; a crop it reads nothing in is read again with the fast pass. ([#203]; issue [#202]; `Vela-iOSUITests/LargeTextTests.swift`)
+- **On iPhone and iPad, UI tests no longer find the buttons that are there only for a shortcut, which VoiceOver never reached.** SwiftUI listed them, marked hidden, among the elements it gives UI automation, so XCUITest found the image viewer's button for Esc as a second Close beside the one on the screen, and two of `ImageViewerTests` failed. `shortcutOnly()` gives them an empty accessibility representation there; their shortcuts work as before, and `ImageViewerTests` now presses ⌘=, ⌘0 and Esc. ([#199]; issue [#198]; `VelaUI/Foundation/ShortcutOnly.swift`)
 - **The rail check after a drag says what the window shows when it fails.** `SizeSwitchHostedTests` failed now and then on CI's runner, never on its own or in a VM, with the sidebar not stepped back at Medium in Columns; its message now names the labels it found, where the conversation is laid out, the member list and the focus, and whether another conversation and back brings the rail. ([#219]; issue [#218]; `Tests/VelaUITests/SizeSwitchHostedTests.swift`)
 - **velairc.app:** the gaps around the window sizes filled ([#143]), a Window Sizes row on the home page with the 2.7 clip ([#145]), an About page ([#153], [#165], [#167]) and the short changelog page ([#169]).
 - **Builds 18 and 19 for TestFlight.** ([#124], [#175])
@@ -167,6 +168,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#195]: https://github.com/r3volution11/Vela-IRC/issues/195
 [#196]: https://github.com/r3volution11/Vela-IRC/issues/196
 [#197]: https://github.com/r3volution11/Vela-IRC/pull/197
+[#198]: https://github.com/r3volution11/Vela-IRC/issues/198
+[#199]: https://github.com/r3volution11/Vela-IRC/pull/199
 [#201]: https://github.com/r3volution11/Vela-IRC/pull/201
 [#202]: https://github.com/r3volution11/Vela-IRC/issues/202
 [#203]: https://github.com/r3volution11/Vela-IRC/pull/203

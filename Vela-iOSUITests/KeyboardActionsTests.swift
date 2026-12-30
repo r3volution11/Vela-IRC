@@ -170,6 +170,9 @@ final class KeyboardActionsTests: XCTestCase {
     func testCommandNumberKeepsTheKeysInTheMessageBox() {
         launch()
         app.prepareForKeyboardShortcuts()
+        // Its buttons are there only for the shortcuts (`shortcutOnly()`),
+        // out of the tree.
+        XCTAssertFalse(app.buttons["Select Tab 1"].exists, "⌘1's button isn't in the tree")
         let composer = app.textViews["composer"]
         app.typeKey("1", modifierFlags: .command)
         expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
