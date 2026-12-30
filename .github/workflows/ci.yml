@@ -15,6 +15,10 @@ jobs:
   # request that changes only docs no test reads skips the Mac jobs, and
   # one that leaves screen code alone skips the hour-long iOS audit.
   # Pushes to main, next and vela-2 always run everything.
+  #
+  # And where the Mac jobs run: GitHub's runners (xcode-27), or, for a pull
+  # request from this repository while local CI is on, the maintainer's Mac,
+  # each job in a throwaway VM (.github/actions/mac-runner, scripts/ci-runner).
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -23,11 +27,19 @@ jobs:
       app: ${{ steps.decide.outputs.app }}
       ui: ${{ steps.decide.outputs.ui }}
       site: ${{ steps.decide.outputs.site }}
+      mac: ${{ steps.where.outputs.mac }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           filter: blob:none
+
+      - name: Where the Mac jobs run
+        id: where
+        uses: ./.github/actions/mac-runner
+        with:
+          local-ci: ${{ vars.LOCAL_CI }}
+          heartbeat: ${{ vars.LOCAL_CI_HEARTBEAT }}
 
       - name: Check the rules
         run: node --test scripts/ci-changes.test.mjs
@@ -43,7 +55,7 @@ jobs:
     name: Build & test
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     # About 20 minutes by 2.0; room for a slow runner.
     timeout-minutes: 40
     steps:
@@ -59,7 +71,10 @@ jobs:
       - name: Bundled Alfred workflow
         run: scripts/update-alfred-workflow.sh --check
 
+      # GitHub's runners only: a cache built there, at another path, doesn't
+      # help a local VM, and one saved by a pull request serves only it.
       - name: Cache SwiftPM
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: Packages/VelaKit/.build
@@ -146,7 +161,7 @@ jobs:
     name: iOS core
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     # Builds everything from scratch on a 3-core VM: about 30 minutes by
     # 2.0, up from 15 in 1.6.
     timeout-minutes: 45
@@ -200,7 +215,7 @@ jobs:
     name: iOS accessibility audit
     needs: changes
     if: needs.changes.outputs.ui == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
@@ -285,7 +300,7 @@ jobs:
     name: Mac accessibility audit
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     # Builds the app from scratch, then about 10 minutes of audits.
     timeout-minutes: 55
     steps:
