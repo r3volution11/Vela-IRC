@@ -62,6 +62,20 @@ final class SheetKeysTests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'moon-phases'"))
             .firstMatch
         XCTAssertTrue(gif.waitForExistence(timeout: 30), "the GIF, loaded")
+        // With the on-screen keyboard up, as iOS 26.5's Simulator has it,
+        // the GIF is up under the title bar: bring it down, short of the
+        // keyboard, which a drag into would put away, and hold, so the list
+        // stops and the tap opens the GIF rather than stopping the list.
+        let window = app.windows.firstMatch
+        for _ in 0..<4 where !gif.isHittable || gif.frame.midY < window.frame.height * 0.25 {
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).press(
+                forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)),
+                withVelocity: .slow, thenHoldForDuration: 0.5
+            )
+        }
+        XCTAssertTrue(gif.isHittable && gif.frame.midY >= window.frame.height * 0.25, "the GIF, in sight")
+        expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
+        waitForExpectations(timeout: 10)
         gif.tap()
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5), "the viewer")
