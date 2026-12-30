@@ -95,7 +95,7 @@ struct AIProvidersSection: View {
             #endif
             Button("Other OpenAI-Compatible Server") { add(.openAICompatible, name: "Custom server", baseURL: "") }
         } label: {
-            Label("Add Provider", systemImage: "plus")
+            NamedMenuLabel("Add Provider", systemImage: "plus", accessibilityName: "Add Provider")
                 .font(.ui(size: 12, weight: .medium))
         }
         .menuStyle(.borderlessButton)
