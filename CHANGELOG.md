@@ -35,6 +35,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **What's typed in one of the settings editor's lists is kept as you leave the field on iPhone and iPad.** In **Settings → Advanced**, a list of chips, such as **Highlights: Words**, added what you typed only with **Return** or a comma. Leaving the field, with **Tab** or for another field, left the text in it, not added, and closing Settings lost it. The Mac's field adds it as it loses the keys, but on iPhone and iPad the field never said it had lost them. Now it does, so what's typed is added as you leave the field or close Settings. The fields still draw no focus ring there. ([#226]; issue [#223]; `VelaUI/Settings/Editor/SuggestionTextField.swift`, `VelaUI/Settings/Editor/TokenField.swift`)
 - **VoiceOver reads a video file's name and site.** Under the ▶ of a video file (an `.mp4` or `.mov` link), the line with its name and site was hidden from VoiceOver, which read only "Play video: flower.mp4". It's now one item after the ▶, as a GIF's caption is: "flower.mp4, example.com". Hidden, the line's selectable text still left AppKit's text views on the Mac naming the message list as their parent without being among its elements, which the Mac accessibility audit found once the demo showed a video file in #vela. ([#194]; `DirectVideoView.swift`)
 - **With a keyboard, ⌘F searches Settings → Advanced on iPhone and iPad, and Esc clears the search.** In the settings editor, ⌘F did nothing: its search field never took the keys when asked, and with the keys in the message box as Settings opened, they stayed behind it, out of reach of Settings' own shortcuts. Esc, with a search typed, closed Settings. Now Settings has the keys while it's open, ⌘F and **Settings: Search…** put them in the search field, and Esc clears what's typed, then, in the empty field, closes Settings and gives the keys back to the message box. ([#210]; issue [#207]; `VelaUI/Settings/Editor/SuggestionTextField.swift`, `VelaUI/Foundation/SheetKeys.swift`, `VelaUI/Mobile/MobileSettingsView.swift`)
+- **VoiceOver reads the network editor's Presets menu as "Network presets" on the Mac, and the format editor's Color and Add Provider by their names too.** Once Vela's window had been in the background, VoiceOver called it "Presets, menu button" on macOS 26 and 27, and on macOS 27 the menu was described as "List", after its icon: SwiftUI gave AppKit's menu button the label's words as its title, which VoiceOver reads first, and the icon's own description, whatever the menu's name. The message format editor's **Color** menu read "Color, menu button" the same way on macOS 26, rather than "Insert a theme color", and **Add Provider** in **Settings → AI Providers** was described as "add" on macOS 27. Nothing looks different. ([#232]; issue [#220]; `VelaUI/Foundation/NamedMenuLabel.swift`)
 
 ### For Contributors
 
@@ -181,9 +182,11 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#214]: https://github.com/r3volution11/Vela-IRC/pull/214
 [#218]: https://github.com/r3volution11/Vela-IRC/issues/218
 [#219]: https://github.com/r3volution11/Vela-IRC/pull/219
+[#220]: https://github.com/r3volution11/Vela-IRC/issues/220
 [#223]: https://github.com/r3volution11/Vela-IRC/issues/223
 [#224]: https://github.com/r3volution11/Vela-IRC/pull/224
 [#226]: https://github.com/r3volution11/Vela-IRC/pull/226
+[#232]: https://github.com/r3volution11/Vela-IRC/pull/232
 
 ## 2.6 - 2026-12-24
 

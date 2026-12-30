@@ -140,7 +140,7 @@ struct MessageFormatEditor: View {
                 Button(name.rawValue) { insert(TemplateInsertion.color(name)) }
             }
         } label: {
-            Label("Color", systemImage: "paintpalette")
+            NamedMenuLabel("Color", systemImage: "paintpalette", accessibilityName: "Insert a theme color", describesImage: false)
                 .font(.ui(size: 12))
         }
         .menuStyle(.button)
