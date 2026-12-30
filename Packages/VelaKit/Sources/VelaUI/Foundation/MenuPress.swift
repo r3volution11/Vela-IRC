@@ -15,19 +15,44 @@ extension View {
     /// On macOS 26, SwiftUI gives such a menu Show Menu as its only action.
     /// Press reports success there and opens nothing, so whatever presses
     /// rather than shows a menu can't open it, and Apple's accessibility
-    /// audit calls its action missing (#204). VoiceOver's VO-Space shows the
-    /// menu when there's no Press. On macOS 27, SwiftUI's own Press opens
-    /// it, and the menu is left as it is.
+    /// audit calls its action missing (#204). VoiceOver's VO-Space falls
+    /// back to Show Menu when there's no Press. On macOS 27, SwiftUI's own
+    /// Press opens it, and the menu is left as it is.
     ///
     /// On 26 the menu gets a Press of Vela's, which finds the menu's element
     /// by `identifier` (its accessibility identifier on the Mac, unique in
     /// its window) in the window the menu is in, and nowhere else, and
-    /// shows its menu, as Show Menu does. Nothing it draws changes, nor what
-    /// VoiceOver reads. iPhone and iPad are left as they were.
+    /// clicks it there, as a person would (`MenuPress.openMenu`). Nothing it
+    /// draws changes, nor what VoiceOver reads. iPhone and iPad are left as
+    /// they were.
     @ViewBuilder
     func pressOpensMenu(identifier: String) -> some View {
         #if os(macOS)
         modifier(PressOpensMenu(identifier: identifier))
+        #else
+        self
+        #endif
+    }
+
+    /// `pressOpensMenu(identifier:)` for a menu in each row of a list (a
+    /// message's, a setting's), with no view behind it to find its window,
+    /// which every row would pay for. `identifier` is unique in the app (it
+    /// names the message's line or the setting's key), and the Press opens
+    /// the menu of the one element in any window that has it: nothing when
+    /// none has it, or more than one. Only on macOS 26 is it worked out and
+    /// set; on 27 the menu is left as it is.
+    @ViewBuilder
+    func pressOpensMenu(uniqueIdentifier: @autoclosure () -> String) -> some View {
+        #if os(macOS)
+        if MenuPress.addsPress {
+            let identifier = uniqueIdentifier()
+            accessibilityIdentifier(identifier)
+                .accessibilityAction {
+                    Task { @MainActor in MenuPress.openMenu(uniqueIdentifier: identifier) }
+                }
+        } else {
+            self
+        }
         #else
         self
         #endif
@@ -48,7 +73,7 @@ private struct PressOpensMenu: ViewModifier {
                 .accessibilityAction {
                     // Once the press is answered: an open menu tracks the
                     // pointer in a loop of its own until it closes.
-                    Task { @MainActor in MenuPress.showMenu(identifier, in: host.window) }
+                    Task { @MainActor in MenuPress.openMenu(identifier, in: host.window) }
                 }
                 .background(MenuHostProbe(host: host))
         } else {
@@ -91,8 +116,13 @@ private struct MenuHostProbe: NSViewRepresentable {
     }
 }
 
-/// Opens a menu as the accessibility Show Menu action does, from its
-/// element's accessibility identifier (`pressOpensMenu(identifier:)`).
+/// Opens a menu from its element's accessibility identifier, with a click
+/// where it is (`pressOpensMenu(identifier:)`).
+///
+/// A click, rather than the element's Show Menu: on macOS 26 that shows
+/// the context menu of a view the menu sits in, when it has one (a
+/// message's, a tile header's), rather than the menu's own (#212). Show
+/// Menu is left for a menu out of sight, where a click would miss it.
 enum MenuPress {
     /// Whether menus get Vela's Press: before macOS 27, whose SwiftUI gives
     /// them a Press of its own. Tests turn it on to try Vela's on 27, before
@@ -102,16 +132,85 @@ enum MenuPress {
     }()
 
     /// What showing an element's menu does: AppKit's Show Menu. Tests
-    /// record it instead, as an open menu would take the pointer.
+    /// record it instead.
     static var showsMenu: (AnyObject) -> Bool = { $0.accessibilityPerformShowMenu?() ?? false }
 
-    /// Shows the menu of the element with `identifier` in `window`, the
+    /// What a click at `point` in `window` (in the window's coordinates)
+    /// does: a press and a release of the mouse's button there, after the
+    /// events already waiting, which the menu answers as it does a person's
+    /// click. Tests record it instead, as an open menu would take the
+    /// pointer.
+    static var clicks: (_ point: NSPoint, _ window: NSWindow) -> Void = { point, window in
+        let time = ProcessInfo.processInfo.systemUptime
+        for (type, pressure) in [(NSEvent.EventType.leftMouseDown, Float(1)), (.leftMouseUp, 0)] {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: time,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: pressure
+            ) else { return }
+            NSApp.postEvent(event, atStart: false)
+        }
+    }
+
+    /// Opens the menu of the element with `identifier` in `window`, the
     /// window the pressed menu is in. False, opening nothing, when that
-    /// window is gone or no longer has it: never another window's menu.
+    /// window is gone or no longer shows it: never another window's menu.
     @discardableResult
-    static func showMenu(_ identifier: String, in window: NSWindow?) -> Bool {
+    static func openMenu(_ identifier: String, in window: NSWindow?) -> Bool {
         guard let window, window.isVisible, let element = element(identifier, in: window) else { return false }
-        return showsMenu(element)
+        return click(element, identifier, in: window)
+    }
+
+    /// Opens the menu of the element with `identifier`, unique in the app
+    /// (`pressOpensMenu(uniqueIdentifier:)`), in whichever window has it.
+    /// False, opening nothing, when no window has it or more than one does.
+    @discardableResult
+    static func openMenu(uniqueIdentifier identifier: String) -> Bool {
+        let found = NSApp.windows.filter(\.isVisible).compactMap { window in
+            element(identifier, in: window).map { (window, $0) }
+        }
+        guard found.count == 1, let (window, element) = found.first else { return false }
+        return click(element, identifier, in: window)
+    }
+
+    /// Clicks the middle of `element`, the menu with `identifier`, where it
+    /// shows in `window`. Out of sight, scrolled away or under something
+    /// else, where the click would land on something else, it shows the
+    /// element's menu instead.
+    private static func click(_ element: AnyObject, _ identifier: String, in window: NSWindow) -> Bool {
+        guard let middle = middle(of: element, identifier, in: window) else { return showsMenu(element) }
+        clicks(window.convertPoint(fromScreen: middle), window)
+        return true
+    }
+
+    /// The middle of `element`, the menu with `identifier`, on the screen,
+    /// if it shows there in `window`: nil when it's out of the window, out
+    /// of sight in a list or a row that scrolls, or under something else.
+    private static func middle(of element: AnyObject, _ identifier: String, in window: NSWindow) -> NSPoint? {
+        guard let frame = element.accessibilityFrame?(), !frame.isEmpty else { return nil }
+        let middle = NSPoint(x: frame.midX, y: frame.midY)
+        guard window.frame.contains(middle) else { return nil }
+        // What it's in, up to the window, in sight in whatever scrolls.
+        var ancestors: [AnyObject] = []
+        var parent = element.accessibilityParent?() as AnyObject?
+        while let next = parent, next !== window, ancestors.count < 100 {
+            if (next.accessibilityRole?() ?? nil) == .scrollArea,
+               let shown = next.accessibilityFrame?(), !shown.contains(middle) {
+                return nil
+            }
+            ancestors.append(next)
+            parent = next.accessibilityParent?() as AnyObject?
+        }
+        // What's there: the menu or a part of its label, or something the
+        // menu is in that doesn't tell its parts apart there (as SwiftUI's
+        // window doesn't, outside a list). Anything else is over it.
+        var hit = window.accessibilityHitTest(middle) as AnyObject?
+        if let found = hit, found === window || ancestors.contains(where: { $0 === found }) { return middle }
+        for _ in 0..<8 {
+            guard let found = hit, found !== window else { return nil }
+            if (found.accessibilityIdentifier?() ?? nil) == identifier { return middle }
+            hit = found.accessibilityParent?() as AnyObject?
+        }
+        return nil
     }
 
     /// The element with `identifier` in `root`'s accessibility tree. SwiftUI's

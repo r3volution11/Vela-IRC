@@ -117,6 +117,8 @@ private struct TranslationCaption: View {
         .help(detail ?? title)
         .accessibilityLabel(detail.map { "\(title). \($0)" } ?? title)
         .accessibilityHint("Shows translation options")
+        // Under its message: by its line, with no view behind each row.
+        .pressOpensMenu(uniqueIdentifier: "translation-menu-\(line.id)")
     }
 }
 
