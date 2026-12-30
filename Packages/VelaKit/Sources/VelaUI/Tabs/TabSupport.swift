@@ -418,13 +418,25 @@ struct TabShortcutButtons: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
 
+    /// On iPhone and iPad, a sheet over the conversation: the tabs wait
+    /// for it, as the menu's Go commands do (`MenuInvocation`).
+    private var coveredBySheet: Bool {
+        #if os(iOS)
+        uiState.coversConversation
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         ZStack {
             ForEach(1...9, id: \.self) { number in
                 Button("Select Tab \(number)") { [app, uiState] in
+                    guard !coveredBySheet else { return }
                     if TabActions.selectShortcutTarget(number, app: app) { uiState.focusInput(tile: app.activeTileID) }
                 }
                 .keyboardShortcut(KeyEquivalent(Character(String(number))), modifiers: .command)
+                .disabled(coveredBySheet)
                 .shortcutOnly()
             }
         }

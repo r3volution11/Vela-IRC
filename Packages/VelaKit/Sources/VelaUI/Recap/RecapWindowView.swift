@@ -195,6 +195,7 @@ struct RecapWindowContent: View {
         .sheet(item: $consent) { request in
             AIConsentSheet(request: request)
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         // The first time a provider would be sent messages, ask.
         .onChange(of: session.summaryPhase, initial: true) { _, phase in

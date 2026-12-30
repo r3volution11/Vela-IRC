@@ -399,6 +399,8 @@ In the full-screen image viewer:
 
 Any other command, such as <kbd>⌘P</kbd> or <kbd>⇧⌘]</kbd>, closes the viewer first.<Device ipad> While it's open, the menu bar's **File → Close Tab** says **Close Image**.</Device>
 
+While a sheet is over the conversation, such as Settings, a Recap or Find Channels, it has the keys, and the commands for the conversation behind it wait until it closes: they're dimmed in the menu bar, and their shortcuts do nothing. Those are the **Go** menu (<kbd>⌘P</kbd>, <kbd>⇧⌘]</kbd>, <kbd>⌥⌘2</kbd>, <kbd>F6</kbd> and the rest), <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, the command palette, **Emoji & GIFs**, the tiles, and reopening a closed tab. The rest still work, such as the **Theme** menu, the text size and **Recap…**. Press <kbd>Esc</kbd> to close the sheet first.
+
 ## Standard macOS Shortcuts <Badge text="Mac" /> {#standard-macos-shortcuts}
 
 On a Mac, the usual ones work as you'd expect: <kbd>⌘Q</kbd> quits, <kbd>⌘H</kbd> hides Vela, <kbd>⌘M</kbd> minimizes the window, and <kbd>⌘C</kbd> / <kbd>⌘V</kbd> copy and paste. As in a browser, <kbd>⌘W</kbd> closes the tab in the main window and <kbd>⇧⌘W</kbd> closes the window; in other windows, such as Settings, <kbd>⌘W</kbd> closes the window.

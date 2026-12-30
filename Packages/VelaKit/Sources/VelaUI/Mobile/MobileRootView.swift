@@ -52,9 +52,11 @@ struct MobileRootView: View {
         // what a new size builds again, so Quick Connect stays open
         // through it (on the Mac, those screens have their own).
         .channelBrowserDialogs(takesLinks: true)
-        // F6 and ⇧F6 from UIKit's key commands (`AreaCycleKeys`).
+        // F6 and ⇧F6 from UIKit's key commands (`AreaCycleKeys`), unless
+        // a sheet over the conversation has the keys (`MenuInvocation`).
         .onAppear {
             AreaCycleKeys.perform = { [app, uiState] forward in
+                guard !uiState.coversConversation else { return }
                 VelaCommandCatalog.focusAdjacentArea(forward: forward, app: app, uiState: uiState, settings: app.settings)
             }
         }
@@ -127,6 +129,7 @@ struct MobileRootView: View {
         .sheet(isPresented: $uiState.showsTabOverview) {
             CompactTabOverview()
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         // From Settings (About), What's New comes over Settings, from its
         // sheet (`MobileSettingsView`): only one sheet can come from here.
@@ -136,6 +139,7 @@ struct MobileRootView: View {
         )) {
             WhatsNewView()
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         // A Recap over the conversation, from its buttons, the palette or
         // Siri. Another sheet in the way closes first.
@@ -146,6 +150,7 @@ struct MobileRootView: View {
             RecapSheetView(presentation: presentation)
                 .presentationDetents([.large])
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         // A network's channels (All Channels on …).
         .sheet(item: Binding(
@@ -155,6 +160,7 @@ struct MobileRootView: View {
             NetworkChannelsView(networkID: presentation.networkID)
                 .presentationDetents([.large])
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         .onAppear {
             RecapWindowRouter.shared?.installPresenter { [uiState] value in
