@@ -10,6 +10,9 @@
 #   zsh mac-flows.zsh setup      # the VM's settings for recording (once)
 #   zsh mac-flows.zsh restore    # the VM's settings as they were
 #
+# A flow exits with status 75 (EX_TEMPFAIL) when screencapture stopped
+# before the take ended, and with another when a step failed.
+#
 # setup keeps the settings it changes in ~/vtools/saved-settings, and
 # restore puts them back: Reduce Motion and Reduce Transparency off (so
 # Vela animates as it does for most people), no keyboard-navigation focus
@@ -201,13 +204,19 @@ record() {
   sleep 1.3                         # still, before anything moves
 }
 
-# finish [seconds]: holds still, then stops recording. A recording has
-# frames only where the screen changed, so a still end would be cut short:
-# <out.mov>.length says how long it really ran, for videos-mac.sh to hold
-# the last frame that long.
+# finish [seconds]: holds still, then stops recording. <out.mov>.length
+# says how long the take ran, for videos-mac.sh to check the recording
+# against. screencapture sometimes stops by itself part-way through a take
+# (#196): if it's no longer running here, the flow ends with status 75, a
+# take cut short, which videos-mac.sh records again.
 finish() {
   sleep ${1:-1.6}
   print -r -- $(( EPOCHREALTIME - started_at )) >"$out.length"
+  if ! kill -0 $recorder 2>/dev/null; then
+    echo "$flow: screencapture stopped by itself before the take ended" >&2
+    recorder=
+    exit 75                         # exit, not return: zsh runs the EXIT trap for it
+  fi
   kill -INT $recorder 2>/dev/null || true
   wait $recorder 2>/dev/null || true
   recorder=
@@ -742,9 +751,13 @@ fn=flow_${flow//-/_}
 [[ -n $out ]] || { echo "usage: mac-flows.zsh <flow> <out.mov>" >&2; exit 2 }
 # A step that fails (an element that never appears) ends the flow, and
 # the recording with it, rather than leaving a clip of the wrong thing.
+# err_return, not err_exit: zsh 5.9 skips the EXIT trap when err_exit ends
+# the script from inside a function, which left screencapture recording
+# and Vela open after a failed step. err_return unwinds to here, and the
+# failure ends the script at its top level, where the trap runs.
 trap '[[ -n $recorder ]] && { kill -INT $recorder; sleep 1; kill -KILL $recorder } 2>/dev/null; [[ -n $backdrop ]] && kill $backdrop 2>/dev/null; quit_vela' EXIT
-setopt err_exit
+setopt err_return
 $fn
-setopt no_err_exit
+setopt no_err_return
 quit_vela
 [[ -s $out ]] || { echo "$flow: nothing recorded" >&2; exit 1 }

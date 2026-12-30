@@ -53,7 +53,9 @@
 # one that came out choppy (frames missed in steady motion, or a freeze
 # and then a jump) isn't made into a clip, and the script says so. Run
 # it again when the Mac is quieter. VELA_VIDEO_CADENCE=report prints the
-# numbers and encodes it anyway.
+# numbers and encodes it anyway. Nor is a take whose recording stopped
+# before its flow ended (simctl's recorder was gone at the flow's end):
+# its last frame isn't held to make up the length.
 set -euo pipefail
 zmodload zsh/parameter zsh/datetime
 
@@ -240,13 +242,17 @@ print(runtime or "-", iphone or "-", ipad or "-")
   # once the Simulator says it has started, tells the test to go on (the
   # file <markers>.go-<flow>); at "end" it stops. <folder>/<flow>.times
   # gets when the recording started and when the flow ended. A flow that
-  # never ends (its test failed) leaves no clip.
+  # never ends (its test failed) leaves no clip. A recorder that had
+  # already stopped by itself at "end" cut the take short, and leaves
+  # <folder>/<flow>.stopped (#196).
   record() {
     local udid=$1 dir=$2 markers=$2/markers.txt recorder="" seen=0 line flow event time
     local lines=()
     stop_recording() {
       [[ -n $recorder ]] || return 0
-      kill -INT $recorder 2>/dev/null
+      # || true: under set -e, a recorder that had already stopped ended
+      # this loop, and the device's later flows went unrecorded.
+      kill -INT $recorder 2>/dev/null || true
       wait $recorder 2>/dev/null || true
       recorder=""
     }
@@ -268,6 +274,7 @@ print(runtime or "-", iphone or "-", ipad or "-")
             ;;
           end)
             print -r -- "$time" >>"$dir/$flow.times"
+            [[ -n $recorder ]] && ! kill -0 $recorder 2>/dev/null && : >"$dir/$flow.stopped"
             stop_recording
             ;;
           finished) stop_recording; return 0 ;;
@@ -287,7 +294,7 @@ print(runtime or "-", iphone or "-", ipad or "-")
     # A kept folder's last run: its results bundle would stop xcodebuild,
     # and its recordings would be encoded again as if they were new.
     rm -rf "$dir/tests.xcresult"
-    for flow in "$@"; do rm -f "$dir/$flow".{mp4,times,log}; done
+    for flow in "$@"; do rm -f "$dir/$flow".{mp4,times,log,stopped}; done
     : >"$dir/markers.txt"
     for flow in "$@"; do only_testing+=("-only-testing:Vela-iOSUITests/WebsiteVideoTests/${tests[$flow]}"); done
     record "$udid" "$dir" &
@@ -309,8 +316,18 @@ print(runtime or "-", iphone or "-", ipad or "-")
         echo "$device-$flow" >>"$work/failed"
         continue
       fi
+      # A take the Simulator stopped recording part-way through: holding
+      # its last frame would freeze the clip there, and cadence.zsh, which
+      # reads the recording, would pass it.
+      if [[ -e $dir/$flow.stopped ]]; then
+        echo "$device-$flow: the Simulator stopped recording before the flow ended ($(tail -1 "$dir/$flow.log" 2>/dev/null)); record it again" >&2
+        echo "$device-$flow" >>"$work/failed"
+        continue
+      fi
       # The recording has frames only where the screen changed: its still
-      # end, held for as long as the flow ran on.
+      # end, held for as long as the flow ran on. (Unlike the Mac's, its
+      # length can't tell a take cut short: the Simulator writes nothing
+      # while the screen is still, and a still end can run several seconds.)
       length=$(( times[2] - times[1] )) filters=""
       recorded=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$dir/$flow.mp4")
       (( length > recorded + 0.05 )) && filters="tpad=stop_mode=clone:stop_duration=$(( length - recorded ))"
