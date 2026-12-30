@@ -32,7 +32,9 @@ import VelaMedia
 ///   (`website/scripts/videos-mac.sh demo-rail-narrow`).
 /// - `moon-phases.gif` (#vela, ada): "Moon Phase and Libration, 2025",
 ///   NASA's Scientific Visualization Studio (visualizations by Ernie
-///   Wright).
+///   Wright), a frame a day for a month, north up. With
+///   `--demo-moon-today` it holds the frame for the real Moon's phase
+///   (`DemoMoon`).
 /// - `night-palettes.html`, `night-palettes.jpg` (#vela, theo): Vela's own,
 ///   the welcome scene's moonlit valley.
 /// - `liftoff.gif` (#macdev, irene): Vela's own, a launch from the welcome
@@ -88,13 +90,25 @@ nonisolated enum DemoMedia {
 
     /// Set once, as demo mode starts (`install()`), before any view reads it.
     nonisolated(unsafe) private(set) static var isInstalled = false
+    /// `--demo-moon-today`: the moon GIF holds the real Moon's phase
+    /// (`DemoMoon`). Set once, with `isInstalled`.
+    nonisolated(unsafe) private(set) static var holdsTheMoon = false
 
     /// Routes the media sessions through `DemoMediaURLProtocol`. Call
-    /// before anything makes a media session, and only in demo mode.
-    static func install() {
+    /// before anything makes a media session, and only in demo mode;
+    /// `holdingTheMoon` for `--demo-moon-today`.
+    static func install(holdingTheMoon: Bool = false) {
         guard !isInstalled else { return }
         isInstalled = true
+        holdsTheMoon = holdingTheMoon
         MediaSessionHooks.protocolClasses = [DemoMediaURLProtocol.self] + MediaSessionHooks.protocolClasses
+    }
+
+    /// What's served for `file`, whose bytes are `data`: those bytes, but
+    /// for the moon GIF when it holds the Moon's phase (`DemoMoon`).
+    static func body(of file: File, data: Data, holdingTheMoon: Bool = holdsTheMoon) -> Data {
+        guard holdingTheMoon, file.name == DemoMoon.fileName else { return data }
+        return DemoMoon.todaysGIF(from: data) ?? data
     }
 
     /// For AVFoundation, which doesn't go through the media sessions: the
@@ -160,7 +174,7 @@ nonisolated final class DemoMediaURLProtocol: URLProtocol, @unchecked Sendable {
            let data = try? Data(contentsOf: fileURL, options: .mappedIfSafe) {
             status = 200
             mimeType = file.mimeType
-            body = data
+            body = DemoMedia.body(of: file, data: data)
         }
         let headers = [
             "Content-Type": mimeType,

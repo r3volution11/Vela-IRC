@@ -16,6 +16,9 @@
 #            --demo-clock <H:MM> (the demo's time as it starts, 24-hour, e.g.
 #              9:41 or 21:05: its messages and the times shown against now
 #              count from it, not from the real time),
+#            --demo-moon-today (#vela's moon GIF holds the real Moon's
+#              phase on the demo's date, rather than whichever frame was
+#              playing),
 #            --select <buffer> ("#swift" or "OFTC/#debian"), --catch-up,
 #            --activity (the Activity list open under the bell),
 #            --palette commands|buffers (Search or Commands on its
