@@ -14,13 +14,13 @@ import VelaTheme
 struct WhatsNewHeadlinesTests {
     // MARK: Which versions have them
 
-    /// Only the current release's: 2.0's went with 2.5, and 2.5's with
-    /// 2.6, as What's New shows the running version's alone.
-    @Test func onlyTwoPointSixHasHeadlines() {
-        #expect(Array(WhatsNewHeadlines.byVersion.keys) == ["2.6"])
-        #expect(WhatsNewHeadlines.headlines(for: "2.6").map(\.id) == ["custom-formats", "narrow-window"])
-        #expect(WhatsNewHeadlines.headlines(for: "2.6.0").map(\.id) == WhatsNewHeadlines.headlines(for: "2.6").map(\.id))
-        for version in ["2.0", "2.0.0", "2.0.1", "2.1", "2.5", "2.5.0", "2.5.1", "2.6.1", "2.7", "1.6.1", "1.0.0", "0.1", ""] {
+    /// Only the current release's: 2.0's went with 2.5, 2.5's with 2.6,
+    /// and 2.6's with 2.7, as What's New shows the running version's alone.
+    @Test func onlyTwoPointSevenHasHeadlines() {
+        #expect(Array(WhatsNewHeadlines.byVersion.keys) == ["2.7"])
+        #expect(WhatsNewHeadlines.headlines(for: "2.7").map(\.id) == ["window-sizes", "nick-width"])
+        #expect(WhatsNewHeadlines.headlines(for: "2.7.0").map(\.id) == WhatsNewHeadlines.headlines(for: "2.7").map(\.id))
+        for version in ["2.0", "2.0.0", "2.0.1", "2.1", "2.5", "2.5.0", "2.5.1", "2.6", "2.6.0", "2.6.1", "2.7.1", "2.8", "1.6.1", "1.0.0", "0.1", ""] {
             #expect(WhatsNewHeadlines.headlines(for: version).isEmpty, "\(version)")
         }
         #expect(WhatsNewHeadlines.normalized("2.0.0") == "2")
@@ -30,12 +30,12 @@ struct WhatsNewHeadlinesTests {
 
     /// A version without headlines is the notes alone, as before.
     @Test func windowContentCarriesThemByVersion() {
-        let notes = "# What's New in Vela\n\n## 2.6 - Unreleased\n\n- Custom.\n\n## 2.5 - 2026-12-20\n\n- Tiles.\n\n## 1.6.1 - 2026-12-04\n\n- Fixed.\n"
-        #expect(WhatsNewContent.make(version: "2.6", notes: notes).headlines.map(\.clip)
-            == ["mac-custom-formats", "mac-narrow-window"])
-        #expect(WhatsNewContent.make(version: "2.5", notes: notes).headlines.isEmpty)
+        let notes = "# What's New in Vela\n\n## 2.7 - Unreleased\n\n- Layouts.\n\n## 2.6 - 2026-12-24\n\n- Custom.\n\n## 1.6.1 - 2026-12-04\n\n- Fixed.\n"
+        #expect(WhatsNewContent.make(version: "2.7", notes: notes).headlines.map(\.clip)
+            == ["mac-window-sizes", "mac-nick-width"])
+        #expect(WhatsNewContent.make(version: "2.6", notes: notes).headlines.isEmpty)
         #expect(WhatsNewContent.make(version: "1.6.1", notes: notes).headlines.isEmpty)
-        #expect(WhatsNewContent.make(version: "2.6", notes: nil).headlines.count == 2)
+        #expect(WhatsNewContent.make(version: "2.7", notes: nil).headlines.count == 2)
     }
 
     // MARK: The clips
@@ -63,9 +63,10 @@ struct WhatsNewHeadlinesTests {
             #expect(bytes < 2_500_000, "\(bytes) bytes of \(version)'s headline clips")
         }
         #expect(bytesByVersion.keys.sorted() == WhatsNewHeadlines.byVersion.keys.sorted())
-        // 2.0's and 2.5's aren't in the app any more (the site still has them).
+        // 2.0's, 2.5's and 2.6's aren't in the app any more (the site still has them).
         for clip in ["iphone-navigation", "mac-discover", "mac-themes", "mac-command-palette",
-                     "mac-tiles", "ipad-tiles", "mac-find-in-conversation", "mac-search-or-commands"] {
+                     "mac-tiles", "ipad-tiles", "mac-find-in-conversation", "mac-search-or-commands",
+                     "mac-custom-formats", "mac-narrow-window"] {
             let gone = WhatsNewHeadline(id: clip, title: "", line: "", clip: clip, pixelSize: .zero)
             #expect(gone.clipURL == nil && gone.posterURL == nil, "\(clip) is still in VelaUI's bundle")
         }
@@ -178,9 +179,9 @@ extension LinkSelectionTests {
         private static let headlines = [
             WhatsNewHeadline(
                 id: "tall", title: "A Tall Clip", line: "An iPhone's clip is taller than it is wide.",
-                clip: "mac-custom-formats", pixelSize: CGSize(width: 600, height: 1304)
+                clip: "mac-nick-width", pixelSize: CGSize(width: 600, height: 1304)
             ),
-        ] + WhatsNewHeadlines.headlines(for: "2.6")
+        ] + WhatsNewHeadlines.headlines(for: "2.7")
 
         /// The headlines as What's New lays them out, `width` wide, tall
         /// enough to show them all.

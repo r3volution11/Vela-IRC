@@ -84,6 +84,13 @@ final class ShowTouchesAppKit {
         clickCount += 1
         click = (clickCount, panel.display, Date())
         panel.canvas.beginMark(clickCount, at: panel.point(fromScreen: location), diameter: Self.clickDiameter)
+        // On screen now, before the click's own work: the monitor runs
+        // before AppKit sends the click on, and the mark would otherwise go
+        // to the screen with whatever the click changes, at the end of the
+        // run loop's turn. So it shows when the button went down, and grows
+        // in while a click that takes a while (a Settings change that
+        // redraws its pane) is worked on, as a person sees it happen.
+        CATransaction.flush()
         // Follows the pointer until the button comes up, as AppKit's own
         // tracking loops (a split view's divider, a slider) keep the drag
         // and the mouse-up from the monitor. A timer in the common modes
