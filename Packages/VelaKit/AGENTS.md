@@ -39,6 +39,7 @@ The message list, the member list and the sidebar must stay smooth on a 2019 Int
 - **People's files keep working.** Renaming or removing a key needs a `SettingsMigration` rule, and a change that would break people's files waits for a major version, called out in the CHANGELOG.
 - **Decide whether it syncs.** `SyncScope` and `SyncGroup` in `VelaStore/Sync/SyncSettings.swift` say which keys iCloud sync shares, and which a device can keep for itself.
 - **`settings.json` is edited in place,** keeping people's comments and formatting (`SettingsFileWriter`): never rewrite the whole file.
+- **Read settings by key.** A reader of `settings[.key]` is told of that key alone; a reader of `settings.values` of every change, so a view reads the keys it needs. What changes while someone types stays out of `ChatStyle`, which about a hundred views read: the custom templates reach the rows through `CustomTemplatesStyle` ([How Settings Changes Propagate](../../docs/ARCHITECTURE.md#how-settings-changes-propagate)).
 
 ## Intelligence
 

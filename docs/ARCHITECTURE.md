@@ -182,10 +182,10 @@ Code reads and writes with a subscript: `settings[.chatFontSize]`, or `$settings
 
 - **App writes.** A new value lands in `SettingsStore.values` at once. The file is written 300 ms later, as small edits that keep comments and formatting.
 - **Outside edits.** A `FileWatcher` reloads `settings.json` when it changes on disk. If the file doesn't parse, the last good values stay and app writes wait.
-- **Views.** A view that reads `app.settings[.key]` updates through Observation. Observation tracks the whole `values` dictionary, so any change wakes every reader. Keep that work cheap.
+- **Views.** A view that reads `app.settings[.key]` updates through Observation, when that setting changes and not when another does: each key read (the subscript, `isSet`, `value(forKey:)`) is watched on its own, and its readers are told just before the change lands, as Observation tells of any change. Reading `values` itself watches every setting, so read the keys you need, as `AppModel.siteRules` does for the embed views. `SettingsObservationTests` holds it (#217).
 - **Models.** `AppModel` watches the settings it needs with `withObservationTracking`, re-arming after each change. See `observeDockSettings` for an example.
 - **Sessions.** A `NetworkSession` reads `AppModel.behavior` when it needs a setting, so it never holds a stale copy.
-- **Theme and chat style.** `VelaEnvironmentModifier` in [`Packages/VelaKit/Sources/VelaUI/VelaScenes.swift`](../Packages/VelaKit/Sources/VelaUI/VelaScenes.swift) rebuilds `ChatStyle` and hands the `appearance.*` keys to `ThemeStore`.
+- **Theme and chat style.** `VelaEnvironmentModifier` in [`Packages/VelaKit/Sources/VelaUI/VelaScenes.swift`](../Packages/VelaKit/Sources/VelaUI/VelaScenes.swift) rebuilds `ChatStyle` and hands the `appearance.*` keys to `ThemeStore`. About a hundred views read `\.chatStyle`, so what changes while someone types stays out of it: the custom layout's templates (`chat.customFormat` and `chat.messageTemplate`, `chat.actionTemplate` and `chat.noticeTemplate`) go only to what shows them, through `CustomTemplatesStyle`, around the message list and Settings' sample preview, and only in the custom layout. A keystroke in the format editor, or a Nick width step, runs those and the editor: the messages near those on screen take the new templates at once, and the rest as you scroll to them (`StyleHold`). `TemplateChangeHostedTests` holds it (#217).
 
 ### iCloud Sync
 
