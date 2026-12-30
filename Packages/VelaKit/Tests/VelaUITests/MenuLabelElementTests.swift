@@ -21,11 +21,11 @@ extension LinkSelectionTests {
     ///
     /// SwiftUI makes each element in the label of a menu it draws
     /// (`.menuStyle(.button)` with a plain or custom button style) a menu
-    /// button of its own, all with the menu's name: on macOS 26 an app that
-    /// reads the window's elements found three in "Where: #vela ⌄", and
-    /// VoiceOver's cursor sat on the chevron. The tree these tests read
-    /// splits the same way on 26 and 27, so they fail on either without
-    /// the fix. They run on the host and in the vela-26 VM (macOS 26.6.2).
+    /// button of its own, all with the menu's name: on macOS 26 and 27 an
+    /// app that reads the window's elements found three in "Where: #vela
+    /// ⌄", and VoiceOver's cursor sat on the chevron. The tree these tests
+    /// read splits the same way, so they fail on either without the fix.
+    /// They run on the host (27.3.1) and in the vela-26 VM (26.6.2).
     ///
     /// Nested in the serialized `LinkSelectionTests` with the other suites
     /// that use offscreen windows.
