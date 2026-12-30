@@ -63,6 +63,9 @@ struct MessageHoverToolbar: View {
             .fixedSize()
             .help("More")
             .accessibilityLabel("More actions")
+            // On the hovered message: by its line, with no view behind it
+            // in the message list.
+            .pressOpensMenu(uniqueIdentifier: "message-actions-\(line.id)")
         }
         .padding(2)
         .background(

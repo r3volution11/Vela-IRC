@@ -157,6 +157,7 @@ struct SettingsEditorView: View {
         .fixedSize()
         .help("More")
         .accessibilityLabel("More")
+        .pressOpensMenu(identifier: "settings-more-menu")
     }
 
     private var resetConfirmation: some View {

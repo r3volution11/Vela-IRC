@@ -475,12 +475,14 @@ private struct RecapScopeBar: View {
             }
         } label: {
             RecapScopeLabel(name: "Where", value: whereTitle(scope))
+                .menuLabelIsOneElement()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("Where: \(whereTitle(scope))")
+        .pressOpensMenu(identifier: "recap-where-menu")
     }
 
     private func whereTitle(_ scope: RecapScope) -> String {
@@ -509,12 +511,14 @@ private struct RecapScopeBar: View {
             Button("Custom…") { showsCustomSpan = true }
         } label: {
             RecapScopeLabel(name: "When", value: scope.span.title)
+                .menuLabelIsOneElement()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel("When: \(scope.span.title)")
+        .pressOpensMenu(identifier: "recap-when-menu")
         .popover(isPresented: $showsCustomSpan, arrowEdge: .bottom) {
             RecapSpanField(initial: scope.span) { span in
                 showsCustomSpan = false

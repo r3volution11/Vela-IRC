@@ -108,6 +108,7 @@ private struct TranslationCaption: View {
             .font(style.font(size: max(9, style.fontSize - 2.5)))
             .foregroundStyle(theme[hovering ? ThemeKey.chatSecondaryForeground : ThemeKey.chatTimestamp])
             .contentShape(Rectangle())
+            .menuLabelIsOneElement()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -117,6 +118,8 @@ private struct TranslationCaption: View {
         .help(detail ?? title)
         .accessibilityLabel(detail.map { "\(title). \($0)" } ?? title)
         .accessibilityHint("Shows translation options")
+        // Under its message: by its line, with no view behind each row.
+        .pressOpensMenu(uniqueIdentifier: "translation-menu-\(line.id)")
     }
 }
 
