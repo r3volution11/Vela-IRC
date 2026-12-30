@@ -16,7 +16,7 @@ jobs:
   probe:
     name: Probe
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v5
 
@@ -48,20 +48,26 @@ jobs:
             filter=$1; runs=$2
             for i in $(seq 1 "$runs"); do
               start=$(date +%s)
-              swift test --skip-build --filter "$filter" > run.log 2>&1 || true
+              if [ -n "$filter" ]; then
+                swift test --skip-build --filter "$filter" > run.log 2>&1 || true
+              else
+                swift test --skip-build > run.log 2>&1 || true
+              fi
               secs=$(( $(date +%s) - start ))
               col=$(grep "with the member list, columns" run.log | sed -E 's/.*columns: //; s/ \(indicative.*//')
               if grep -q "the rail by the member list" run.log; then
-                fail=$((fail+1)); echo "$filter run $i: FAIL ${secs}s | $col"
+                fail=$((fail+1)); echo "${filter:-package} run $i: FAIL ${secs}s | $col"
                 grep -E "^DIAG" run.log
               elif grep -qE "Test aDragStepsTheSidebarBackBesideTheMemberList\(own:\) with 2 test cases passed" run.log; then
-                pass=$((pass+1)); echo "$filter run $i: pass ${secs}s | $col"
+                pass=$((pass+1)); echo "${filter:-package} run $i: pass ${secs}s | $col"
               else
-                other=$((other+1)); echo "$filter run $i: OTHER ${secs}s"; grep -E "✘" run.log | head -20
+                other=$((other+1)); echo "${filter:-package} run $i: OTHER ${secs}s"
               fi
+              grep -E "✘" run.log | head -20 || true
             done
           }
-          probe aDragStepsTheSidebarBackBesideTheMemberList 40
-          probe SizeSwitchHostedTests 8
+          # The whole package, as CI's own job runs it: the only context
+          # the failure has been seen in.
+          probe "" 3
           echo "TOTAL: pass=$pass fail=$fail other=$other"
           [ "$fail" = 0 ]

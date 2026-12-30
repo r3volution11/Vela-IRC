@@ -297,6 +297,35 @@ extension LinkSelectionTests {
         /// bring Columns back in the drag; in Modern, nothing restyles.
         @Test(arguments: [ChatLayout.columns, .grouped])
         func aDragStepsTheSidebarBackBesideTheMemberList(own: ChatLayout) async throws {
+            // DIAG (temporary): a process like a whole run's by now, with
+            // windows made and closed, and the accessibility tree read.
+            if let prior = ProcessInfo.processInfo.environment["VELA_DIAG_PRIOR"].flatMap(Int.init), own == .columns {
+                for index in 0..<prior {
+                    let earlier = try await host(sizesOn: true, members: index % 2 == 0) { app in app.settings[.chatLayout] = index % 3 == 0 ? .grouped : .columns }
+                    _ = has(earlier, "Sidebar width")
+                    try await resize(earlier, to: CGSize(width: [1000, 760, 700][index % 3], height: Self.wide.height), steps: 6)
+                    NotificationCenter.default.post(name: NSWindow.didEndLiveResizeNotification, object: earlier.window)
+                    try await earlier.settle()
+                    earlier.close()
+                }
+            }
+            // DIAG (temporary): VoiceOver's view of SwiftUI on and off as
+            // other suites, side by side in a whole run, turn it.
+            let diagAX = ProcessInfo.processInfo.environment["VELA_DIAG_AX"] ?? ""
+            var diagHolding = false
+            if diagAX == "hold" || diagAX == "holdall" { EnhancedAccessibility.begin(); diagHolding = true }
+            defer { if diagHolding { EnhancedAccessibility.end() } }
+            let diagToggle: Task<Void, Never>? = diagAX.hasPrefix("toggle") ? Task { @MainActor in
+                var turn = 0
+                while !Task.isCancelled {
+                    EnhancedAccessibility.begin()
+                    try? await Task.sleep(for: .milliseconds([7, 23, 41][turn % 3]))
+                    EnhancedAccessibility.end()
+                    try? await Task.sleep(for: .milliseconds([13, 29, 5, 61][turn % 4]))
+                    turn += 1
+                }
+            } : nil
+            defer { diagToggle?.cancel() }
             let hosted = try await host(sizesOn: true, members: true) { app in app.settings[.chatLayout] = own }
             defer { hosted.close() }
             let sizes = hosted.uiState.windowSizes
@@ -315,6 +344,8 @@ extension LinkSelectionTests {
             var diagLastWindow: WidthClass? = nil
             let diagClock = ContinuousClock()
             let diagStart = diagClock.now
+            if diagAX == "hold" { EnhancedAccessibility.end(); diagHolding = false }
+            if diagAX == "drag" { EnhancedAccessibility.begin(); diagHolding = true }
             let drag = try await drag(hosted, list: list, through: [Self.wide.width, 740], step: 15, tile: tile, places: &places) {
                 let stepped = PaneRoom.shared.sidebarSteppedBack
                 let w = sizes.window?.width
@@ -324,6 +355,8 @@ extension LinkSelectionTests {
                     diagLastWindow = w
                 }
             }
+            if diagAX == "drag" { EnhancedAccessibility.end(); diagHolding = false }
+            if diagAX != "toggleall" { diagToggle?.cancel() }
             #expect(sizes.window?.width == .medium)
             #expect(sizes.tiles[tile]?.size.width == .narrow)
             #expect(sizes.shownLayout(in: tile, settings: hosted.app.settings) == .grouped)
@@ -335,7 +368,7 @@ extension LinkSelectionTests {
             if !diagRail || ProcessInfo.processInfo.environment["VELA_DIAG"] == "1" {
                 let frames = hosted.accessibilityFrames()
                 let keys = frames.keys.filter { $0.contains("Sidebar") || $0.contains("Member") || $0.contains("Show") || $0.contains("Expand") || $0.contains("width") }.sorted()
-                print("DIAG rail \(own.rawValue) ok=\(diagRail): steppedBack=\(PaneRoom.shared.sidebarSteppedBack) membersHaveRoom=\(PaneRoom.shared.membersHaveRoom) window=\(sizes.window.map { "\($0)" } ?? "nil") tile=\(sizes.tiles[tile].map { "\($0)" } ?? "nil") settled=\(sizes.isSettled) live=\(sizes.isLive) frame=\(hosted.window.frame.size) labels=\(frames.count)")
+                print("DIAG rail \(own.rawValue) ok=\(diagRail): steppedBack=\(PaneRoom.shared.sidebarSteppedBack) membersHaveRoom=\(PaneRoom.shared.membersHaveRoom) window=\(sizes.window.map { "\($0)" } ?? "nil") tile=\(sizes.tiles[tile].map { "\($0)" } ?? "nil") settled=\(sizes.isSettled) live=\(sizes.isLive) frame=\(hosted.window.frame.size) labels=\(frames.count) memberListShown=\(hosted.app.settings.memberListShown) firstResponder=\(hosted.window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") selected=\(hosted.app.selectedBuffer?.name ?? "nil")")
                 for key in keys { print("DIAG   \(key): \(frames[key]!)") }
                 for step in diagSteps { print("DIAG   step \(step)") }
                 // The layout itself, not the accessibility tree: the
