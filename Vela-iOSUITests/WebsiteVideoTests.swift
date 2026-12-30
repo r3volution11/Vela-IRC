@@ -20,7 +20,8 @@ import XCTest
 /// environment), so a run of the whole target passes over them. The demo
 /// runs in Vela Night (`VELA_VIDEO_THEME` for another) with its clock at
 /// 9:41, the status bar's time; the iPad turns to landscape. The demo's
-/// images load from the web, so the image viewer needs the network.
+/// pictures are bundled with the app (`DemoMedia`), so none need the
+/// network.
 @MainActor
 final class WebsiteVideoTests: XCTestCase {
     private var app: XCUIApplication!
@@ -261,10 +262,10 @@ final class WebsiteVideoTests: XCTestCase {
         finish("tabs")
     }
 
-    /// image-viewer: ada's spinning earth, full screen, zoomed in and out.
+    /// image-viewer: ada's moon phases GIF, full screen, zoomed in and out.
     func testImageViewer() {
         launch()
-        let image = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'Rotating_earth'")).firstMatch
+        let image = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'moon-phases'")).firstMatch
         wait(for: image, 40)
         pause(4)
         record("image-viewer")

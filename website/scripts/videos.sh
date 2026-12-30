@@ -41,9 +41,9 @@
 # its first frame so it loops, and a WebP poster. The iPhone's Dynamic
 # Island, which the Simulator records, is painted over, as the site's
 # screenshots leave it out. Needs ffmpeg and cwebp (`brew install ffmpeg
-# webp`), an iOS Simulator runtime, and network access: the demo's images
-# load from the web. Built-in themes are compiled into the app, so a
-# changed theme file shows in the next run's build.
+# webp`) and an iOS Simulator runtime; not the network: the demo's media
+# is bundled with the app (DemoMedia.swift). Built-in themes are compiled
+# into the app, so a changed theme file shows in the next run's build.
 #
 # While working on a flow: VELA_VIDEO_IPHONE=<udid> or VELA_VIDEO_IPAD=<udid>
 # reuses a booted Simulator of yours (left as it is), and

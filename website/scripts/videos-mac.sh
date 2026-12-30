@@ -41,9 +41,9 @@
 # video-tools/cadence.zsh: a recording that came out choppy (frames missed
 # in steady motion, or a freeze and then a jump) isn't made into a clip, and the script says so;
 # VELA_VIDEO_CADENCE=report prints the numbers and encodes it anyway.
-# VELA_VIDEO_WORK=<folder> keeps the raw recordings. Needs Tart, ffmpeg and cwebp, the VM's SSH
-# key in ~/.tart/vela-ssh, and network access in the VM (the demo's images
-# load from the web).
+# VELA_VIDEO_WORK=<folder> keeps the raw recordings. Needs Tart, ffmpeg and cwebp, and the VM's SSH
+# key in ~/.tart/vela-ssh; not the network in the VM (the demo's media is
+# bundled with the app, DemoMedia.swift).
 set -euo pipefail
 zmodload zsh/parameter
 zmodload zsh/mathfunc

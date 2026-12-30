@@ -781,13 +781,27 @@ final class CompactPanelTests: XCTestCase {
     /// along its timeline, about 22 points above its bottom edge, to the
     /// right and to the left, it brings in neither the sidebar nor the
     /// members. One across the messages still brings the members. (Issue
-    /// #91.) These need the network.
+    /// #91.) The demo's own videos are files, so each posts its link (Big
+    /// Buck Bunny, on YouTube in #vela and on Vimeo in #media). These need
+    /// the network.
     func testADragAlongAWebVideosTimelineLeavesThePanels() throws {
-        for (provider, channel) in [("YouTube", "#vela"), ("Vimeo", "#media")] {
+        for (provider, channel, link) in [
+            ("YouTube", "#vela", "https://www.youtube.com/watch?v=aqz-KE-bpKQ"),
+            ("Vimeo", "#media", "https://vimeo.com/1084537"),
+        ] {
             try launchForSwipes(["--select", channel])
+            composer.tap()
+            composer.typeText("\(link)\n")
+            let window = app.windows.firstMatch
+            // The keyboard away, and back to the newest message.
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
+            let jump = app.buttons["Jump to Present"]
+            if jump.waitForExistence(timeout: 2) { jump.tap() }
             let play = app.buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Play video' AND label CONTAINS %@", provider)
             ).firstMatch
+            XCTAssertTrue(play.waitForExistence(timeout: 20), "the \(provider) embed")
             XCTAssertTrue(app.buttons["Show Networks and Channels"].waitForExistence(timeout: 10), "the title bar")
             // Above the screen at the larger text sizes.
             scrollIntoView(play, "the \(provider) embed in \(channel)")
@@ -814,7 +828,6 @@ final class CompactPanelTests: XCTestCase {
             shot("\(provider) timeline dragged")
 
             // Across the messages, away from the player and the message box.
-            let window = app.windows.firstMatch
             let height = window.frame.height
             let y = [0.25, 0.4, 0.6, 0.75].first { dy in
                 let point = dy * height

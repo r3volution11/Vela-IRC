@@ -12,9 +12,9 @@
 #   website/scripts/screenshots.sh build/Vela.app layouts tweaks
 #                                                   # only the home page's layout showcase
 #
-# Needs cwebp (`brew install webp`), Node (for the showcase's list of themes)
-# and network access: the demo's #vela and #media channels show images,
-# videos and link cards that load from the web.
+# Needs cwebp (`brew install webp`) and Node (for the showcase's list of
+# themes); not the network: the pictures, GIFs, videos and link cards in the
+# demo's channels are bundled with the app (DemoMedia.swift).
 set -euo pipefail
 
 root="${0:A:h:h:h}"          # repository root
@@ -55,8 +55,8 @@ clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off)
 
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
-# (--no-networks, --no-selection). Remote media in the demo needs a few
-# seconds, hence --snapshot-delay 8.
+# (--no-networks, --no-selection). The demo's media takes a moment to load
+# and decode, even from the bundle, hence --snapshot-delay 8.
 shot() {
   local name=$1 size=$2 width=$3
   shift 3
@@ -240,7 +240,7 @@ done
 wait
 
 # Inline media. media-compact is #vela with every preview at its smallest;
-# the rest show the demo's #media channel (a Vimeo video, an ESO article and
+# the rest show the demo's #media channel (ada's video, theo's article and
 # links to an adult and a blocked site) or its blurred #vela-offtopic.
 shot media-compact        1280x800 1400 --theme "Vela Night" --preset modern \
   --set media.linkPreviewSize=minimal --set media.videos=compact --set media.imageSize=thumbnail
@@ -253,8 +253,8 @@ shot media-restrictions   1280x800 1400 --theme "Vela Night" --preset modern --s
   --set media.blurImages=true
 shot media-blur           1280x800 1400 --theme "Vela Night" --preset modern --select "#vela-offtopic" \
   --set 'translation.autoTranslate=[]'
-# #macdev's two unread lines are GIFs from GIPHY and Tenor; open at the newest
-# so both are in view. Each shows its first frame (the snapshot can't draw video).
+# #macdev's two unread lines are GIFs; open at the newest so both are in
+# view. Each shows its first frame (the snapshot can't draw video).
 shot media-gifs           1280x800 1400 --theme "Vela Night" --preset modern --select "#macdev" \
   --set chat.openAt=newest
 

@@ -38,10 +38,11 @@
 # Simulators at once. Each shot is scaled
 # to 1170 pixels wide (iPhone) or 1640 (iPad) and encoded as WebP.
 #
-# Needs cwebp (`brew install webp`), an iOS Simulator runtime (Xcode →
-# Settings → Components) and network access: the demo's #vela shows a GIF,
-# a video and a link card that load from the web. A slow Mac may need more
-# time for each shot to settle: VELA_SHOT_SETTLE=20 (seconds; default 12).
+# Needs cwebp (`brew install webp`) and an iOS Simulator runtime (Xcode →
+# Settings → Components); not the network: the demo's pictures, GIFs,
+# videos and link cards are bundled with the app (DemoMedia.swift). A slow
+# Mac may need more time for each shot to settle: VELA_SHOT_SETTLE=20
+# (seconds; default 12).
 set -euo pipefail
 zmodload zsh/parameter
 
@@ -150,9 +151,9 @@ shots=(
   'find-channels              both   night  --find-channels'
   'channel-list               both   night  --channel-list Libera.Chat'
   # Inline media. media-compact is #vela with every preview at its
-  # smallest; the rest show #media (a Vimeo video, an ESO article and links
+  # smallest; the rest show #media (ada's video, theo's article and links
   # to an adult and a blocked site), the blurred #vela-offtopic, or
-  # #macdev's GIFs from GIPHY and Tenor.
+  # #macdev's two GIFs.
   'media-compact              both   night  --set media.linkPreviewSize=minimal --set media.videos=compact --set media.imageSize=thumbnail'
   'media-link-standard        both   night  --select "#media"'
   'media-link-large           both   night  --select "#media" --set media.linkPreviewSize=large'

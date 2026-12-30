@@ -29,7 +29,7 @@ final class PadWindowSizeTests: XCTestCase {
     private var screenWidth = 0.0
 
     /// The newest line in the demo's #vela.
-    private static let newest = "new concurrency defaults"
+    private static let newest = "picking night palettes"
 
     override func setUp() async throws {
         continueAfterFailure = false

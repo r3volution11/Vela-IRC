@@ -309,7 +309,7 @@ flow_tabs() {
 # blurs that channel's images and translates its lines; not here.
 flow_image_viewer() {
   launch --select "#vela-offtopic" --set 'media.blurredBuffers=[]' --set 'translation.autoTranslate=[]'
-  local image=("Image: 1280px-Aurora" --contains --role AXButton)
+  local image=("Image: aurora-st-lawrence" --contains --role AXButton)
   $V move 700 450 0.1
   scroll_to 228 "${image[@]}"
   rest
@@ -479,7 +479,7 @@ flow_tiles() {
 }
 
 # Find in Conversation: ⌘F and "theme", which #vela says twice, far
-# apart: an hour ago under the Crab Nebula ("the Ocean theme", match 1)
+# apart: an hour ago under the Barents Sea bloom ("the Ocean theme", match 1)
 # and at the top ("the new theme engine", match 2). Return goes up to
 # the older one and ⇧Return back down, the list scrolling to each, then
 # Esc. (A short word like "the" matches everywhere, and nobody can tell

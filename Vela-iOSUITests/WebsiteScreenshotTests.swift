@@ -25,8 +25,8 @@ import XCTest
 ///
 /// Every test skips unless `VELA_WEBSITE_SCREENSHOTS=1` is set for the
 /// test runner (`TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1`), so a run of the
-/// whole target passes over them. The demo's images load from Wikimedia
-/// Commons, so the image viewer needs the network.
+/// whole target passes over them. The demo's pictures, videos and link
+/// cards are bundled with the app (`DemoMedia`), so none need the network.
 @MainActor
 final class WebsiteScreenshotTests: XCTestCase {
     private var app: XCUIApplication!
@@ -149,10 +149,10 @@ final class WebsiteScreenshotTests: XCTestCase {
             try need(app.buttons["Reply"], "message's menu", timeout: 5)
 
         case "image-viewer":
-            // ada's spinning earth, full screen.
+            // ada's moon phases GIF, full screen.
             launch()
             let image = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'Rotating_earth'"))
+                .matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'moon-phases'"))
                 .firstMatch
             try need(image, "GIF, loaded", timeout: 30)
             settle(2)
@@ -161,12 +161,12 @@ final class WebsiteScreenshotTests: XCTestCase {
             settle(0.5)
 
         case "media-videos-compact":
-            // #media with videos at their smallest: the Vimeo link's one
+            // #media with videos at their smallest: ada's video's one
             // line, above the screen on an iPhone until it's scrolled to.
             launch(["--select", "#media", "--set", "media.videos=compact"])
             settle(4)
             let video = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label CONTAINS 'vimeo.com/1084537'"))
+                .matching(NSPredicate(format: "label CONTAINS 'valley-morning.mp4'"))
                 .firstMatch
             try scroll(video, to: 0.2, searchingUp: true)
             settle(2)

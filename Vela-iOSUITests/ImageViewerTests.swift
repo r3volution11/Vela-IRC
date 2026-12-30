@@ -7,8 +7,8 @@ import XCTest
 /// The full-screen image viewer on iPhone: a tap on an image opens it
 /// (not the browser), and a swipe or Close takes it away.
 ///
-/// The demo's images load from Wikimedia Commons, so these need the
-/// network.
+/// The demo's images are bundled with the app (`DemoMedia`), so these
+/// don't need the network.
 @MainActor
 final class ImageViewerTests: XCTestCase {
     private var app: XCUIApplication!
@@ -29,10 +29,10 @@ final class ImageViewerTests: XCTestCase {
         add(shot)
     }
 
-    /// ada's spinning earth, near the bottom of the demo channel.
-    private func openTheEarth() -> XCUIElement {
+    /// ada's moon phases GIF, near the bottom of the demo channel.
+    private func openTheMoon() -> XCUIElement {
         let image = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'Rotating_earth'"))
+            .matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'moon-phases'"))
             .firstMatch
         XCTAssertTrue(image.waitForExistence(timeout: 30), "the GIF, loaded")
         image.tap()
@@ -42,7 +42,7 @@ final class ImageViewerTests: XCTestCase {
     }
 
     func testATapOpensTheViewerAndCloseClosesIt() {
-        let close = openTheEarth()
+        let close = openTheMoon()
         XCTAssertEqual(app.state, .runningForeground, "still in Vela, not the browser")
         XCTAssertTrue(app.buttons["Share"].exists)
         XCTAssertTrue(app.buttons["Copy Image"].exists)
@@ -53,7 +53,7 @@ final class ImageViewerTests: XCTestCase {
     }
 
     func testSwipingDownCloses() {
-        let close = openTheEarth()
+        let close = openTheMoon()
         let window = app.windows.firstMatch
         window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
             .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
@@ -61,7 +61,7 @@ final class ImageViewerTests: XCTestCase {
     }
 
     func testATapHidesTheButtonsAndDoubleTapZooms() {
-        let close = openTheEarth()
+        let close = openTheMoon()
         let window = app.windows.firstMatch
         let middle = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         middle.doubleTap()
@@ -75,7 +75,7 @@ final class ImageViewerTests: XCTestCase {
     }
 
     func testShareOffersTheImage() {
-        _ = openTheEarth()
+        _ = openTheMoon()
         app.buttons["Share"].tap()
         // The system's share sheet, over the viewer.
         let sheet = app.otherElements["ActivityListView"].firstMatch
