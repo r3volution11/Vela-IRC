@@ -243,6 +243,9 @@ struct SettingsEditorRow: View {
         .focused($isGearFocused)
         .help("More Actions for \(entry.key)")
         .accessibilityLabel("More actions for \(entry.descriptor?.title ?? entry.key)")
+        // One in each of the editor's rows: by its key, with no view
+        // behind each row.
+        .pressOpensMenu(uniqueIdentifier: "settings-row-menu-\(entry.key)")
     }
 
     /// `menuItems` without the dividers, as VoiceOver actions.

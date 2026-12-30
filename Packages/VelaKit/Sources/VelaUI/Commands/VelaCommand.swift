@@ -86,6 +86,21 @@ struct VelaCommand: Identifiable {
     /// The longest ``summary``, in characters.
     static let summaryLimit = 72
 
+    /// It acts on the conversation: it puts the keys there, goes to
+    /// another tab or network, or opens something over it, such as Go's
+    /// commands (Go to Conversation…, Next Tab, Focus Messages), the
+    /// command palette, Tiles, Emoji & GIFs, Catch Me Up, and closing or
+    /// reopening a tab. On iPhone and iPad a sheet over the conversation
+    /// hides it and has the keys, so while one is open these wait for it
+    /// to close (`CommandMenuButton`, `MenuInvocation`), as on the Mac
+    /// they leave the keys with the window in front.
+    var actsOnTheConversation: Bool {
+        Self.conversationCommands.contains(id) || Self.conversationCommandPrefixes.contains(where: id.hasPrefix)
+    }
+
+    private static let conversationCommands: Set<String> = ["view.commandPalette", "buffer.close", "chat.findInConversation"]
+    private static let conversationCommandPrefixes = ["go.", "tiles.", "messageBox.", "buffer.reopen", "buffer.catchUp"]
+
     /// "View: Toggle Member List".
     var paletteTitle: String { "\(paletteCategory): \(title)" }
 
@@ -186,8 +201,13 @@ enum ShortcutGlyphs {
 
 // MARK: - Menu items
 
-/// A menu bar button for a command: its menu title, shortcut and enabled state.
+/// A menu bar button for a command: its menu title, shortcut and enabled
+/// state. On iPhone and iPad it's dimmed while a sheet is over the
+/// conversation it acts on (``VelaCommand/actsOnTheConversation``).
 struct CommandMenuButton: View {
+    #if os(iOS)
+    @Environment(UIState.self) private var uiState: UIState?
+    #endif
     let command: VelaCommand
 
     init(_ command: VelaCommand) {
@@ -195,9 +215,16 @@ struct CommandMenuButton: View {
     }
 
     var body: some View {
-        Button(command.resolvedMenuTitle) { [command] in MenuInvocation.run(command.perform) }
+        #if os(iOS)
+        let uiState = uiState
+        let waits = MenuInvocation.waitsForASheet(command, uiState: uiState)
+        #else
+        let uiState: UIState? = nil
+        let waits = false
+        #endif
+        Button(command.resolvedMenuTitle) { [command] in MenuInvocation.run(command, uiState: uiState) }
             .keyboardShortcut(command.shortcut)
-            .disabled(!command.isEnabled)
+            .disabled(!command.isEnabled || waits)
     }
 }
 
@@ -208,15 +235,51 @@ struct CommandMenuButton: View {
 /// UIKit runs an iPad's menu bar item and its shortcut alike, so one
 /// chosen there by touch counts as well. The palette and Search or
 /// Commands run commands themselves, as they always have.
+///
+/// On iPhone and iPad, the image viewer closes first: it covers the
+/// window, and a command acted on what's behind it, out of sight. Close
+/// Tab (⌘W) asked to remove the channel behind it, ⇧⌘] went on to another
+/// conversation, and ⌘P opened Go to Conversation under it, with the keys.
+/// ⌘W closes the viewer alone, what's in front, as it closes Settings;
+/// the viewer's own keys, Esc, ⌘+, ⌘− and ⌘0, come to it before the menus'.
+///
+/// A sheet over the conversation, such as a Recap, Find Channels or
+/// Settings, keeps it: a command that acts on the conversation waits for
+/// it to close (``VelaCommand/actsOnTheConversation``). ⌥⌘2 put the keys
+/// in the messages behind a Recap, so Esc didn't close it, ⇧⌘] went on
+/// to another conversation out of sight, and ⌘P opened Go to Conversation
+/// under it. On the Mac, they act on the main window and leave the keys
+/// with the window in front; a sheet there is in the same window as the
+/// conversation, and taking the keys behind it took them from the sheet.
+/// What has its own place, such as the Theme menu, text size, Settings
+/// or a Recap, still works.
 @MainActor
 enum MenuInvocation {
     private(set) static var isRunning = false
 
-    static func run(_ perform: () -> Void) {
+    /// `command`, unless it waits for a sheet over the conversation.
+    /// `uiState`'s state as it's pressed, not as the menu was drawn.
+    static func run(_ command: VelaCommand, uiState: UIState? = nil) {
+        #if os(iOS)
+        if waitsForASheet(command, uiState: uiState) { return }
+        if ImageViewer.isShowing {
+            let closesTab = command.id == "file.closeTab"
+            // At once before another command, so what it shows shows.
+            ImageViewer.dismiss(animated: closesTab)
+            if closesTab { return }
+        }
+        #endif
         isRunning = true
         defer { isRunning = false }
-        perform()
+        command.perform()
     }
+
+    #if os(iOS)
+    /// A sheet is over the conversation `command` acts on.
+    static func waitsForASheet(_ command: VelaCommand, uiState: UIState?) -> Bool {
+        command.actsOnTheConversation && uiState?.coversConversation == true
+    }
+    #endif
 }
 
 /// A checkmarked menu item for a choice or toggle command.

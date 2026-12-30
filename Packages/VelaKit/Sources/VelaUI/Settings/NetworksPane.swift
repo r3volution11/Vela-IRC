@@ -109,6 +109,7 @@ struct NetworksPane: View {
         .sheet(item: $editorTarget) { target in
             NetworkEditorView(target: target)
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         .confirmationDialog(
             "Remove “\(removalName)”?",

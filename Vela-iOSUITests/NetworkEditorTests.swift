@@ -34,6 +34,25 @@ final class NetworkEditorTests: XCTestCase {
         XCTAssertFalse(keyboard.waitForExistence(timeout: 2) && keyboard.isHittable, "Done puts the keyboard away")
     }
 
+    /// The full form's Presets menu has its name for VoiceOver, "Network
+    /// presets", rather than its words or its icon's ("List"), and opens
+    /// its menu (#220).
+    func testThePresetsMenuIsNamedForVoiceOver() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--no-networks", "--add-network"]
+        app.launch()
+        let direct = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Directly to a Network'")).firstMatch
+        XCTAssertTrue(direct.waitForExistence(timeout: 20), "the chooser")
+        direct.tap()
+
+        let presets = app.buttons["Network presets"]
+        XCTAssertTrue(presets.waitForExistence(timeout: 10), "the Presets menu, by its name")
+        XCTAssertFalse(app.buttons["Presets"].exists, "not by its words")
+        XCTAssertFalse(app.buttons["List"].exists, "nor by its icon")
+        presets.tap()
+        XCTAssertTrue(app.buttons["Custom"].waitForExistence(timeout: 5), "its menu")
+    }
+
     /// Adding asks first: through a bouncer (recommended) or directly. The
     /// bouncer's short form takes soju's address and login, and adds it.
     func testAddingAsksFirstAndTheBouncerFormAddsABouncer() {

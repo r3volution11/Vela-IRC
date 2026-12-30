@@ -65,7 +65,9 @@ This page is organized by need. The settings it names are also among the command
 - **Cards in the main window** (your history still being saved, Customize Appearance for Vela 1 upgraders, Modern shown in place of Columns in a narrow window) are announced when they come, and read after the messages with their buttons. At the largest text sizes on iPhone and iPad they come as sheets instead, their words scrolling above their buttons.
 - **The window size's card** ("Messages are in Modern here: Columns needs a wider window.") goes by itself after a few seconds for most people, but never while VoiceOver or Switch Control is on: it stays until you choose **Keep Columns**, **Layout Settings…** or its **×**, or until there's room for Columns again, and the escape gesture is its ×. With VoiceOver on, a conversation keeps its message style while you resize the window or drag a divider, and changes once you let go, so VoiceOver stays on the message it was on; the card goes then, if Columns is back. With **Fit layouts to the window** off, the card never comes. See [Window Sizes](/guide/window-sizes#the-card).
 - **Settings → Networks** has **Move Up** and **Move Down** on each network, besides dragging it. On iPhone and iPad, its menu (touch and hold) has them too, as **Move Network Up** and **Move Network Down**.
+- **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once. Menus are read by what they do: the network editor's **Presets** as "Network presets", and the message format editor's **Color** as "Insert a theme color".
 - **In Settings,** the theme cards' menu items, the theme editor's **Remove Color** and **Reset to Default**, and the settings editor's **⚙** menu items are actions. In lists such as highlight words and the ignore list, each entry has a **Remove** action. The picture cards in **Layout**, **Messages** and **Media** can be pressed with VoiceOver and Voice Control, and the menus in **Advanced** read their name once.
+- **[Recap](/guide/recap)'s Who, Where and When are one item each,** read with what's chosen: "Where: #vela". A translation's caption, such as **Translated from Spanish**, is one menu too, for Voice Control and Switch Control. VoiceOver reads the translation with its message, whose actions have the caption's **Translate Again** and **Hide Translation**.
 
 ### What VoiceOver Tells You {#announcements}
 
@@ -93,7 +95,7 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 - **Video files** read their name on their ▶ ("Play video: flower.mp4"), then the line under it: their name and site.
 
 ::: device touch
-**The image viewer works without gestures.** With VoiceOver, swipe up or down on the image to zoom in or out, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; a two-finger scrub closes it. Its buttons stay on screen while VoiceOver or Switch Control is on. With a keyboard, <kbd>Esc</kbd> closes it and <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> zoom.
+**The image viewer works without gestures.** With VoiceOver, swipe up or down on the image to zoom in or out, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; a two-finger scrub closes it. Its buttons stay on screen while VoiceOver or Switch Control is on. With a keyboard, <kbd>Esc</kbd> or <kbd>⌘W</kbd> closes it and <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> zoom.
 :::
 
 ## Keyboard {#keyboard}

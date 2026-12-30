@@ -86,7 +86,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 - **Run what you changed, not everything:** the suites for the code you changed and for what depends on it. The full suite (over 3,000 tests, several minutes) is for cross-cutting changes: session and model code in VelaCore, settings plumbing, persistence, or a merge of a lot of work.
 - **Tests are silent.** App code beeps through `Beep.play()`, never `NSSound.beep()`, and a test target that opens windows links `VelaTestSupport` ([Tests](CONTRIBUTING.md#tests)).
 - **Never take the focus.** People keep working while tests, benchmarks and screenshot runs go:
-  - Launch builds with `open -g` (and `--no-activate`).
+  - Launch builds with `open -g`, and demo runs with `--no-activate`, which also keeps a sheet from bouncing Vela Dev in the Dock. It works only with `--demo`.
   - Keep automation windows visible with `orderFrontRegardless()`, never `NSApp.activate`.
   - Never open Simulator.app. Boot and delete your own simulators by UDID, and never run `simctl shutdown all`.
 

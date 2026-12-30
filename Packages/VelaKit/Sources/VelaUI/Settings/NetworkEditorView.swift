@@ -152,7 +152,7 @@ struct NetworkEditorView: View {
                     Divider()
                     Button("Custom") { draft.apply(nil) }
                 } label: {
-                    Label("Presets", systemImage: "list.bullet")
+                    NamedMenuLabel("Presets", systemImage: "list.bullet", accessibilityName: "Network presets")
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()

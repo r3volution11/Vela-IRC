@@ -18,9 +18,12 @@ import VelaTestKit
 @MainActor
 @Suite("A sender's status as their line came")
 struct SenderStatusTests {
-    /// When you join #vela, as the server stamps it: a minute after Vela
-    /// connects, so no line around it is taken for playback.
-    private let joinedAt = Date().addingTimeInterval(60)
+    /// When you join #vela, as the server stamps it: an hour after the
+    /// test starts, so no line around it is taken for playback (stamped
+    /// more than 5 seconds before Vela connected). A minute wasn't enough:
+    /// on CI's iOS Simulator the whole run once stopped for longer than
+    /// that before Vela connected (#238).
+    private let joinedAt = Date().addingTimeInterval(3600)
 
     private func at(_ seconds: Double) -> String { IRCTime.format(joinedAt.addingTimeInterval(seconds)) }
 

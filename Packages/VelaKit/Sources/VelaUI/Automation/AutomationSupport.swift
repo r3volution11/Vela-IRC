@@ -22,7 +22,16 @@ import VelaTheme
 /// (`--no-activate`), so they never take the focus from what you're doing.
 @MainActor
 enum AppActivation {
-    static var isSuppressed = false
+    private(set) static var isSuppressed = false
+
+    /// Vela never comes forward from here on, and on the Mac never asks
+    /// for attention either (`AttentionRequests`).
+    static func suppress() {
+        isSuppressed = true
+        #if os(macOS)
+        AttentionRequests.drop()
+        #endif
+    }
 
     static func activate() {
         guard !isSuppressed else { return }
@@ -31,6 +40,41 @@ enum AppActivation {
         #endif
     }
 }
+
+#if os(macOS)
+/// Drops every request the app makes for attention once `drop()` is
+/// called, AppKit's own included, so the Dock icon never bounces. AppKit
+/// asks by itself: a sheet that opens in a window while the app is in the
+/// background calls `requestUserAttention(.criticalRequest)`
+/// (`-[NSWindow _beginWindowBlockingModalSessionForSheet:…]`), which bounces
+/// the icon until someone clicks it. An automation run in the background
+/// opens sheets (Quick Connect from `--link-self-test`, the format editor),
+/// so `AppActivation.suppress()` turns this on (#230).
+@MainActor
+enum AttentionRequests {
+    private(set) static var isDropping = false
+    /// How many were dropped, for the tests.
+    fileprivate(set) static var dropped = 0
+
+    static func drop() {
+        guard !isDropping,
+              let asking = class_getInstanceMethod(NSApplication.self, #selector(NSApplication.requestUserAttention(_:))),
+              let dropping = class_getInstanceMethod(NSApplication.self, #selector(NSApplication.dropUserAttentionRequest(_:)))
+        else { return }
+        method_exchangeImplementations(asking, dropping)
+        isDropping = true
+    }
+}
+
+extension NSApplication {
+    /// `requestUserAttention(_:)` once `AttentionRequests.drop()` swaps it
+    /// in: it asks for nothing, and returns 0.
+    @objc fileprivate func dropUserAttentionRequest(_ requestType: NSApplication.RequestUserAttentionType) -> Int {
+        AttentionRequests.dropped += 1
+        return 0
+    }
+}
+#endif
 
 /// What links, AppleScript and Spotlight ask of the window.
 @MainActor

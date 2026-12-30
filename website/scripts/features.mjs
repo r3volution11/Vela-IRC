@@ -445,7 +445,7 @@ export const FEATURES = {
     home: ['guide/accessibility'],
     code: [
       ui('Settings/AccessibilityPane.swift'),
-      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea,ShortcutOnly}.swift'),
+      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea,ShortcutOnly,NamedMenuLabel,MenuPress}.swift'),
       ui('Chat/Messages/{MessageAccessibility,MessageRotors,MessageKeyboard,MessageKeyboardTouch}.swift'),
       ui('Components/AccessibilityDefaultAction.swift'),
       kit('VelaTheme/{ColorBlindNickPalette,ColorVision}.swift'),

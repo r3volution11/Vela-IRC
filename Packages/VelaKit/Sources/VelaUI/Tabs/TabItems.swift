@@ -620,6 +620,8 @@ struct TabAddMenu: View {
         .onHover { hovering = $0 }
         .help("Join a channel or add a network")
         .accessibilityLabel("New Tab")
+        // One for each network's row of tabs, and one for a tab stack's.
+        .pressOpensMenu(identifier: "tab-add-menu-\(session.map { "\($0.id)" } ?? "stack")")
     }
 }
 
@@ -676,5 +678,7 @@ struct TabOverflowMenu<Items: View>: View {
         .onHover { hovering = $0 }
         .help(accessibilityLabel)
         .accessibilityLabel(accessibilityLabel)
+        // Named for its row ("All Tabs on Libera.Chat", "All Networks").
+        .pressOpensMenu(identifier: "tab-overflow-menu-\(accessibilityLabel)")
     }
 }

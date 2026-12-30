@@ -146,6 +146,9 @@ private struct CommandItems<Content: View>: View {
             openWindow: openWindow,
             openSettings: settingsOpener
         )))
+        // For what a sheet over the conversation holds back
+        // (`CommandMenuButton`).
+        .environment(uiState)
     }
 
     #if os(macOS)
@@ -189,17 +192,13 @@ private struct CloseMenuItems: View {
 /// Edit → Search Messages… (⇧⌘F). On the Mac it brings the main window
 /// forward from any other, as ⇧⌘P does; on iPhone and iPad a sheet over
 /// the conversation (Settings) turns it off, as the field would open
-/// behind it.
+/// behind it, as it does every command for the conversation
+/// (`VelaCommand.actsOnTheConversation`).
 private struct SearchMessagesMenuItem: View {
     let commands: VelaCommandCatalog
 
     var body: some View {
-        #if os(macOS)
         CommandMenuButton(commands.searchMessages)
-        #else
-        CommandMenuButton(commands.searchMessages)
-            .disabled(commands.context.uiState.coversConversation)
-        #endif
     }
 }
 

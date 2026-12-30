@@ -45,24 +45,24 @@ nonisolated struct WhatsNewHeadline: Identifiable, Hashable, Sendable {
 /// few clips, about 2 MB in all: they're in every copy of Vela. What's New
 /// shows only the running version's, so the release before's go: their
 /// entry here, their links and their `.copy`s (the site keeps its videos).
-/// 2.0's went with 2.5, and 2.5's with 2.6.
+/// 2.0's went with 2.5, 2.5's with 2.6, and 2.6's with 2.7.
 nonisolated enum WhatsNewHeadlines {
     static let byVersion: [String: [WhatsNewHeadline]] = [
         // Recorded with the input shown (`--show-touches`): the marks at
         // the pointer and under the finger, and the keys at the bottom left.
-        "2.6": [
+        "2.7": [
             WhatsNewHeadline(
-                id: "custom-formats",
-                title: "Custom Message Formats",
-                line: "Choose Custom in Settings → Messages and pick a ready-made format, or write your own, such as the time in brackets before each nick.",
-                clip: "mac-custom-formats",
+                id: "window-sizes",
+                title: "Layouts Fit the Window",
+                line: "Make the window narrower and Columns becomes Modern and the sidebar steps back to its rail, and both come back when it's wider again.",
+                clip: "mac-window-sizes",
                 pixelSize: CGSize(width: 1280, height: 800)
             ),
             WhatsNewHeadline(
-                id: "narrow-window",
-                title: "Narrow Windows",
-                line: "Make the window narrower and Vela makes room for the conversation: tabs shrink and move under the title bar, and Search or Commands becomes a magnifying glass.",
-                clip: "mac-narrow-window",
+                id: "nick-width",
+                title: "Nick Width",
+                line: "Give a format of your own a nick width in Settings → Messages, and the nicks line up in a column, so every message starts in the same place, as in irssi and WeeChat.",
+                clip: "mac-nick-width",
                 pixelSize: CGSize(width: 1280, height: 800)
             ),
         ],

@@ -762,6 +762,7 @@ struct SidebarAddMenu: View {
         }
         #endif
         .accessibilityLabel("Add")
+        .pressOpensMenu(identifier: "sidebar-add-menu")
     }
 
     /// The selected network when it can join channels, else the first one that can.
