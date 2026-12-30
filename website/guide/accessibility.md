@@ -90,6 +90,7 @@ Some things change on screen away from where VoiceOver is. While VoiceOver runs,
 - **GIFs** use the page's description first, then the GIF's title: "GIF, a cat dancing, via Tenor".
 - **Link previews** add "with image: …" when the description says something the title doesn't, or "image blurred" while a [blurred image](/guide/inline-media) is hidden, with a **Show Image** action.
 - **The image viewer** reads the image the same way.
+- **Video files** read their name on their ▶ ("Play video: flower.mp4"), then the line under it: their name and site.
 
 ::: device touch
 **The image viewer works without gestures.** With VoiceOver, swipe up or down on the image to zoom in or out, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; a two-finger scrub closes it. Its buttons stay on screen while VoiceOver or Switch Control is on. With a keyboard, <kbd>Esc</kbd> closes it and <kbd>⌘+</kbd>, <kbd>⌘−</kbd> and <kbd>⌘0</kbd> zoom.

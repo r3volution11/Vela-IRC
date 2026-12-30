@@ -133,7 +133,12 @@ struct DirectVideoView: View {
         .font(style.font(size: max(9, style.fontSize - 2)))
         .foregroundStyle(theme[ThemeKey.embedSiteName])
         .textSelection(.enabled)
-        .accessibilityHidden(true)
+        // One element, as a GIF's caption is, read after the ▶: its name
+        // and site. Hidden instead, its selectable text's AppKit views (on
+        // the Mac) still named the message list as their parent without
+        // being among its children, which the accessibility audit flags.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(EmbedActions.displayHost(linkURL))")
     }
 
     private var playerArea: some View {
