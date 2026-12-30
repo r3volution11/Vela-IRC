@@ -12,6 +12,17 @@ import VelaTestKit
 import VelaTheme
 @testable import VelaUI
 
+private struct WaitedTooLong: Error {}
+
+/// Waits for `condition`, counting only time this test could run
+/// (`RunningDeadline`).
+@MainActor
+private func waitUntil(timeout: Duration = .seconds(10), _ condition: () -> Bool) async throws {
+    guard await RunningDeadline.wait(timeout: timeout, every: .milliseconds(20), until: condition) else {
+        throw WaitedTooLong()
+    }
+}
+
 extension LinkSelectionTests {
     /// The sidebar's Add menu and Settings → Advanced's More menu offer the
     /// Press action, as well as Show Menu, so that whatever presses rather
@@ -34,7 +45,7 @@ extension LinkSelectionTests {
             }
         }
 
-        private func host(_ view: some View, size: CGSize) async throws -> Hosted {
+        private func host(_ view: some View, size: CGSize, inFront: Bool = false) async throws -> Hosted {
             let app = AppModel.demo()
             await app.ready()
             let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -53,6 +64,8 @@ extension LinkSelectionTests {
             )
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: content)
+            // Offscreen, without making Vela active.
+            if inFront { window.orderFrontRegardless() }
             try await Task.sleep(for: .milliseconds(150))
             window.contentView?.layoutSubtreeIfNeeded()
             try await Task.sleep(for: .milliseconds(40))
@@ -117,12 +130,85 @@ extension LinkSelectionTests {
         }
 
         @Test func aMenuThatIsntThereOpensNothing() async throws {
-            let hosted = try await host(SidebarAddMenu().padding(), size: CGSize(width: 120, height: 80))
-            defer { hosted.close() }
+            try await withVelasPress { shown in
+                let hosted = try await host(SidebarAddMenu().padding(), size: CGSize(width: 120, height: 80), inFront: true)
+                defer { hosted.close() }
+                #expect(MenuPress.element("no-such-menu", in: hosted.window) == nil)
+                #expect(MenuPress.showMenu("no-such-menu", in: hosted.window) == false)
+                #expect(MenuPress.showMenu("sidebar-add-menu", in: nil) == false, "no window, no menu")
+                #expect(shown.elements.isEmpty)
+            }
+        }
+
+        // MARK: Vela's Press, in the window pressed
+
+        /// The menus Vela's Press showed, recorded rather than opened.
+        @MainActor
+        private final class ShownMenus {
+            var elements: [AnyObject] = []
+        }
+
+        /// Vela's Press, as macOS 26 has it (on 27 too, for the test), with
+        /// the menus it shows recorded in `shown`.
+        private func withVelasPress(_ body: (_ shown: ShownMenus) async throws -> Void) async throws {
+            let addsPress = MenuPress.addsPress
+            let showsMenu = MenuPress.showsMenu
+            let shown = ShownMenus()
+            MenuPress.addsPress = true
+            MenuPress.showsMenu = { shown.elements.append($0); return true }
+            defer {
+                MenuPress.addsPress = addsPress
+                MenuPress.showsMenu = showsMenu
+            }
             EnhancedAccessibility.begin()
             defer { EnhancedAccessibility.end() }
-            #expect(MenuPress.element("no-such-menu", in: hosted.window) == nil)
-            #expect(MenuPress.showMenu("no-such-menu") == false)
+            try await body(shown)
+        }
+
+        /// Two windows with an Add menu each, B behind A: pressing B's shows
+        /// B's, not the front window's.
+        @Test func pressShowsTheMenuInTheWindowPressed() async throws {
+            try await withVelasPress { shown in
+                let b = try await host(SidebarAddMenu().padding(), size: CGSize(width: 120, height: 80), inFront: true)
+                defer { b.close() }
+                let a = try await host(SidebarAddMenu().padding(), size: CGSize(width: 120, height: 80), inFront: true)
+                defer { a.close() }
+                #expect(NSApp.orderedWindows.firstIndex(of: a.window)! < NSApp.orderedWindows.firstIndex(of: b.window)!, "A in front")
+                let inA = try #require(MenuPress.element("sidebar-add-menu", in: a.window))
+                let inB = try #require(MenuPress.element("sidebar-add-menu", in: b.window))
+                #expect(inA !== inB)
+
+                #expect(inB.accessibilityPerformPress?() == true)
+                try await waitUntil { !shown.elements.isEmpty }
+                #expect(shown.elements.count == 1)
+                #expect(shown.elements.first === inB, "B's menu")
+
+                #expect(inA.accessibilityPerformPress?() == true)
+                try await waitUntil { shown.elements.count == 2 }
+                #expect(shown.elements.last === inA, "and A's, pressed in A")
+            }
+        }
+
+        /// A menu whose window has gone shows nothing, though another window
+        /// has the same menu.
+        @Test func pressNeverShowsAnotherWindowsMenu() async throws {
+            try await withVelasPress { shown in
+                let a = try await host(SidebarAddMenu().padding(), size: CGSize(width: 120, height: 80), inFront: true)
+                defer { a.close() }
+                let b = try await host(SidebarAddMenu().padding(), size: CGSize(width: 120, height: 80), inFront: true)
+                defer { b.close() }
+                let inA = try #require(MenuPress.element("sidebar-add-menu", in: a.window))
+                let inB = try #require(MenuPress.element("sidebar-add-menu", in: b.window))
+                b.window.orderOut(nil)
+
+                // B's press, then A's: by the time A's menu shows, B's press
+                // has been answered, with nothing.
+                _ = inB.accessibilityPerformPress?()
+                #expect(inA.accessibilityPerformPress?() == true)
+                try await waitUntil { !shown.elements.isEmpty }
+                #expect(shown.elements.count == 1)
+                #expect(shown.elements.first === inA, "only A's, pressed in A")
+            }
         }
     }
 }

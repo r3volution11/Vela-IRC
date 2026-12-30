@@ -21,9 +21,9 @@ extension View {
     ///
     /// On 26 the menu gets a Press of Vela's, which finds the menu's element
     /// by `identifier` (its accessibility identifier on the Mac, unique in
-    /// its window) and shows its menu, as Show Menu does. Nothing it draws
-    /// changes, nor what VoiceOver reads. iPhone and iPad are left as they
-    /// were.
+    /// its window) in the window the menu is in, and nowhere else, and
+    /// shows its menu, as Show Menu does. Nothing it draws changes, nor what
+    /// VoiceOver reads. iPhone and iPad are left as they were.
     @ViewBuilder
     func pressOpensMenu(identifier: String) -> some View {
         #if os(macOS)
@@ -37,41 +37,81 @@ extension View {
 #if os(macOS)
 private struct PressOpensMenu: ViewModifier {
     let identifier: String
+    /// The window the menu is in, for its Press to look in.
+    @State private var host = MenuHost()
 
     func body(content: Content) -> some View {
-        if #available(macOS 27, iOS 27, *) {
-            content.accessibilityIdentifier(identifier)
-        } else {
+        if MenuPress.addsPress {
+            let host = host
             content
                 .accessibilityIdentifier(identifier)
                 .accessibilityAction {
                     // Once the press is answered: an open menu tracks the
                     // pointer in a loop of its own until it closes.
-                    Task { @MainActor in MenuPress.showMenu(identifier) }
+                    Task { @MainActor in MenuPress.showMenu(identifier, in: host.window) }
                 }
+                .background(MenuHostProbe(host: host))
+        } else {
+            content.accessibilityIdentifier(identifier)
         }
+    }
+}
+
+/// The window a menu with Vela's Press is in (`pressOpensMenu(identifier:)`).
+final class MenuHost {
+    weak var window: NSWindow?
+}
+
+/// Keeps `host` told which window the menu is in. It draws nothing, takes
+/// no clicks and isn't an accessibility element.
+private struct MenuHostProbe: NSViewRepresentable {
+    let host: MenuHost
+
+    final class ProbeView: NSView {
+        var host: MenuHost?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            host?.window = window
+        }
+    }
+
+    func makeNSView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.setAccessibilityElement(false)
+        view.host = host
+        return view
+    }
+
+    func updateNSView(_ view: ProbeView, context: Context) {
+        view.host = host
+        host.window = view.window
     }
 }
 
 /// Opens a menu as the accessibility Show Menu action does, from its
 /// element's accessibility identifier (`pressOpensMenu(identifier:)`).
 enum MenuPress {
-    /// Shows the menu of the element with `identifier`: in the key window,
-    /// where a press comes from, or else the first other window that has
-    /// one. False when no window has it.
+    /// Whether menus get Vela's Press: before macOS 27, whose SwiftUI gives
+    /// them a Press of its own. Tests turn it on to try Vela's on 27, before
+    /// hosting the menu.
+    static var addsPress: Bool = {
+        if #available(macOS 27, *) { false } else { true }
+    }()
+
+    /// What showing an element's menu does: AppKit's Show Menu. Tests
+    /// record it instead, as an open menu would take the pointer.
+    static var showsMenu: (AnyObject) -> Bool = { $0.accessibilityPerformShowMenu?() ?? false }
+
+    /// Shows the menu of the element with `identifier` in `window`, the
+    /// window the pressed menu is in. False, opening nothing, when that
+    /// window is gone or no longer has it: never another window's menu.
     @discardableResult
-    static func showMenu(_ identifier: String) -> Bool {
-        var windows = NSApp.orderedWindows
-        if let key = NSApp.keyWindow {
-            windows.removeAll { $0 === key }
-            windows.insert(key, at: 0)
-        }
-        for window in windows where window.isVisible {
-            if let element = element(identifier, in: window) {
-                return element.accessibilityPerformShowMenu?() ?? false
-            }
-        }
-        return false
+    static func showMenu(_ identifier: String, in window: NSWindow?) -> Bool {
+        guard let window, window.isVisible, let element = element(identifier, in: window) else { return false }
+        return showsMenu(element)
     }
 
     /// The element with `identifier` in `root`'s accessibility tree. SwiftUI's
