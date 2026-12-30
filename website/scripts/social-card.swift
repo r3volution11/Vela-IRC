@@ -88,7 +88,7 @@ NSAttributedString(string: "Vela", attributes: [
 // Three lines, from just under the name down.
 let paragraph = NSMutableParagraphStyle()
 paragraph.lineSpacing = 4
-NSAttributedString(string: "A modern, deeply themable IRC client for Mac, iPhone and iPad", attributes: [
+NSAttributedString(string: "A modern IRC client for Mac, iPhone and iPad.", attributes: [
     .font: NSFont.systemFont(ofSize: 30, weight: .medium),
     .foregroundColor: color("#BEC4D6"),
     .paragraphStyle: paragraph,

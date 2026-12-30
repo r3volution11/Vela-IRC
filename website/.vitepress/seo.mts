@@ -22,9 +22,9 @@ export const MASTODON_URL = 'https://mastodon.social/@VelaIRC'
 export const SUPPORT_EMAIL = 'support@velairc.app'
 
 const SITE_NAME = 'Vela'
-const TAGLINE = 'A modern, deeply themable IRC client for Mac, iPhone and iPad'
+const TAGLINE = 'A modern IRC client for Mac, iPhone and iPad'
 const SITE_DESCRIPTION =
-  'Vela is a free, open-source, deeply themable IRC client for Mac, iPhone and iPad, with inline media, IRCv3, bouncer support, iCloud sync and VS Code-style themes.'
+  'Vela is a free, open-source IRC client for Mac, iPhone and iPad that you can make look and work the way you want, with inline media, IRCv3, bouncer support, iCloud sync and VS Code-style themes.'
 
 /**
  * The newest released version in CHANGELOG.md ("## 1.0.0 - 2026-11-18",
