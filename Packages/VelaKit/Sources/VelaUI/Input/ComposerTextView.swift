@@ -1280,6 +1280,9 @@ struct ComposerTextView: UIViewRepresentable {
         if isCovered != coordinator.wasCovered {
             coordinator.wasCovered = isCovered
             if isCovered {
+                // Owed from now: the sheet may take them before the next
+                // turn (`takesKeysFromBehind()`).
+                if textView.isFirstResponder { coordinator.owesKeys = true }
                 DispatchQueue.main.async { [weak coordinator] in coordinator?.giveUpKeysToCover() }
             } else if coordinator.owesKeys {
                 coordinator.owesKeys = false

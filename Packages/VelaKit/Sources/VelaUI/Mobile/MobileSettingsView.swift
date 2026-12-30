@@ -91,6 +91,9 @@ struct MobileSettingsView: View {
                 }
             }
         }
+        // The keys are Settings' while it's open: its shortcuts, such as
+        // Advanced's ⌘F, work, and nothing typed goes in behind it.
+        .takesKeysFromBehind()
         // What's New, from About, over Settings.
         .sheet(isPresented: Binding(
             get: { uiState.showsWhatsNew },
