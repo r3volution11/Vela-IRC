@@ -156,16 +156,25 @@ private struct ChannelTitleBarMenu: ViewModifier {
                 Divider()
                 TileChannelLinkMenuItems(tile: id)
             } else {
-                SelectedConversationMenuItems()
+                #if os(iOS)
+                SelectedConversationMenuItems(part: .topRow)
+                #else
+                SelectedConversationMenuItems(part: .all)
+                #endif
             }
             #if os(iOS)
-            Divider()
             if let bufferID = app.selectedBufferID {
                 Button("Find in Conversation…", systemImage: "text.magnifyingglass") { uiState.showConversationFind(bufferID: bufferID) }
             }
             Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
             Button("Commands…", systemImage: "command") { CommandField.open(.commands, uiState: uiState) }
             Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
+            if !tileContext.isTiled, let buffer = app.selectedBuffer {
+                Divider()
+                Menu(buffer.name, systemImage: buffer.kind == .channel ? "number" : "bubble.left") {
+                    SelectedConversationMenuItems(part: .rest)
+                }
+            }
             #endif
             if ChannelTitleBar.canHide(app.settings) {
                 Button(ChannelTitleBar.hideTitle) {
@@ -180,10 +189,11 @@ private struct ChannelTitleBarMenu: ViewModifier {
 /// worked out as the menu opens.
 private struct SelectedConversationMenuItems: View {
     @Environment(AppModel.self) private var app
+    let part: BufferContextMenuItems.Part
 
     var body: some View {
         if let buffer = app.selectedBuffer, let session = app.selectedSession {
-            BufferContextMenuItems(buffer: buffer, session: session, isOpenConversation: true)
+            BufferContextMenuItems(buffer: buffer, session: session, isOpenConversation: true, part: part)
         }
     }
 }

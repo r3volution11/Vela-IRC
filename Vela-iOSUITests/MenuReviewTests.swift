@@ -49,6 +49,22 @@ final class MenuReviewTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
+    /// The name's menu with the app's items kept in view, and its submenu.
+    func testNameMenu() throws {
+        try XCTSkipIf(look.isEmpty, "VELA_MENU_ROW isn't set")
+        continueAfterFailure = true
+        if !isPhone { XCUIDevice.shared.orientation = .landscapeLeft }
+        for theme in ["Vela Night", "Vela Day"] {
+            launch(theme)
+            press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch, "the name")
+            shot("name2", theme)
+            open("#vela", as: "name2-channel", theme)
+            launch(theme, isPhone ? ["--panel", "sidebar"] : [])
+            press(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Libera.Chat'")).firstMatch, "the network")
+            shot("network2", theme)
+        }
+    }
+
     func testMenus() throws {
         try XCTSkipIf(look.isEmpty, "VELA_MENU_ROW isn't set")
         continueAfterFailure = true

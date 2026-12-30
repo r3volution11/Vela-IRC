@@ -47,12 +47,23 @@ struct BufferContextMenuItems: View {
     /// In the title bar, for the open conversation: nothing about its place
     /// in the list.
     var isOpenConversation = false
+    var part = Part.all
+
+    /// The title bar's menu on iPhone and iPad has the top row at its top
+    /// and the rest in a submenu, with the app's own items between them.
+    enum Part { case all, topRow, rest }
 
     var body: some View {
         switch buffer.kind {
         case .server:
-            ServerContextMenuItems(session: session)
+            if part != .topRow { ServerContextMenuItems(session: session) }
         case .channel, .query:
+            if part != .rest { topRow }
+            if part != .topRow { rest }
+        }
+    }
+
+    private var topRow: some View {
             MenuTopRow {
                 // Always there, so the buttons beside it keep their places.
                 Button("Mark as Read", systemImage: "envelope.open") { session.markRead(buffer) }
@@ -62,6 +73,10 @@ struct BufferContextMenuItems: View {
                 }
                 CatchUpBufferMenuItems(buffer: buffer, session: session)
             }
+    }
+
+    @ViewBuilder
+    private var rest: some View {
             OpenInNewTileMenuItem(buffer: buffer)
             RecapBufferMenuItems(buffer: buffer)
             if buffer.kind == .query {
@@ -112,7 +127,6 @@ struct BufferContextMenuItems: View {
             } else {
                 Button("Close Conversation", systemImage: "xmark") { app.close(buffer) }
             }
-        }
     }
 }
 
@@ -167,7 +181,8 @@ struct ServerContextMenuItems: View {
                 Button("Disconnect", systemImage: "bolt.slash") { session.disconnect() }
                 Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect() }
             }
-            Button("Find Channels…", systemImage: "safari") { uiState.joinChannelNetwork = session.id }
+            // Short, to fit under its symbol by touch.
+            Button(Platform.isMac ? "Find Channels…" : "Channels…", systemImage: "safari") { uiState.joinChannelNetwork = session.id }
                 .disabled(!session.isConnected || session.isBouncerControl)
         }
         Button("All Channels on \(session.displayName)…", systemImage: "list.bullet") {
