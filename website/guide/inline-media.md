@@ -148,7 +148,7 @@ On a Mac, clicking an image opens it full size over Vela's window; <kbd>Esc</kbd
 
 ## GIFs
 
-<Screenshot src="/screenshots/media-gifs.webp" alt="Two GIFs in a channel: a night rocket launch, captioned “via GIPHY · giphy.com”, and the space station above Earth, captioned “via Tenor · tenor.com”, each with a GIF badge in the corner" caption="GIFs from GIPHY and Tenor play right in the conversation." />
+<Screenshot src="/screenshots/media-gifs.webp" alt="Two GIFs in #macdev: a launch from a river valley at night, under bright stars, and the whole Earth seen from space, each with a GIF badge in the corner" caption="GIFs play right in the conversation." />
 
 Links to GIFs on these sites play inline. On Tenor and GIPHY, so do links to the site's page rather than to the GIF itself:
 
