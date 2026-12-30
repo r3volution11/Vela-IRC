@@ -106,7 +106,7 @@ Changes apply immediately. Setting something back to its default removes it from
 ### Lists of Chips {#chips}
 
 - **<Device mac>Click</Device><Device touch>Tap</Device> in the field** to see suggestions, and <Device mac>click</Device><Device touch>tap</Device> one to pick it. With a keyboard, move with <kbd>↑</kbd> <kbd>↓</kbd> and pick one with <kbd>Return</kbd> or <kbd>Tab</kbd>.
-- **Type your own** and press <kbd>Return</kbd> or type a comma to add it. A word that's already there isn't added twice.
+- **Type your own** and press <kbd>Return</kbd> or type a comma to add it. Leaving the field adds what's typed, too<Device touch>, as does closing Settings</Device>. A word that's already there isn't added twice.
 - **Remove a chip** with its **×**, or press <kbd>⌫</kbd> in the empty field to remove the last one.
 - **Channels read like this:** `#vela · Libera.Chat` for one channel, and `All of Libera.Chat` for a whole network.
 
