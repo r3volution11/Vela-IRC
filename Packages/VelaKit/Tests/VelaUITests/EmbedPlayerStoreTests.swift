@@ -474,6 +474,33 @@ struct EmbedPlayerStoreTests {
         #expect(harness.store.expandedKey == nil)
     }
 
+    @Test func theWindowsContentGoingAwayStopsEveryPlayer() {
+        let harness = Harness()
+        let a = harness.start(key("a"))
+        let b = harness.start(key("b"))
+        harness.store.windowContentDisappeared()
+        #expect(a.isStopped && b.isStopped)
+        #expect(harness.store.placements.isEmpty)
+    }
+
+    /// On iPhone and iPad, AVKit's full screen covers the window's content,
+    /// and SwiftUI says the content disappeared: the player going full
+    /// screen, and the others, stay (#250).
+    @Test func aPlayerGoingFullScreenOverTheWindowsContentStopsNothing() {
+        let harness = Harness()
+        let ka = key("a"), kb = key("b")
+        let a = harness.start(ka)
+        let b = harness.start(kb)
+        a.isInFullscreen = true
+        harness.store.windowContentDisappeared()
+        #expect(!a.isStopped && !b.isStopped)
+        #expect(harness.store.isLive(ka) && harness.store.isLive(kb))
+        // Out of full screen, the window closing stops them again.
+        a.isInFullscreen = false
+        harness.store.windowContentDisappeared()
+        #expect(a.isStopped && b.isStopped)
+    }
+
     // MARK: Expand and collapse
 
     @Test func expandMovesTheViewToTheExpandedHostAndBack() {

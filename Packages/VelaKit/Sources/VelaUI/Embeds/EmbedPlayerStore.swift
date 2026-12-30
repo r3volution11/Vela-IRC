@@ -158,7 +158,11 @@ extension EmbedPlaybackSurface {
 ///   while visible re-adopts it well within that). Paused players stay
 ///   live, so scrolling back shows them paused in place, as they were left;
 ///   the user presses play to resume.
-/// - **Closing the window** stops every player.
+/// - **Closing the window** stops every player (Mac: the window closes; iPhone
+///   and iPad: its scene goes away). The window's content going away
+///   (`windowContentDisappeared()`) stops them too, except while a player is
+///   in its own full screen: on iPhone and iPad, AVKit's full screen covers
+///   the window's content, which SwiftUI reports as going away (#250).
 /// - **Picking up again.** A player Vela closed by itself (the live limit,
 ///   the window closing) is remembered where it was
 ///   (`MediaPlaybackMemory`), and starts there when played again. One the
@@ -310,6 +314,19 @@ final class EmbedPlayerStore {
         for key in Array(entries.keys) { close(key) }
     }
 
+    /// The main window's content went away (its `onDisappear`). Its window
+    /// closing does that, and closes every player. A player's own full
+    /// screen does too on iPhone and iPad: AVKit presents it over the
+    /// window's content, and SwiftUI says the content disappeared as it
+    /// does. That closes nothing, or the player would close the moment it
+    /// filled the screen (#250); the content comes back when it leaves.
+    /// The window going away for real still closes them all
+    /// (`noteHostWindow`).
+    func windowContentDisappeared() {
+        guard !isAnyInFullscreen else { return }
+        stopAll()
+    }
+
     /// Closes `key`'s player without being asked: playing it again picks
     /// up where it was.
     private func close(_ key: EmbedPlayerKey) {
@@ -447,16 +464,26 @@ final class EmbedPlayerStore {
         place(key)
     }
 
-    /// A host's container moved into a window: closing that window stops every player.
+    /// A host's container moved into a window: closing that window (on
+    /// iPhone and iPad, its scene going away) stops every player, one in
+    /// its own full screen too.
     func noteHostWindow(_ window: PlatformWindow) {
         guard window !== hostWindow else { return }
         hostWindow = window
-        #if os(macOS)
         if let windowCloseObserver { NotificationCenter.default.removeObserver(windowCloseObserver) }
+        #if os(macOS)
         windowCloseObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.stopAll() }
+        }
+        #else
+        windowCloseObserver = window.windowScene.map { scene in
+            NotificationCenter.default.addObserver(
+                forName: UIScene.didDisconnectNotification, object: scene, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.stopAll() }
+            }
         }
         #endif
     }
