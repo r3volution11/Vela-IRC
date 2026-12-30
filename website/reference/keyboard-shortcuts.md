@@ -397,7 +397,7 @@ In the full-screen image viewer:
 | Actual size | <kbd>⌘0</kbd> |
 | Close | <kbd>Esc</kbd> or <kbd>⌘W</kbd> |
 
-Any other command, such as <kbd>⌘P</kbd> or <kbd>⇧⌘]</kbd>, closes the viewer first.
+Any other command, such as <kbd>⌘P</kbd> or <kbd>⇧⌘]</kbd>, closes the viewer first.<Device ipad> While it's open, the menu bar's **File → Close Tab** says **Close Image**.</Device>
 
 ## Standard macOS Shortcuts <Badge text="Mac" /> {#standard-macos-shortcuts}
 

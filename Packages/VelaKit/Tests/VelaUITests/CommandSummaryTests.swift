@@ -334,4 +334,27 @@ struct CloseTabCommandTests {
         #expect(close.resolvedMenuTitle == "Close")
         #expect(close.isEnabled)
     }
+
+    /// With the image viewer open (iPhone and iPad), the item says Close
+    /// Image, and keeps the rest: ⌘W, the same command, and what it does
+    /// once the viewer is gone. Closed, it's the tab's action again.
+    @Test func itSaysCloseImageWithTheViewerOpen() throws {
+        let app = AppModel.demo()
+        let themes = FileManager.default.temporaryDirectory.appending(path: "VelaCloseTabTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: themes) }
+        let catalog = VelaCommandCatalog(VelaCommandContext(
+            app: app, themeStore: ThemeStore(userThemesDirectory: themes), uiState: UIState(),
+            openWindow: EnvironmentValues().openWindow,
+            openSettings: EnvironmentValues().openSettings
+        ))
+        let query = try #require(app.sessions.flatMap(\.allBuffers).first { $0.kind == .query })
+        app.select(bufferID: query.id)
+        let tab = catalog.closeTab(inMainWindow: true)
+        let viewer = VelaCommandCatalog.closeTab(tab, withTheViewerOpen: true)
+        #expect(viewer.resolvedMenuTitle == "Close Image")
+        #expect(viewer.id == tab.id)
+        #expect(viewer.shortcut == tab.shortcut)
+        #expect(viewer.isEnabled == tab.isEnabled)
+        #expect(VelaCommandCatalog.closeTab(tab, withTheViewerOpen: false).resolvedMenuTitle == "Close Conversation")
+    }
 }

@@ -1286,7 +1286,29 @@ struct VelaCommandCatalog {
     /// stays (Done or Esc closes those). It's never dimmed there, as a
     /// dimmed ⌘W goes on to iPadOS's own Close Window
     /// (`UIWindowScene.performClose(_:)`), which would close Vela's window.
+    /// With the image viewer open, on iPhone and iPad, it says Close Image
+    /// (`closeTab(_:withTheViewerOpen:)`).
     func closeTab(inMainWindow: Bool) -> VelaCommand {
+        #if os(iOS)
+        let viewerOpen = ImageViewer.presence.isShowing
+        #else
+        let viewerOpen = false
+        #endif
+        return Self.closeTab(closesTheTab(inMainWindow: inMainWindow), withTheViewerOpen: viewerOpen)
+    }
+
+    /// Close Tab with the image viewer open: ⌘W closes the viewer alone
+    /// (`MenuInvocation`), so the item says Close Image. The rest of it
+    /// stays as it was, so once the viewer is gone it does what it did,
+    /// whatever the menu made of it.
+    static func closeTab(_ command: VelaCommand, withTheViewerOpen viewerOpen: Bool) -> VelaCommand {
+        guard viewerOpen else { return command }
+        var command = command
+        command.menuTitle = "Close Image"
+        return command
+    }
+
+    private func closesTheTab(inMainWindow: Bool) -> VelaCommand {
         guard inMainWindow else {
             #if os(macOS)
             return VelaCommand(

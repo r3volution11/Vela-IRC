@@ -36,6 +36,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **With a keyboard, ⌘F searches Settings → Advanced on iPhone and iPad, and Esc clears the search.** In the settings editor, ⌘F did nothing: its search field never took the keys when asked, and with the keys in the message box as Settings opened, they stayed behind it, out of reach of Settings' own shortcuts. Esc, with a search typed, closed Settings. Now Settings has the keys while it's open, ⌘F and **Settings: Search…** put them in the search field, and Esc clears what's typed, then, in the empty field, closes Settings and gives the keys back to the message box. ([#210]; issue [#207]; `VelaUI/Settings/Editor/SuggestionTextField.swift`, `VelaUI/Foundation/SheetKeys.swift`, `VelaUI/Mobile/MobileSettingsView.swift`)
 - **With a keyboard, the image viewer has the keys on iPhone and iPad.** Opened with the keys in the message box, the full-screen viewer left them there: Esc didn't close it, ⌘+, ⌘− and ⌘0 didn't zoom, and **Tab** completed a nick in the conversation behind it. The viewer now takes the keys as it opens, so its shortcuts work and nothing typed goes in behind it, and closing it gives them back to the message box. On iPad, **Tab** stays in the viewer too: iPadOS's Tab focus didn't keep to it, and moved the keys behind it to whatever could take them, such as the nick suggestion over the message box or a message's text, and from there to the message box, where the next **Tab** completed the nick and the next letter went in. ([#211]; issue [#206]; `VelaUI/Embeds/TouchImageViewer.swift`)
 - **With a keyboard, ⌘W closes the image viewer on iPhone and iPad, and other commands close it first.** With the full-screen viewer open, the menu bar's commands acted on the conversation behind it, out of sight: **⌘W** asked to remove the channel behind the viewer, **⇧⌘]** went on to the next conversation under it, and **⌘P** opened Go to Conversation under it, with the keys. Now **⌘W** closes the viewer alone, as it closes Settings, and any other command closes the viewer before it runs, so you see what it does. The viewer's own **Esc**, **⌘+**, **⌘−** and **⌘0** are unchanged. ([#225]; issue [#222]; `VelaUI/Commands/VelaCommand.swift`, `VelaUI/Embeds/TouchImageViewer.swift`)
+- **On iPad, the menu bar's File → Close Tab says Close Image while the image viewer is open.** It named what **⌘W** did to the tab behind the viewer, such as **Remove Channel…**, though **⌘W** closes the viewer alone. It goes back to the tab's action once the viewer closes. ([#235]; issue [#231]; `VelaUI/Commands/VelaCommandCatalog.swift`, `VelaUI/Embeds/TouchImageViewer.swift`)
 
 ### For Contributors
 
@@ -61,6 +62,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The narrow iPad window search test narrows to 572 points and puts the window back.** ([#129])
 - **The narrow iPad window's panel closes with its ×, not ⌘.** ([#161]; issue [#157])
 - **Commands with the image viewer open are tested.** `ImageViewerMenuTests` presses ⌘W, ⇧⌘] and ⌘P with the viewer open, on iPhone and iPad. ([#225]; issue [#222]; `Vela-iOSUITests/ImageViewerMenuTests.swift`)
+- **Close Tab's title with the image viewer open is tested.** `CloseTabCommandTests` checks that it says **Close Image** and keeps its shortcut and what it does. XCUITest can't open an iPad's menu bar in the Simulator (pointing at the top, swiping down and holding ⌘ don't show it), so this is a Mac test of the rule. ([#235]; issue [#231]; `Packages/VelaKit/Tests/VelaUITests/CommandSummaryTests.swift`)
 - **The keys across Search or Commands and conversation switches are tested.** ([#162]; issue [#101])
 - **A blinking caret can keep XCUITest waiting,** a test quirk: in the iOS 27.2 Simulator, with the on-screen keyboard up, every step in a focused text field waited a minute for the app to idle. ([#210]; `Packages/VelaKit/AGENTS.md`, `Vela-iOSUITests/SettingsSearchKeysTests.swift`)
 - **The sidebar's step record counts only a change, per window,** so `StepBackHostedTests` passes on CI after [#160]. ([#177]; `VelaUI/Sidebar/SidebarStepBack.swift`)
@@ -177,6 +179,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#214]: https://github.com/r3volution11/Vela-IRC/pull/214
 [#222]: https://github.com/r3volution11/Vela-IRC/issues/222
 [#225]: https://github.com/r3volution11/Vela-IRC/pull/225
+[#231]: https://github.com/r3volution11/Vela-IRC/issues/231
+[#235]: https://github.com/r3volution11/Vela-IRC/pull/235
 
 ## 2.6 - 2026-12-24
 

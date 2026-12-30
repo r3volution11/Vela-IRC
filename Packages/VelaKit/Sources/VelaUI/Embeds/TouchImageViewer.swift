@@ -37,6 +37,16 @@ enum ImageViewer {
     /// first (`MenuInvocation`).
     static var isShowing: Bool { controller != nil }
 
+    /// Whether the viewer is open, for the menu bar to follow: File →
+    /// Close Tab (⌘W) says Close Image while it is
+    /// (`VelaCommandCatalog.closeTab(inMainWindow:)`).
+    static let presence = Presence()
+
+    @Observable @MainActor
+    final class Presence {
+        fileprivate(set) var isShowing = false
+    }
+
     static func present(_ item: ImageViewerItem, theme: ResolvedTheme, reduceMotion: Bool) {
         dismiss(animated: false)
         guard let presenter = topViewController() else { return }
@@ -44,6 +54,7 @@ enum ImageViewer {
         let root = TouchImageViewerView(item: item, onClose: { dismiss() })
             .environment(\.theme, theme)
             .accessibilityPreferences()
+            .onDisappear { disappeared() }
         let host = UIHostingController(rootView: root)
         host.view.backgroundColor = .clear
         host.modalPresentationStyle = .overFullScreen
@@ -53,11 +64,13 @@ enum ImageViewer {
         host.overrideUserInterfaceStyle = theme.kind == .dark ? .dark : .light
         presenter.present(host, animated: !reduceMotion)
         controller = host
+        presence.isShowing = true
     }
 
     static func dismiss(animated: Bool = true) {
         guard let controller else { return }
         self.controller = nil
+        presence.isShowing = false
         let keys = keysBefore
         keysBefore = nil
         controller.dismiss(animated: animated && !Platform.reducesMotion) {
@@ -66,6 +79,15 @@ enum ImageViewer {
             guard let keys, keys.window != nil, now == nil || now is UIWindow else { return }
             _ = keys.becomeFirstResponder()
         }
+    }
+
+    /// Gone without `dismiss`, as when what it was over went: no longer
+    /// showing. (Gone by `dismiss`, it already isn't; a viewer that
+    /// replaced it still is.)
+    private static func disappeared() {
+        guard controller?.presentingViewController == nil else { return }
+        controller = nil
+        presence.isShowing = false
     }
 
     /// The share sheet for what's showing: an image as its file (so it
