@@ -37,7 +37,7 @@ test('core code runs the app jobs but not the iOS audit', () => {
   assert.deepEqual(jobsFor(['Packages/VelaKit/Tests/VelaCoreTests/QuietRejoinTests.swift']), { app: true, ui: false, site: false });
 });
 
-test('screen code, themes, the iOS app, the project and the workflows run the iOS audit', () => {
+test('screen code, themes, the iOS app, the project, the workflows and their actions run the iOS audit', () => {
   for (const file of [
     'Packages/VelaKit/Sources/VelaUI/Input/InputBar.swift',
     'Packages/VelaKit/Sources/VelaTheme/BuiltInThemes/vela-night.json',
@@ -47,6 +47,7 @@ test('screen code, themes, the iOS app, the project and the workflows run the iO
     'Vela.xcodeproj/project.pbxproj',
     'Config/Vela.xcconfig',
     '.github/workflows/ci.yml',
+    '.github/actions/mac-runner/action.yml',
   ]) {
     assert.deepEqual(jobsFor([file]), { app: true, ui: true, site: jobsFor([file]).site }, file);
   }

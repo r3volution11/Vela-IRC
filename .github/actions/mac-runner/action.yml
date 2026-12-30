@@ -1,0 +1,64 @@
+# Where a workflow's Mac jobs run: on GitHub's runners (xcode-27), or on the
+# maintainer's Mac, each job in a throwaway Tart VM (scripts/ci-runner).
+# They run on the Mac only when all of these hold:
+#
+# - local CI is switched on: the LOCAL_CI repository variable is "on";
+# - the Mac was heard from in the last 15 minutes: its runner writes the time
+#   to LOCAL_CI_HEARTBEAT every 5, so jobs don't wait on a Mac that's asleep;
+# - it's a pull request whose code is this repository's own. A fork's never
+#   runs on the Mac, and pushes stay on GitHub's runners, which keeps a check
+#   on GitHub's own image and Xcode.
+#
+# Each Mac job then asks for
+#
+#   runs-on: ${{ vars.LOCAL_CI == 'on' && needs.<this job>.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
+#
+# which reads LOCAL_CI again, so a job re-run after local CI is switched off
+# goes to GitHub.
+name: Where the Mac jobs run
+description: Says whether this run's Mac jobs go to GitHub's runners or to the maintainer's Mac.
+inputs:
+  local-ci:
+    description: The LOCAL_CI repository variable (vars.LOCAL_CI).
+    required: false
+    default: ''
+  heartbeat:
+    description: The LOCAL_CI_HEARTBEAT repository variable (vars.LOCAL_CI_HEARTBEAT), in Unix time.
+    required: false
+    default: ''
+outputs:
+  mac:
+    description: '"local" for the maintainer''s Mac, "github" for GitHub''s runners.'
+    value: ${{ steps.where.outputs.mac }}
+runs:
+  using: composite
+  steps:
+    - id: where
+      shell: bash
+      env:
+        LOCAL_CI: ${{ inputs.local-ci }}
+        HEARTBEAT: ${{ inputs.heartbeat }}
+        SAME_REPO: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+      run: |
+        mac=github
+        why="local CI is off"
+        if [[ $LOCAL_CI == on ]]; then
+          now=$(date +%s)
+          if [[ $SAME_REPO != true ]]; then
+            why="this isn't a pull request from this repository"
+          elif [[ ! $HEARTBEAT =~ ^[0-9]+$ ]]; then
+            why="the Mac's runner has never been heard from"
+          elif (( now - HEARTBEAT >= 900 )); then
+            why="the Mac's runner was last heard from $(( (now - HEARTBEAT) / 60 )) minutes ago"
+          else
+            mac=local
+          fi
+        fi
+        echo "mac=$mac" >> "$GITHUB_OUTPUT"
+        if [[ $mac == local ]]; then
+          summary="The Mac jobs run on the maintainer's Mac, each in a throwaway VM."
+        else
+          summary="The Mac jobs run on GitHub's runners: $why."
+        fi
+        echo "$summary"
+        echo "$summary" >> "$GITHUB_STEP_SUMMARY"
