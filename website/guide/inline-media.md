@@ -106,7 +106,7 @@ From Search or Commands: **Media: Play Videos Inline**, **Compact Videos** and *
 :::
 
 - **One at a time.** Starting a video pauses any other one that's playing. A Reddit "GIF" isn't counted: it keeps looping, like any GIF.
-- **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was; press play to carry on.<Device mac> Closing the window stops every video.</Device>
+- **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was: come back and it's as you left it, with its controls out of the way until you <Device mac>point at it</Device><Device touch>tap it</Device>. Press play to carry on.<Device mac> Closing the window stops every video.</Device>
 
 Vela keeps up to three players loaded. Starting a fourth closes the one you used least recently. When you press **▶** on a video Vela closed, this way or because the window closed, it picks up where you left off. A Twitch clip or a Streamable video starts over, since those players can't start part way in, and so does a video you closed with **×**.
 

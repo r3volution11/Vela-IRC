@@ -249,6 +249,46 @@ extension LinkSelectionTests {
             #expect(abs(again.player.currentTime().seconds - position) < 0.2)
         }
 
+        /// Leaving the conversation and coming back never takes the AVKit
+        /// player out of the window: it waits there, hidden, and moves into
+        /// its line again. AVKit's player view shows its controls each time
+        /// it moves into a window, so before #246 every return flashed them.
+        @Test func aVideoWaitsInItsWindowWhileItsConversationIsAway() async throws {
+            let file = try await Self.videoFile(seconds: 30)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let hosted = try await host(Self.videoLink)
+            defer { hosted.window.close() }
+            let store = EmbedPlayerStore.shared
+            let key = EmbedPlayerKey(lineID: hosted.line.id, linkID: EmbedLink(url: Self.videoLink).id)
+            defer { store.stop(key) }
+            store.start(key, source: .file(file), info: EmbedPlayerInfo(
+                linkURL: Self.videoLink, title: "clip.mp4", provider: nil, siteName: "videos.example.com", aspectRatio: 16.0 / 9.0
+            ), bufferID: hosted.media.id)
+            let surface = try #require(store.surface(for: key) as? FilePlayerSurface)
+            let window = hosted.window.window
+            func inItsLine() -> Bool {
+                surface.view.window === window && surface.view.superview is EmbedPlayerContainerView
+                    && !surface.view.isHiddenOrHasHiddenAncestor
+            }
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) { inItsLine() }, "the player isn't in its line")
+
+            hosted.window.app.select(hosted.quiet)
+            try await hosted.window.settle()
+            #expect(surface.view.window === window, "the player left the window with its conversation")
+            #expect(surface.view.superview is EmbedPlayerParkingView)
+            #expect(surface.view.isHiddenOrHasHiddenAncestor, "the parked player shows")
+            try await Task.sleep(for: EmbedPlayerStore.adoptionGrace + .milliseconds(300))
+            #expect(surface.view.window === window)
+            #expect(surface.player.rate == 0, "leaving didn't pause it")
+
+            hosted.window.app.select(hosted.media)
+            try await hosted.window.settle()
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) { inItsLine() }, "the player didn't come back to its line")
+            #expect(store.surface(for: key) === surface, "the player was made again")
+            #expect(surface.playerView.player === surface.player)
+            #expect(surface.player.rate == 0, "it played by itself")
+        }
+
         // MARK: Reddit's "GIFs"
 
         /// A muted loop (a Reddit "GIF") plays again when its conversation
