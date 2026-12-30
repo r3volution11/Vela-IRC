@@ -1435,6 +1435,9 @@ struct MessageListView: View {
                   !controller.isPinnedToBottom, !controller.isUserScrolling, !controller.dragHoldsRow,
                   let metrics = controller.metrics else { return }
             if let frame = controller.landingRowFrame {
+                // At the top, by its own frame: the row at the top, whatever
+                // SwiftUI's last report of the rows in view said.
+                if anchorY == 0, abs(frame.minY - metrics.visibleMinY) <= 1 { controller.rowLandedAtTop(id) }
                 // The anchor's point of the row on the anchor's point of
                 // the list (a `UnitPoint`, as `scrollTo(id:anchor:)` goes).
                 let goal = min(max(0, frame.minY + anchorY * (frame.height - metrics.containerHeight)),
