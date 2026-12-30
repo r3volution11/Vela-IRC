@@ -523,7 +523,7 @@ export const INTERNAL = [
   ui('DevTools/**'),
   ui('Notices/**'),
   ui('Components/{NoticeCapsule,ThemedScroller}.swift'),
-  ui('Foundation/{Beep,DemoArguments,MemoryPressure,PickedFiles,Platform,ScrollBenchmark,ScrollBenchmarkMedia,ScrollBenchmarkTouch,SnapshotSupport,UIState}.swift'),
+  ui('Foundation/{Beep,DemoArguments,DemoMedia,MemoryPressure,PickedFiles,Platform,ScrollBenchmark,ScrollBenchmarkMedia,ScrollBenchmarkTouch,SnapshotSupport,UIState}.swift'),
   core('{VelaCore,AppModel,Models,PendingWork,BufferScopeList,WindowNotices,DemoClock,DemoContent,DemoContent+Busy,DemoScratch,DevSimulator,ScrollBenchmarkContent}.swift'),
   store('{AppPaths,FileSupport,LaunchRecord}.swift'),
   kit('VelaFoundation/{DeviceWords,EditDistance}.swift'),

@@ -415,7 +415,7 @@ Vela builds on a lot of other people's work. Thank you to:
 - **IRC documentation:** the [Modern IRC Client Protocol](https://modern.ircdocs.horse/) and its formatting and CTCP specs, the [IRCv3 specifications](https://ircv3.net/irc/), and RFC 1459 and 2812.
 - **Theme palettes:** Dracula, Nord, Catppuccin, Tokyo Night, One Dark Pro, Gruvbox, Solarized and Rosé Pine, with [Mattia Astorino](https://github.com/equinusocio)'s Material Theme (now [Vira Theme](https://www.vira.build)) and [Bear](https://bear.app) as inspiration ([details](docs/THEME-CREDITS.md)).
 - **The website:** [VitePress](https://vitepress.dev), Vue, Vite, Shiki and MiniSearch.
-- **Screenshot media:** *Big Buck Bunny* (© 2008 Blender Foundation, CC BY 3.0), an ESO image (ESO/VVVX survey, CC BY 4.0), and public-domain images and animations from NASA, ESA and the U.S. Air Force, via Wikimedia Commons, GIPHY and Tenor.
+- **Screenshot media:** public-domain imagery from NASA (Earth Observatory, the Scientific Visualization Studio, EPIC, SDO and the space station's crew), and Vela's own renders of its welcome scene and a screen recording of its window, all bundled with demo mode.
 
 The full list, with links and licenses, is at **[velairc.app/help/license](https://velairc.app/help/license)**.
 
