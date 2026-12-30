@@ -103,7 +103,7 @@ export default defineConfig({
   // Appended to every page title ("Presets | Vela — IRC client for Mac,
   // iPhone and iPad"), so page titles never repeat the name themselves.
   title: 'Vela — IRC client for Mac, iPhone and iPad',
-  description: 'Vela is a free, open-source, deeply themable IRC client for Mac, iPhone and iPad, with inline media, IRCv3, bouncer support, iCloud sync and VS Code-style themes.',
+  description: 'Vela is a free, open-source IRC client for Mac, iPhone and iPad that you can make look and work the way you want, with inline media, IRCv3, bouncer support, iCloud sync and VS Code-style themes.',
   cleanUrls: true,
   lastUpdated: true,
 
@@ -162,10 +162,10 @@ export default defineConfig({
     ['meta', { property: 'og:image:type', content: 'image/jpeg' }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
-    ['meta', { property: 'og:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Vela Night theme' }],
+    ['meta', { property: 'og:image:alt', content: 'Vela, a modern IRC client for Mac, iPhone and iPad, shown on a Mac in the Vela Night theme' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
     ['meta', { name: 'twitter:image', content: `${SITE}/og-image.jpg` }],
-    ['meta', { name: 'twitter:image:alt', content: 'Vela, a modern, deeply themable IRC client for Mac, iPhone and iPad, shown on a Mac in the Vela Night theme' }],
+    ['meta', { name: 'twitter:image:alt', content: 'Vela, a modern IRC client for Mac, iPhone and iPad, shown on a Mac in the Vela Night theme' }],
   ],
 
   themeConfig: {
