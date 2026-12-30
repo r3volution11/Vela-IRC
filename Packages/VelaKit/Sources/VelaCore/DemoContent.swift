@@ -371,10 +371,19 @@ enum DemoContent {
         console(session, "Connected as doug")
         let ergo = session.ensureBuffer(name: "#ergo", kind: .channel, persist: false)
         ergo.topic = "Ergo IRCd · IRCv3 testing ground"
-        members([("@", "slingamn"), ("", "doug"), ("", "tester")], in: ergo, session: session)
-        // Activity: "Vela" is a highlight word here (read), and slingamn's
-        // answer replies to your question (unread).
+        members([("@", "slingamn"), ("", "doug"), ("", "kenji"), ("", "lukas"), ("", "tester")], in: ergo, session: session)
+        // The regulars' morning before tester came by, all read: a question
+        // about multiline that slingamn answers later, with a reply, and
+        // kenji's bot trying reactions. Activity: "Vela" is a highlight word
+        // here (read), and slingamn's answer to you replies to your question
+        // (unread).
         ergo.insertSorted([
+            say("lukas", "morning. is draft/multiline on here? long pastes still come through as separate lines for me", 158,
+                msgid: "demo-ergo-multiline"),
+            say("kenji", "my bot can read reactions now. somebody react to this?", 131, msgid: "demo-ergo-bot"),
+            say("kenji", "got both, with the msgid they point at", 130),
+            say("slingamn", "it is, your client has to ask for the cap first", 123, replyTo: "demo-ergo-multiline"),
+            say("lukas", "that was it, thanks", 121),
             say("tester", "first time on the testnet with Vela, and chathistory just works", 95, msgid: "demo-ergo-word", highlight: true),
             say("tester", "testing \u{02}bold\u{02}, \u{1D}italic\u{1D}, \u{1F}underline\u{1F} and \u{03}04red\u{03} \u{03}09,01green on black\u{03} formatting", 50),
             say("tester", "\u{11}monospace code()\u{11} and \u{1E}strikethrough\u{1E}", 49),
@@ -383,6 +392,8 @@ enum DemoContent {
             say("slingamn", "both: the TAGMSGs come back in the same batch", 31, msgid: "demo-ergo-reply", highlight: true,
                 replyTo: "demo-ergo-doug"),
         ])
+        ergo.setReaction(msgid: "demo-ergo-bot", nick: "lukas", emoji: "👍", active: true)
+        ergo.setReaction(msgid: "demo-ergo-bot", nick: "slingamn", emoji: "🙌", active: true)
         ergo.setReaction(msgid: "demo-ergo-1", nick: "doug", emoji: "🎉", active: true)
         ergo.lastReadAt = time(40)
         ergo.unreadCount = 1

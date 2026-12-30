@@ -62,4 +62,41 @@ struct DemoStartTests {
         let parent = try #require(buffer.lines.first { $0.id == reply.id }?.replyTo)
         #expect(buffer.line(withMsgid: parent)?.isSelf == true)
     }
+
+    /// #ergo, in the Mac App Store's "Reactions, Replies and History":
+    /// the six lines it always had come last, as they were, and the
+    /// regulars' lines before them fill the list. Those are read, mention
+    /// neither you nor Vela, and have one reply and one message with two
+    /// reactions; tester, there for the first time, says nothing in them.
+    @Test func ergoHasItsRegularsAboveItsLines() throws {
+        let app = AppModel.demo()
+        let session = try #require(app.sessions.first { $0.displayName == "Ergo Testnet" })
+        let ergo = try #require(session.buffer(named: "#ergo"))
+        let ours = Array(ergo.lines.suffix(6))
+        #expect(ours.map { $0.nick ?? "" } == ["tester", "tester", "tester", "slingamn", "doug", "slingamn"])
+        #expect(ours.map(\.msgid).first == "demo-ergo-word")
+        #expect(ours.first?.text == "first time on the testnet with Vela, and chathistory just works")
+        #expect(ours[3].text == "reactions and typing indicators work here")
+        #expect(ours.last?.text == "both: the TAGMSGs come back in the same batch")
+        #expect(ours.last?.replyTo == "demo-ergo-doug")
+        #expect(ergo.reactions(for: "demo-ergo-1").map(\.emoji) == ["🎉"])
+
+        let earlier = Array(ergo.lines.dropLast(6))
+        #expect((4...8).contains(earlier.count))
+        let read = try #require(ergo.lastReadAt)
+        for line in earlier {
+            #expect(line.time < read, "\(line.text)")
+            #expect(!line.isHighlight && !line.isSelf, "\(line.text)")
+            #expect(line.nick != "tester", "\(line.text)")
+            #expect(!line.text.localizedCaseInsensitiveContains("vela"), "\(line.text)")
+            #expect(!line.text.localizedCaseInsensitiveContains(DemoContent.nick), "\(line.text)")
+            #expect(line.nick.map { ergo.member(foldedNick: session.fold($0)) != nil } == true, "\(line.text)")
+        }
+        let replies = earlier.filter { $0.replyTo != nil }
+        #expect(replies.count == 1)
+        let parent = try #require(replies.first?.replyTo)
+        #expect(earlier.contains { $0.msgid == parent })
+        #expect(earlier.count { ergo.reactions(for: $0.msgid).count == 2 } == 1)
+        #expect(ergo.unreadCount == 1 && ergo.highlightCount == 1)
+    }
 }

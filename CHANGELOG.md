@@ -51,6 +51,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **Every hint that names a command runs as written.** `CommandHintTests` shows each hint by the real path, types its command and checks it works. ([#87]; issues [#75], [#80]; `VelaUI/Input/InputBar.swift`: `Availability`)
 - **A sideways swipe on something that scrolls never opens an iPhone panel,** in UI tests on the busy demo's tabs, the tile divider and the pickers. ([#102]; issue [#78])
 - **Demo: `--columns-samples`** adds a long nick and a join to the demo, for the pictures of Columns on small screens. ([#117]; `VelaCore/DemoContent.swift`)
+- **Demo: #ergo is full from the top.** Its six lines left the top half of the list empty in the Mac App Store's "Reactions, Replies and History". The testnet's regulars (lukas, kenji and slingamn) now talk before them that morning: a question about multiline that slingamn answers in a reply, and a bot trying reactions, with two. (`VelaCore/DemoContent.swift`)
 - **The scripted server welcomes only after NICK, USER and CAP END.** ([#135]; issues [#131], [#133])
 - **The rejoin-with-key check looks at the last JOIN, not the last line.** ([#138]; issues [#131], [#137])
 - **Only the unanswered page gets the short time limit.** ([#141]; issues [#131], [#139])
