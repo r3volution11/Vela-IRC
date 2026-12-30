@@ -210,6 +210,42 @@ nonisolated public struct UserMenu: Hashable, Sendable {
         return nil
     }
 
+    // MARK: Touch
+
+    /// The menu as iPhone and iPad show it, short enough for a finger:
+    /// Message, Mention and Whois for a row of buttons at the top, and what's
+    /// left with its copying, CTCP requests and moderation in submenus.
+    public func foldedForTouch() -> (top: [UserMenuItem], rest: UserMenu) {
+        var top: [UserMenuItem] = []
+        var copy: [UserMenuEntry] = []
+        var ping: [UserMenuEntry] = []
+        var moderation: [UserMenuEntry] = []
+        var rest = sections.map { section in
+            section.filter { entry in
+                guard case .item(let item) = entry else { return true }
+                switch item.action {
+                case .message, .mention, .whois: top.append(item)
+                case .copyNick, .copyHostMask: copy.append(entry)
+                case .ping: ping.append(entry)
+                case .mode, .kick, .kickWithReason, .ban, .kickBan, .kickBanWithReason, .quiet, .unquiet: moderation.append(entry)
+                default: return true
+                }
+                return false
+            }
+        }
+        rest = rest.map { section in
+            section.map { entry in
+                guard case .submenu("CTCP", let image, let entries) = entry else { return entry }
+                return .submenu(title: "CTCP", systemImage: image, entries: ping + entries)
+            }
+        }
+        if copy.count > 1 { copy = [.submenu(title: "Copy", systemImage: "doc.on.doc", entries: copy)] }
+        if !moderation.isEmpty { moderation = [.submenu(title: "Moderate", systemImage: "shield", entries: moderation)] }
+        // Ignoring and reporting stay last.
+        rest.insert(copy + moderation, at: max(rest.count - 1, 0))
+        return (top, UserMenu(title: title, sections: rest))
+    }
+
     // MARK: Building
 
     /// The CTCP requests offered besides PING.

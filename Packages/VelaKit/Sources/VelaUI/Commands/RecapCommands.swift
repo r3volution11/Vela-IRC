@@ -84,7 +84,7 @@ struct RecapBufferMenuItems: View {
 
     var body: some View {
         if RecapActions.isOffered(app.settings) {
-            Button("Recap…") {
+            Button("Recap…", systemImage: "doc.text") {
                 RecapActions.open(RecapActions.scope(for: buffer, intelligence: intelligence), openWindow: openWindow)
             }
         }
@@ -100,7 +100,7 @@ struct RecapNetworkMenuItems: View {
 
     var body: some View {
         if RecapActions.isOffered(app.settings) {
-            Button("Recap Network…") {
+            Button("Recap Network…", systemImage: "doc.text") {
                 RecapActions.open(
                     RecapScope(place: .network(session.id), output: RecapActions.preferredOutput(intelligence)),
                     openWindow: openWindow

@@ -147,14 +147,6 @@ private struct ChannelTitleBarMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
-            #if os(iOS)
-            Button("Commands…", systemImage: "command") { CommandField.open(.commands, uiState: uiState) }
-            Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
-            if let bufferID = app.selectedBufferID {
-                Button("Find in Conversation…", systemImage: "text.magnifyingglass") { uiState.showConversationFind(bufferID: bufferID) }
-            }
-            Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
-            #endif
             // One of several tiles: its own items first, and its own
             // channel's link (not the active tile's).
             if tileContext.isTiled, let id = tileContext.id {
@@ -164,8 +156,17 @@ private struct ChannelTitleBarMenu: ViewModifier {
                 Divider()
                 TileChannelLinkMenuItems(tile: id)
             } else {
-                SelectedChannelLinkMenuItems()
+                SelectedConversationMenuItems()
             }
+            #if os(iOS)
+            Divider()
+            if let bufferID = app.selectedBufferID {
+                Button("Find in Conversation…", systemImage: "text.magnifyingglass") { uiState.showConversationFind(bufferID: bufferID) }
+            }
+            Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
+            Button("Commands…", systemImage: "command") { CommandField.open(.commands, uiState: uiState) }
+            Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
+            #endif
             if ChannelTitleBar.canHide(app.settings) {
                 Button(ChannelTitleBar.hideTitle) {
                     ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
@@ -175,14 +176,14 @@ private struct ChannelTitleBarMenu: ViewModifier {
     }
 }
 
-/// The open channel's Copy Link and Share… (not a private conversation's
-/// or a console's), worked out as the menu opens.
-private struct SelectedChannelLinkMenuItems: View {
+/// The open conversation's menu, as the sidebar and the tabs have it,
+/// worked out as the menu opens.
+private struct SelectedConversationMenuItems: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let buffer = app.selectedBuffer, buffer.kind == .channel, let session = app.selectedSession {
-            ChannelLinkMenuItems(buffer: buffer, session: session)
+        if let buffer = app.selectedBuffer, let session = app.selectedSession {
+            BufferContextMenuItems(buffer: buffer, session: session, isOpenConversation: true)
         }
     }
 }

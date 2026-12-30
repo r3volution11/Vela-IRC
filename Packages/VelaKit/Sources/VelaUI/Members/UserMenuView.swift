@@ -136,6 +136,14 @@ struct UserMenuContent: View {
     let perform: (UserAction) -> Void
 
     var body: some View {
+        #if os(iOS)
+        let (top, menu) = menu.foldedForTouch()
+        if !top.isEmpty {
+            MenuTopRow {
+                ForEach(top) { UserMenuEntryView(entry: .item($0), perform: perform) }
+            }
+        }
+        #endif
         ForEach(Array(menu.sections.enumerated()), id: \.offset) { index, section in
             if index > 0 { Divider() }
             ForEach(section, id: \.self) { entry in

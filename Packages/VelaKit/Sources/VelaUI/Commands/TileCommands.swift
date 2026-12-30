@@ -241,7 +241,7 @@ struct OpenInNewTileMenuItem: View {
 
     var body: some View {
         if TilingFeature.isEnabled, app.tileLimit > 1, !app.isTiled(buffer.id) {
-            Button("Open in New Tile") { TileActions.openInNewTile(buffer, app: app, uiState: uiState) }
+            Button("Open in New Tile", systemImage: "square.split.2x1") { TileActions.openInNewTile(buffer, app: app, uiState: uiState) }
                 .disabled(!app.canAddTile)
         }
     }

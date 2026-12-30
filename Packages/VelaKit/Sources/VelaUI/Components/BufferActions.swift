@@ -8,37 +8,87 @@ import VelaIRC
 import VelaStore
 import VelaTheme
 
-/// Context-menu items for a buffer, shared by the sidebar, rail and tabs.
+/// How the row of buttons at the top of a menu looks on iPhone and iPad.
+/// A prototype's switch (`-VelaMenuRow`), for the review pictures; it goes
+/// once a look is picked.
+enum MenuRowLook: String {
+    case labeled, icons, none
+
+    static let current = MenuRowLook(rawValue: UserDefaults.standard.string(forKey: "VelaMenuRow") ?? "") ?? .labeled
+}
+
+/// The most used items of a menu: on iPhone and iPad a row of buttons at
+/// the top, near the finger; on the Mac, the first items in the list.
+struct MenuTopRow<Items: View>: View {
+    @ViewBuilder let items: Items
+
+    var body: some View {
+        #if os(iOS)
+        switch MenuRowLook.current {
+        case .labeled: ControlGroup { items }.controlGroupStyle(.menu)
+        case .icons: ControlGroup { items }.controlGroupStyle(.compactMenu)
+        case .none: items
+        }
+        #else
+        items
+        #endif
+        Divider()
+    }
+}
+
+/// Context-menu items for a buffer, shared by the sidebar, rail, tabs and
+/// title bar. In every menu the order is the same: the most used, opening,
+/// sharing, options, then leaving and removing.
 struct BufferContextMenuItems: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
     let buffer: BufferModel
     let session: NetworkSession
+    /// In the title bar, for the open conversation: nothing about its place
+    /// in the list.
+    var isOpenConversation = false
 
     var body: some View {
         switch buffer.kind {
         case .server:
             ServerContextMenuItems(session: session)
         case .channel, .query:
+            MenuTopRow {
+                // Always there, so the buttons beside it keep their places.
+                Button("Mark as Read", systemImage: "envelope.open") { session.markRead(buffer) }
+                    .disabled(buffer.unreadCount == 0 && buffer.highlightCount == 0)
+                Button(buffer.isMuted ? "Unmute" : "Mute", systemImage: buffer.isMuted ? "bell" : "bell.slash") {
+                    session.setMuted(!buffer.isMuted, for: buffer)
+                }
+                CatchUpBufferMenuItems(buffer: buffer, session: session)
+            }
             OpenInNewTileMenuItem(buffer: buffer)
-            if buffer.unreadCount > 0 || buffer.highlightCount > 0 {
-                Button("Mark as Read") { session.markRead(buffer) }
-            }
-            Button(buffer.isMuted ? "Unmute" : "Mute") { session.setMuted(!buffer.isMuted, for: buffer) }
-            let mediaOn = app.isMediaEnabled(for: buffer.id)
-            Button(mediaOn ? "Disable Inline Media" : "Enable Inline Media") {
-                app.setMediaEnabled(!mediaOn, for: buffer.id)
-            }
-            CommandMenuToggle(VelaCommandCatalog.blurCommand(app: app, bufferID: buffer.id))
-            TranslationBufferMenuItems(buffer: buffer)
-            ChatLogBufferMenuItems(buffer: buffer)
-            CatchUpBufferMenuItems(buffer: buffer, session: session)
             RecapBufferMenuItems(buffer: buffer)
+            if buffer.kind == .query {
+                Button("Whois \(buffer.name)", systemImage: "person.crop.circle.badge.questionmark") {
+                    session.submit("/whois \(buffer.name)", in: buffer)
+                }
+                .disabled(!session.isConnected)
+            }
             if buffer.kind == .channel {
+                Divider()
                 ChannelLinkMenuItems(buffer: buffer, session: session)
             }
+            Divider()
+            Menu("Options", systemImage: "slider.horizontal.3") {
+                let mediaOn = app.isMediaEnabled(for: buffer.id)
+                Toggle("Inline Media", isOn: Binding(
+                    get: { mediaOn },
+                    set: { app.setMediaEnabled($0, for: buffer.id) }
+                ))
+                CommandMenuToggle(VelaCommandCatalog.blurCommand(app: app, bufferID: buffer.id))
+                TranslationBufferMenuItems(buffer: buffer)
+                ChatLogBufferMenuItems(buffer: buffer)
+            }
             #if os(iOS)
-            BufferMoveMenuItems(buffer: buffer, session: session)
+            if !isOpenConversation {
+                BufferMoveMenuItems(buffer: buffer, session: session)
+            }
             #endif
             Divider()
             if buffer.kind == .channel {
@@ -46,19 +96,21 @@ struct BufferContextMenuItems: View {
                 // stays on the bouncer, detached); Hide takes a detached
                 // channel out of the list; Remove takes it out everywhere.
                 if session.isIn(buffer) {
-                    Button("Leave Channel") { ChannelActions.leave(buffer, app: app, uiState: uiState) }
+                    Button("Leave Channel", systemImage: "rectangle.portrait.and.arrow.right") {
+                        ChannelActions.leave(buffer, app: app, uiState: uiState)
+                    }
                 } else {
-                    Button("Join Channel") { ChannelActions.join(buffer, app: app) }
+                    Button("Join Channel", systemImage: "arrow.right.circle") { ChannelActions.join(buffer, app: app) }
                         .disabled(!session.isConnected)
                     if session.canHide(buffer) {
-                        Button("Hide Channel") { ChannelActions.hide(buffer, app: app) }
+                        Button("Hide Channel", systemImage: "eye.slash") { ChannelActions.hide(buffer, app: app) }
                     }
                 }
-                Button("Remove Channel…") { ChannelActions.remove(buffer, app: app, uiState: uiState) }
+                Button("Remove Channel…", systemImage: "trash", role: .destructive) {
+                    ChannelActions.remove(buffer, app: app, uiState: uiState)
+                }
             } else {
-                Button("Whois \(buffer.name)") { session.submit("/whois \(buffer.name)", in: buffer) }
-                    .disabled(!session.isConnected)
-                Button("Close Conversation") { app.close(buffer) }
+                Button("Close Conversation", systemImage: "xmark") { app.close(buffer) }
             }
         }
     }
@@ -91,9 +143,9 @@ struct ChannelLinkMenuItems: View {
 
     var body: some View {
         if let url = link(app)?.url {
-            Button("Copy Link") { Platform.copy(url.absoluteString) }
+            Button("Copy Link", systemImage: "link") { Platform.copy(url.absoluteString) }
             #if os(iOS)
-            ShareLink("Share…", item: url, preview: SharePreview(title))
+            ShareLink(item: url, preview: SharePreview(title)) { Label("Share…", systemImage: "square.and.arrow.up") }
             #endif
         }
     }
@@ -108,41 +160,47 @@ struct ServerContextMenuItems: View {
     let session: NetworkSession
 
     var body: some View {
-        if session.connectionState == .disconnected {
-            Button("Connect") { session.connect() }
-        } else {
-            Button("Disconnect") { session.disconnect() }
-            Button("Reconnect") { session.reconnect() }
+        MenuTopRow {
+            if session.connectionState == .disconnected {
+                Button("Connect", systemImage: "bolt") { session.connect() }
+            } else {
+                Button("Disconnect", systemImage: "bolt.slash") { session.disconnect() }
+                Button("Reconnect", systemImage: "arrow.clockwise") { session.reconnect() }
+            }
+            Button("Find Channels…", systemImage: "safari") { uiState.joinChannelNetwork = session.id }
+                .disabled(!session.isConnected || session.isBouncerControl)
         }
-        Button("Find Channels…") { uiState.joinChannelNetwork = session.id }
-            .disabled(!session.isConnected || session.isBouncerControl)
-        Button("All Channels on \(session.displayName)…") {
+        Button("All Channels on \(session.displayName)…", systemImage: "list.bullet") {
             ChannelListActions.open(session.id, uiState: uiState, openWindow: openWindow)
         }
         .disabled(!session.isConnected || session.isBouncerControl)
+        RecapNetworkMenuItems(session: session)
+        Divider()
+        Menu("Options", systemImage: "slider.horizontal.3") {
+            let mediaOn = app.isMediaEnabled(forNetwork: session.id)
+            Toggle("Inline Media on This Network", isOn: Binding(
+                get: { mediaOn },
+                set: { app.setMediaEnabled($0, forNetwork: session.id) }
+            ))
+            CommandMenuToggle(VelaCommandCatalog.networkBlurCommand(app: app, networkID: session.id))
+            TranslationNetworkMenuItems(session: session)
+            ChatLogNetworkMenuItems(session: session)
+        }
         // Channels and conversations you've dragged around, back in order.
-        Button("Sort Channels A–Z") {
+        Button("Sort Channels A–Z", systemImage: "arrow.up.arrow.down") {
             withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
                 session.sortBuffersAlphabetically()
             }
         }
         .disabled(session.isBufferOrderAlphabetical)
-        let mediaOn = app.isMediaEnabled(forNetwork: session.id)
-        Button(mediaOn ? "Disable Inline Media on This Network" : "Enable Inline Media on This Network") {
-            app.setMediaEnabled(!mediaOn, forNetwork: session.id)
-        }
-        CommandMenuToggle(VelaCommandCatalog.networkBlurCommand(app: app, networkID: session.id))
-        TranslationNetworkMenuItems(session: session)
-        ChatLogNetworkMenuItems(session: session)
-        RecapNetworkMenuItems(session: session)
         #if os(iOS)
         NetworkMoveMenuItems(session: session)
         #endif
         Divider()
-        Button("Edit Network…") {
+        Button("Edit Network…", systemImage: "pencil") {
             uiState.networkEditor = .existing(session.config.parentNetworkID ?? session.id)
         }
-        Button("Remove Network…", role: .destructive) {
+        Button("Remove Network…", systemImage: "trash", role: .destructive) {
             uiState.networkPendingRemoval = session.config.parentNetworkID ?? session.id
         }
     }
@@ -163,11 +221,12 @@ private struct BufferMoveMenuItems: View {
         let siblings = session.bufferSiblings(of: buffer)
         if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == buffer.id }) {
             let tabs = style.navigationStyle == .tabs
-            Divider()
-            Button(tabs ? "Move Left" : "Move Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
-                .disabled(index == 0)
-            Button(tabs ? "Move Right" : "Move Down", systemImage: tabs ? "arrow.right" : "arrow.down") { move(by: 1) }
-                .disabled(index == siblings.count - 1)
+            Menu("Move", systemImage: "arrow.up.and.down") {
+                Button(tabs ? "Move Left" : "Move Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
+                    .disabled(index == 0)
+                Button(tabs ? "Move Right" : "Move Down", systemImage: tabs ? "arrow.right" : "arrow.down") { move(by: 1) }
+                    .disabled(index == siblings.count - 1)
+            }
         }
     }
 
@@ -189,11 +248,12 @@ private struct NetworkMoveMenuItems: View {
         let siblings = app.networkSiblings(of: session.id)
         if siblings.count > 1, let index = siblings.firstIndex(where: { $0.id == session.id }) {
             let tabs = style.navigationStyle == .tabs
-            Divider()
-            Button(tabs ? "Move Network Left" : "Move Network Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
-                .disabled(index == 0)
-            Button(tabs ? "Move Network Right" : "Move Network Down", systemImage: tabs ? "arrow.right" : "arrow.down") { move(by: 1) }
-                .disabled(index == siblings.count - 1)
+            Menu("Move", systemImage: "arrow.up.and.down") {
+                Button(tabs ? "Move Network Left" : "Move Network Up", systemImage: tabs ? "arrow.left" : "arrow.up") { move(by: -1) }
+                    .disabled(index == 0)
+                Button(tabs ? "Move Network Right" : "Move Network Down", systemImage: tabs ? "arrow.right" : "arrow.down") { move(by: 1) }
+                    .disabled(index == siblings.count - 1)
+            }
         }
     }
 

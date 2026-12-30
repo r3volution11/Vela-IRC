@@ -23,7 +23,7 @@ struct CatchUpBufferMenuItems: View {
             status: intelligence.status(for: .catchUp),
             kind: buffer.kind
         ) {
-            Button("Catch Me Up") {
+            Button("Catch Me Up", systemImage: "sparkles") {
                 CatchUpActions.open(buffer, session: session, app: app, store: intelligence.catchUp)
             }
         }
