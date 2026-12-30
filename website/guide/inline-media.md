@@ -195,20 +195,20 @@ If that's more than you want, the rest of this page shows how to turn previews o
 ### Per Channel
 
 ::: device mac
-Click the **picture icon** in a channel's header, or right-click the channel and choose **Disable Inline Media**.
+Click the **picture icon** in a channel's header, or right-click the channel and turn off **Options → Inline Media**.
 :::
 
 ::: device iphone
-Touch and hold the channel in the sidebar (or its tab) and choose **Disable Inline Media**. When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), it has **Turn Off Inline Media** for the channel you're in.
+Touch and hold the channel in the sidebar (or its tab) and turn off **Options → Inline Media**. When the title bar's buttons fold into a **More** menu (with big text, or a long channel name), it has **Turn Off Inline Media** for the channel you're in.
 :::
 
 ::: device ipad
-Tap the **picture icon** in the channel's header, or touch and hold the channel in the sidebar (or its tab) and choose **Disable Inline Media**. In a window too narrow for the icon, when the title bar's buttons fold into a **More** menu, it has **Turn Off Inline Media**.
+Tap the **picture icon** in the channel's header, or touch and hold the channel in the sidebar (or its tab) and turn off **Options → Inline Media**. In a window too narrow for the icon, when the title bar's buttons fold into a **More** menu, it has **Turn Off Inline Media**.
 :::
 
 That channel shows plain links from then on. **Settings → Media** counts the channels you've turned off and can turn them all back on.
 
-To turn media off for a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network in the sidebar (or its tab) and choose **Disable Inline Media on This Network**. Behind the scenes this adds `"<network id>/*"` to [`media.disabledBuffers`](/reference/settings#media.disabledBuffers) in settings.json.
+To turn media off for a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network in the sidebar (or its tab) and turn off **Options → Inline Media on This Network**. Behind the scenes this adds `"<network id>/*"` to [`media.disabledBuffers`](/reference/settings#media.disabledBuffers) in settings.json.
 
 ## Hiding Adult Sites {#adult-sites}
 
@@ -305,7 +305,7 @@ Turn on **Blur images until tapped** (in **Settings → Media → Restrictions**
 
 <Screenshot src="/screenshots/media-blur.webp" alt="A photo of the northern lights shown blurred in the chat, with a Click to show label over it" alt-iphone="A photo of the northern lights shown blurred in the chat, with a Tap to show label over it" alt-ipad="A photo of the northern lights shown blurred in the chat, with a Tap to show label over it" caption="A blurred image waits for a click." caption-iphone="A blurred image waits for a tap." caption-ipad="A blurred image waits for a tap." />
 
-To blur only some places, <Device mac>right-click</Device><Device touch>touch and hold</Device> a channel or conversation and choose **Blur Images**, or a network and choose **Blur Images on This Network**. **Settings → Media** counts them ("Blurred in 2 channels") and can clear them all.
+To blur only some places, <Device mac>right-click</Device><Device touch>touch and hold</Device> a channel or conversation and choose **Options → Blur Images**, or a network and choose **Options → Blur Images on This Network**. **Settings → Media** counts them ("Blurred in 2 channels") and can clear them all.
 
 From Search or Commands: **Media: Blur Images Until <Device mac>Clicked</Device><Device touch>Tapped</Device>** (everywhere) and **Buffer: Blur Images** (the conversation you're in).
 

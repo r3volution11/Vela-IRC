@@ -1550,7 +1550,7 @@ struct VelaCommandCatalog {
         commands.append(reopenClosed)
         commands += recentlyClosedCommands
         commands += hiddenChannelCommands
-        commands += typingCommands + messageBoxBorderCommands
+        commands += typingCommands + messageBoxBorderCommands + menuIconCommands
         commands += catchUpCommands
         commands += aiModelCommands
         commands.append(recap)

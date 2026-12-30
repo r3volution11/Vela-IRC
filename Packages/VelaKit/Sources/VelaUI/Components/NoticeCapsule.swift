@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+import VelaCore
 import VelaTheme
 
 /// Vela's notice capsule, in the popover's colors: a symbol, a line or two
@@ -22,8 +23,14 @@ struct NoticeCapsule<Actions: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: systemImage)
-                .font(.ui(size: 11, weight: .semibold))
+            Group {
+                if systemImage == UserMenu.recapSymbol {
+                    RecapGlyph(size: 11)
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.ui(size: 11, weight: .semibold))
+                }
+            }
                 .foregroundStyle(theme[symbolKey ?? ThemeKey.accentText])
                 .accessibilityHidden(true)
             Text(message)

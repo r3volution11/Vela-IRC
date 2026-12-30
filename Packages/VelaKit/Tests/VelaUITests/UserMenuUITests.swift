@@ -424,11 +424,11 @@ extension LinkSelectionTests {
             let frame = text.convert(text.bounds, to: nil)
             let beside = CGPoint(x: hosted.host.convert(hosted.host.bounds, to: nil).maxX - 30, y: frame.maxY - 7)
             let menu = contextMenu(at: beside, in: hosted)
-            // Today's items stay...
-            for item in ["Reply", "Copy Text", "Copy Nick", "Message kenji", "Whois kenji"] {
+            // What a message can do, and ignoring its author...
+            for item in ["Reply", "Copy Text", "Ignore kenji", "Report Message…"] {
                 #expect(menu.items.contains(item), "\(item): \(menu.items)")
             }
-            // ...and the user menu is under kenji's name.
+            // ...and everything else about kenji once, under their name.
             let submenu = menu.submenu("kenji")
             #expect(Array(submenu.prefix(5)) == Self.userMenuStart, "\(submenu)")
             #expect(submenu.contains("Deop"), "\(submenu)")

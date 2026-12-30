@@ -38,6 +38,21 @@ struct UserMenuModelTests {
 
     private static let moderation = ["Kick", "Kick with Reason…", "Ban", "Kick + Ban", "Kick + Ban with Reason…"]
 
+    /// A menu indents the words beside an icon, so the items between two
+    /// dividers all count as main actions or none does.
+    @Test func aSectionsItemsAreAllMainActionsOrNone() {
+        let menu = menu(own: "@", targets: [wren], quiet: .listMode("q"), invite: ["#swift"]).addingRecap(for: [wren])
+        for sections in [menu.sections, menu.foldedForTouch().rest.sections] {
+            for section in sections {
+                let ranks = Set(section.map { entry in
+                    if case .item(let item) = entry { item.isMain } else { false }
+                })
+                #expect(ranks.count == 1, "\(section)")
+            }
+        }
+        #expect(!menu.foldedForTouch().top.contains { !$0.isMain })
+    }
+
     @Test func aRegularUserSeesNoModeration() {
         let menu = menu(own: "", targets: [wren], invite: ["#swift"])
         #expect(menu.title == "wren")

@@ -73,7 +73,7 @@ struct HiddenMessageRow: View {
             controller.hoverChanged(inside, row: line.id) { if hovering != $0 { hovering = $0 } }
         }
         .helpUnlessHeld("Show the hidden message")
-        .contextMenu { HiddenMessageMenuItems(line: line) }
+        .contextMenu { HiddenMessageMenuItems(line: line).menuIcons(.main) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityHint("Shows the message")

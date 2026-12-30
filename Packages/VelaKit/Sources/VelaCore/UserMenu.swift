@@ -65,6 +65,15 @@ nonisolated public struct UserMenuItem: Hashable, Sendable, Identifiable {
     /// Kicks and bans.
     public var isDestructive: Bool
 
+    /// One of the menu's main actions, whose icon shows while only those
+    /// have one (`appearance.menuIcons`).
+    public var isMain: Bool {
+        switch action {
+        case .message, .mention, .whois, .ignore, .unignore, .report: true
+        default: false
+        }
+    }
+
     public var id: UserAction { action }
 
     public init(action: UserAction, title: String, systemImage: String? = nil, isEnabled: Bool = true, isDestructive: Bool = false) {
@@ -187,15 +196,15 @@ nonisolated public struct UserMenu: Hashable, Sendable {
     }
 
     /// The menu with "Recap Conversations with alice…" at the end of its
-    /// first section, for one person other than you. The app adds it while
+    /// second section, after CTCP and Invite to, for one person other than you. The app adds it while
     /// Recap is offered (`intelligence.recap`).
     public func addingRecap(for targets: [UserMenuTarget]) -> UserMenu {
-        guard targets.count == 1, let target = targets.first, !target.isSelf, !sections.isEmpty else { return self }
+        guard targets.count == 1, let target = targets.first, !target.isSelf, sections.count > 1 else { return self }
         var copy = self
-        copy.sections[0].append(.item(UserMenuItem(
+        copy.sections[1].append(.item(UserMenuItem(
             action: .recap,
             title: "Recap Conversations with \(target.nick)…",
-            systemImage: "doc.text"
+            systemImage: Self.recapSymbol
         )))
         return copy
     }
@@ -209,6 +218,10 @@ nonisolated public struct UserMenu: Hashable, Sendable {
         }
         return nil
     }
+
+    /// The name of Vela's own symbol for Recap, which the app draws
+    /// (`VelaSymbol`).
+    public static let recapSymbol = "vela.recap"
 
     // MARK: Touch
 
@@ -274,15 +287,17 @@ nonisolated public struct UserMenu: Hashable, Sendable {
         if single {
             talk.append(item(.whois, "Whois", "person.crop.circle.badge.questionmark", needsConnection: true))
         }
+        // More of it, less often.
+        var more: [UserMenuEntry] = []
         if single, !first.isSelf {
-            talk.append(item(.ping, "Ping", "stopwatch", needsConnection: true))
-            talk.append(.submenu(
+            more.append(item(.ping, "Ping", "stopwatch", needsConnection: true))
+            more.append(.submenu(
                 title: "CTCP",
                 systemImage: "info.circle",
                 entries: ctcpRequests.map { item(.ctcp($0.command), $0.title, nil, needsConnection: true) }
             ))
             if !context.inviteChannels.isEmpty {
-                talk.append(.submenu(
+                more.append(.submenu(
                     title: "Invite to",
                     systemImage: "envelope",
                     entries: context.inviteChannels.map { item(.invite(channel: $0), $0, nil, needsConnection: true) }
@@ -312,7 +327,7 @@ nonisolated public struct UserMenu: Hashable, Sendable {
         }
 
         let title = single ? first.nick : "\(targets.count) people"
-        return UserMenu(title: title, sections: [talk, copy, ranks, moderation, ignore])
+        return UserMenu(title: title, sections: [talk, more, copy, ranks, moderation, ignore])
     }
 
     /// Op/Deop, Halfop/Dehalfop, Voice/Devoice and any higher ranks the

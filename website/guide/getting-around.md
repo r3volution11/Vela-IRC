@@ -60,7 +60,7 @@ An iPad window too narrow for the panes side by side (under 640 points wide, a [
 At the top of the conversation are its name, how many people are in it and its topic:
 
 - **Tap the name or the topic** to read the whole topic, or to change it when you may. See [The Conversation](/guide/the-window#the-conversation).
-- **Touch and hold the name** for **Commands…**, **Go to Conversation…** and **Find in Conversation…** (see [Search or Commands](/guide/command-palette)), **Settings…**, **Copy Link** and **Share…** for the channel's link, and, with tabs, **Hide Channel Title Bar**.
+- **Touch and hold the name** for **Commands…**, **Go to Conversation…** and **Find in Conversation…** (see [Search or Commands](/guide/command-palette)), **Settings…** and, with tabs, **Hide Channel Title Bar**. The buttons at the top are the conversation's own: **Mark as Read**, **Mute** and **Catch Me Up**. The rest of its menu, such as **Copy Link**, **Share…** and **Leave Channel**, is under its name.
 
 ::: device iphone
 The buttons on the right are the magnifying glass for [Search or Commands](/guide/command-palette#search-or-commands) (search your messages, or type <kbd>></kbd> first for commands and settings), [Activity](/guide/activity)'s bell and the **people** button, and with [tabs](#tabs) or in [Focus](#focus), the **Settings** gear. When there isn't room for them, with big text or a long name, they fold into one **More** menu, with **Settings…** first, and **Commands…**, **Search Messages**, **Find in Conversation…** and **Turn Off Inline Media** too.
@@ -165,7 +165,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 
 **A message** offers your five most-used reactions in a row at the top, with **More Reactions** for the whole picker, then **Reply**, **Translate** (for a message in another language), **Copy Text** and **Select Text**. A message with a link adds **Open Link**, **Copy Link** and **Share Link…** (with several links, **Open Link** and **Copy Link** list them). Then come the sender's items: **Copy Nick**, **Message wren**, **Whois wren**, and a menu named after them with everything in the [user menu](/guide/user-menu). Someone else's message also has **Report Message…**, **Hide Messages Like This…** and **Ignore wren** (see [Report, Ignore & Hide](/guide/report-and-hide)), and one of your own can have **Delete Message**, where the server allows it.
 
-<Screenshot device="iphone" src="/screenshots/ios/iphone-message-menu.webp" alt="A message lifted over the dimmed conversation on iPhone, with a row of five reaction emoji above a menu: Reply, Translate, Copy Text, Select Text, Copy Nick and the sender's other items" caption="Touch and hold a message." />
+<Screenshot device="iphone" src="/screenshots/ios/iphone-message-menu.webp" alt="A message lifted over the dimmed conversation on iPhone, with a row of five reaction emoji above a menu: Reply, Copy Text and Select Text as buttons in a row, then Translate, the sender's name, Hide Messages Like This, Ignore and Report" caption="Touch and hold a message." />
 
 **Select Text** opens the message on its own, with who sent it and when at the top. Select any part of it there, then copy it, look it up, translate it or share it from the menu that appears.
 
@@ -176,7 +176,7 @@ Touching and holding opens the menu a right-click opens on a Mac.
 - **Drag the messages down** to put the keyboard away.
 - **The keyboard comes up** when you tap the message box, or choose **Reply** or **Mention**. Switching conversations doesn't bring it up, so it doesn't cover the messages you came to read.
 - **A row of suggestions** over the message box completes nicks, `#channels`, `/commands` and `:emoji:` as you type, in place of the Mac's <kbd>Tab</kbd>. A nick you pick shows in bold, in that person's nick color. When there are more than fit, swipe along it for the rest. See [Tab Completion](/guide/sending-messages#tab-completion).
-- **To move a channel or a network,** touch and hold it and choose **Move Up** or **Move Down** (**Move Left** and **Move Right** with tabs), or **Move Network Up** and **Move Network Down**. A drag on the list scrolls it rather than moving what's under your finger. To arrange several networks at once, go to **Settings → Networks**, touch and hold a network and drag it up or down; the others make room as you go. The order is the same everywhere: see [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
+- **To move a channel or a network,** touch and hold it and choose **Move → Move Up** or **Move Down** (**Move Left** and **Move Right** with tabs), or **Move Network Up** and **Move Network Down**. A drag on the list scrolls it rather than moving what's under your finger. To arrange several networks at once, go to **Settings → Networks**, touch and hold a network and drag it up or down; the others make room as you go. The order is the same everywhere: see [Arranging networks and channels](/guide/the-window#arranging-networks-and-channels).
 
 ## Settings {#settings}
 

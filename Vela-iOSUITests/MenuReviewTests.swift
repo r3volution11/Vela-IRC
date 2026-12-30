@@ -6,18 +6,18 @@ import XCTest
 
 /// Pictures of the context menus for a review page: a channel's, its
 /// name's, a message's, a person's and a network's, by night and by day.
-/// `VELA_MENU_ROW` picks how the prototype's top row looks (`labeled`,
-/// `icons` or `none`) and names the pictures. Skipped without it.
+/// `VELA_MENU_ICONS` is `appearance.menuIcons` (`none`, `main` or `all`),
+/// and names the pictures. Skipped without it.
 @MainActor
 final class MenuReviewTests: XCTestCase {
     private var app: XCUIApplication!
-    private var look: String { ProcessInfo.processInfo.environment["VELA_MENU_ROW"] ?? "" }
+    private var look: String { ProcessInfo.processInfo.environment["VELA_MENU_ICONS"] ?? "" }
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     private func launch(_ theme: String, _ arguments: [String] = []) {
         let app = XCUIApplication()
         app.launchArguments = ["--demo", "--demo-clock", "09:41", "--holiday-date", "2026-05-12",
-                               "--theme", theme, "--preset", "modern", "-VelaMenuRow", look] + arguments
+                               "--theme", theme, "--preset", "modern", "--set", "appearance.menuIcons=\(look)"] + arguments
         app.launch()
         self.app = app
         settle(5)
@@ -51,7 +51,7 @@ final class MenuReviewTests: XCTestCase {
 
     /// The name's menu with the app's items kept in view, and its submenu.
     func testNameMenu() throws {
-        try XCTSkipIf(look.isEmpty, "VELA_MENU_ROW isn't set")
+        try XCTSkipIf(look.isEmpty, "VELA_MENU_ICONS isn't set")
         continueAfterFailure = true
         if !isPhone { XCUIDevice.shared.orientation = .landscapeLeft }
         for theme in ["Vela Night", "Vela Day"] {
@@ -65,8 +65,16 @@ final class MenuReviewTests: XCTestCase {
         }
     }
 
+    func testSetting() throws {
+        try XCTSkipIf(look.isEmpty, "VELA_MENU_ICONS isn't set")
+        for theme in ["Vela Night", "Vela Day"] {
+            launch(theme, ["--settings-pane", "appearance", "--settings-section", "menus"])
+            shot("setting", theme)
+        }
+    }
+
     func testMenus() throws {
-        try XCTSkipIf(look.isEmpty, "VELA_MENU_ROW isn't set")
+        try XCTSkipIf(look.isEmpty, "VELA_MENU_ICONS isn't set")
         continueAfterFailure = true
         if !isPhone { XCUIDevice.shared.orientation = .landscapeLeft }
         for theme in ["Vela Night", "Vela Day"] {

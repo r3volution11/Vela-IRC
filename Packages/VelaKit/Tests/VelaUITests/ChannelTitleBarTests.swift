@@ -293,7 +293,10 @@ extension LinkSelectionTests {
             defer { hosted.close() }
 
             let titleBarMenu = menu(at: onTitleBar(hosted), in: hosted)
-            #expect(titles(titleBarMenu) == [Self.copyLink, Self.hide], "\(titles(titleBarMenu))")
+            // The channel's own menu, as in the sidebar, then the title bar's.
+            #expect(Array(titles(titleBarMenu).prefix(2)) == ["Mark as Read", "Mute"], "\(titles(titleBarMenu))")
+            #expect(titles(titleBarMenu).contains(Self.copyLink), "\(titles(titleBarMenu))")
+            #expect(Array(titles(titleBarMenu).suffix(2)) == ["Remove Channel…", Self.hide], "\(titles(titleBarMenu))")
             try await choose(Self.hide, in: titleBarMenu, hosted)
             #expect(hosted.app.settings[.tabsPlacement] == .titleBar)
             #expect(hosted.app.settings[.navigationStyle] == .tabs)
@@ -322,18 +325,20 @@ extension LinkSelectionTests {
             }
         }
 
-        /// With the sidebar, the title bar offers only a channel's link: a
-        /// private conversation has none, and no menu at all, not even an
-        /// empty one. (Never chosen here: it would copy to your clipboard.)
-        @Test func theSidebarsTitleBarOffersOnlyAChannelsLink() async throws {
+        /// With the sidebar, the title bar has the conversation's own menu,
+        /// and nothing to hide it with. A private conversation has no link.
+        @Test func theSidebarsTitleBarHasTheConversationsMenu() async throws {
             let hosted = try await host(.top, style: .sidebar)
             defer { hosted.close() }
-            #expect(titles(menu(at: onTitleBar(hosted), in: hosted)) == [Self.copyLink])
+            let channel = titles(menu(at: onTitleBar(hosted), in: hosted))
+            #expect(channel.contains(Self.copyLink), "\(channel)")
+            #expect(channel.last == "Remove Channel…", "\(channel)")
             let libera = try #require(hosted.app.sessions.first { $0.displayName == "Libera.Chat" })
             hosted.app.select(try #require(libera.buffer(named: "marisol")))
             try await hosted.settle()
-            let shown = menu(at: onTitleBar(hosted), in: hosted)
-            #expect(shown == nil, "\(titles(shown))")
+            let conversation = titles(menu(at: onTitleBar(hosted), in: hosted))
+            #expect(!conversation.contains(Self.copyLink), "\(conversation)")
+            #expect(conversation.last == "Close Conversation", "\(conversation)")
         }
 
         @Test func voiceOverHasTheMenusItemsAsActions() async throws {

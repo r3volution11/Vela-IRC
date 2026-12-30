@@ -516,7 +516,7 @@ extension LinkSelectionTests {
             let menu = try #require(hosted.caught.menus.last)
             let items = menu.items.filter { !$0.isSeparatorItem }.map(\.title)
             #expect(Array(items.prefix(2)) == ["Add Reaction", "Reply"], "\(items)")
-            for item in ["Translate", "Copy Text", "Copy Nick", "Whois marisol"] {
+            for item in ["Translate", "Copy Text", "marisol", "Ignore marisol", "Report Message…"] {
                 #expect(items.contains(item), "\(item): \(items)")
             }
             // The same menu a right-click opens: its items work.

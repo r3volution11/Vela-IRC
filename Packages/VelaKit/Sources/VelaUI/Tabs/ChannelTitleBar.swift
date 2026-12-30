@@ -163,20 +163,24 @@ private struct ChannelTitleBarMenu: ViewModifier {
                 #endif
             }
             #if os(iOS)
-            if let bufferID = app.selectedBufferID {
-                Button("Find in Conversation…", systemImage: "text.magnifyingglass") { uiState.showConversationFind(bufferID: bufferID) }
-            }
-            Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
-            Button("Commands…", systemImage: "command") { CommandField.open(.commands, uiState: uiState) }
-            Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
-            if !tileContext.isTiled, let buffer = app.selectedBuffer {
-                Divider()
-                Menu(buffer.name, systemImage: buffer.kind == .channel ? "number" : "bubble.left") {
-                    SelectedConversationMenuItems(part: .rest)
+            Group {
+                if let bufferID = app.selectedBufferID {
+                    Button("Find in Conversation…", systemImage: "text.magnifyingglass") { uiState.showConversationFind(bufferID: bufferID) }
+                }
+                Button("Go to Conversation…", systemImage: "magnifyingglass") { uiState.commandPalette = .buffers }
+                Button("Commands…", systemImage: "command") { CommandField.open(.commands, uiState: uiState) }
+                Button("Settings…", systemImage: "gearshape") { uiState.showsSettings = true }
+                if !tileContext.isTiled, let buffer = app.selectedBuffer {
+                    Divider()
+                    Menu(buffer.name, systemImage: buffer.kind == .channel ? "number" : "bubble.left") {
+                        SelectedConversationMenuItems(part: .rest)
+                    }
                 }
             }
+            .menuIcons(.main)
             #endif
             if ChannelTitleBar.canHide(app.settings) {
+                Divider()
                 Button(ChannelTitleBar.hideTitle) {
                     ChannelTitleBar.hide(settings: app.settings, uiState: uiState)
                 }

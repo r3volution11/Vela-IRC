@@ -295,8 +295,7 @@ private struct RecapTopBar: View {
 
     private var titleLabel: some View {
         HStack(spacing: 6) {
-            Image(systemName: "doc.text")
-                .font(.ui(size: 13, weight: .semibold))
+            RecapGlyph(size: 13)
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
             Text(title)

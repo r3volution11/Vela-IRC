@@ -24,7 +24,7 @@ Vela works like a web browser here. It doesn't run IRC networks, so it can't rem
 :::
 
 ::: device touch
-- **By touch:** touch and hold a message for **Report Message…**, near the end of its menu. Touch and hold a person in the [member list](/guide/member-list), or the name above their message, for **Report wren…** in the [user menu](/guide/user-menu); it's also in the message's menu, under the sender's name.
+- **By touch:** touch and hold a message for **Report Message…**, at the end of its menu. Touch and hold a person in the [member list](/guide/member-list), or the name above their message, for **Report wren…** in the [user menu](/guide/user-menu); it's also in the message's menu, under the sender's name.
 - **With a keyboard:** with a message selected (<kbd>⌥⌘2</kbd>), <kbd>Space</kbd> lists the message's actions in the palette, and <kbd>U</kbd> the sender's. See [The Messages](/reference/keyboard-shortcuts#the-messages).
 :::
 

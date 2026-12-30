@@ -64,6 +64,9 @@ struct AppearancePane: View {
             }
 
             messageBox
+            menus
+                // For `--settings-section menus` (screenshots).
+                .id("menus")
 
             SettingsSection(
                 "Theme",
@@ -215,6 +218,25 @@ struct AppearancePane: View {
                         .themedDisabled(style == MessageBoxBorder.none)
                 }
             }
+        }
+    }
+
+    // MARK: Menus
+
+    private var menus: some View {
+        @Bindable var settings = app.settings
+        let detail = switch settings[.appearanceMenuIcons] {
+        case .none: "Menus show only words."
+        case .main: "The most used items have an icon, and the ones to be sure of, such as Remove Channel."
+        case .all: "Every item that has an icon shows it."
+        }
+        return SettingsSection("Menus", footer: "For the menus of channels, networks, messages and people.") {
+            SettingsSegmentedRow(
+                title: "Icons",
+                detail: detail,
+                selection: $settings[.appearanceMenuIcons],
+                options: [(MenuIcons.none, "None"), (.main, "Main actions"), (.all, "All")]
+            )
         }
     }
 

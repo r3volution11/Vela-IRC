@@ -138,6 +138,18 @@ A color you choose shows whether or not you're typing, with either style, and it
 
 From [Search or Commands](/guide/command-palette#run-a-command): **Typing: Message Box Border: None**, **Subtle** and **Accent When Typing**. The style is [`appearance.messageBoxBorder`](/reference/settings#appearance.messageBoxBorder) in settings.json, and the color is saved in [`appearance.colorCustomizations`](/customize/settings-json#message-box-border-color).
 
+## Menu Icons {#menu-icons}
+
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel, a network, a message or a person for its menu. **Settings → Appearance → Menus → Icons** chooses which items have an icon:
+
+- **None:** only words.
+- **Main actions** (the default): the most used items, such as **Mark as Read** and **Reply**, and the ones to be sure of, such as **Remove Channel…**.
+- **All:** every item that has an icon.
+
+Every item keeps its words, whichever you choose.<Device mac> macOS 27 leaves icons out of menus unless an app asks for them. Vela asks for the ones you choose.</Device>
+
+From [Search or Commands](/guide/command-palette#run-a-command): **Appearance: Menu Icons: None**, **Main Actions** and **All**. The setting is [`appearance.menuIcons`](/reference/settings#appearance.menuIcons).
+
 ## Holidays {#holidays}
 
 In December, the welcome scene, the valley behind **Pick a Conversation**, on the welcome screen and in **Set Up Vela**, celebrates:

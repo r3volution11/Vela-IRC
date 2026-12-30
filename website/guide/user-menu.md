@@ -13,6 +13,12 @@ covers: [slash-commands]
 - a message's own menu (<Device mac>right-click elsewhere on the message, or click **…**</Device><Device touch>touch and hold the message</Device>), under a submenu named after the person who wrote it;
 - <Device touch>with a keyboard, </Device><kbd>Space</kbd> or <kbd>⇧F10</kbd> in the [member list](/guide/member-list#with-the-keyboard), or <kbd>U</kbd> on a message you've selected with <kbd>⌥⌘2</kbd> (see [The messages](/reference/keyboard-shortcuts#the-messages))<Device touch>. There, the menu's items are listed in the palette</Device>.
 
+<Device touch>
+
+On iPhone and iPad, **Message**, **Mention** and **Whois** are buttons in a row at the top. **Copy Nick** and **Copy Host Mask** are under **Copy**, **Ping** is under **CTCP**, and what your rank allows is under **Moderate**, so a kick or ban is harder to tap by mistake.
+
+</Device>
+
 The menu only shows what you can actually do. If your rank in the channel doesn't allow something, it isn't there. Things that need a connection, such as **Whois**, are grayed out while you're offline.
 
 ## For Everyone
@@ -39,7 +45,7 @@ Your own nick has no **Message**, **Mention**, **Ping**, **CTCP**, **Invite**, *
 
 ## Moderation
 
-If you're a half-op or higher in the channel, the menu also has rank changes and moderation:
+If you're a half-op or higher in the channel, the menu also has rank changes and moderation<Device touch>, under **Moderate**</Device>:
 
 | Item | Does |
 | --- | --- |

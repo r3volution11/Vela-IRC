@@ -136,6 +136,11 @@ struct MessageMenuItems: View {
     var includesReactions = true
 
     var body: some View {
+        items.menuIcons(.other)
+    }
+
+    @ViewBuilder
+    private var items: some View {
         if includesReactions, controller.canReact(to: line) {
             reactions
         }
@@ -173,11 +178,21 @@ struct MessageMenuItems: View {
             } label: {
                 Label("Hide Messages Like This…", systemImage: "text.badge.xmark")
             }
+            .menuIcons(.main)
+            if let nick = line.nick {
+                Button {
+                    controller.toggleIgnore(line)
+                } label: {
+                    Label(controller.isIgnoring(line) ? "Unignore \(nick)" : "Ignore \(nick)", systemImage: "eye.slash")
+                }
+                .menuIcons(.main)
+            }
             Button {
                 fromItsTile { controller.report(line, uiState: uiState) }
             } label: {
                 Label("Report Message…", systemImage: "exclamationmark.bubble")
             }
+            .menuIcons(.main)
         }
         if controller.canDelete(line) {
             Divider()
@@ -186,6 +201,8 @@ struct MessageMenuItems: View {
             } label: {
                 Label("Delete Message", systemImage: "trash")
             }
+            .destructiveMenuIcon()
+            .menuIcons(.main)
         }
     }
 
@@ -221,6 +238,7 @@ struct MessageMenuItems: View {
         } label: {
             Label("Add Reaction", systemImage: "face.smiling")
         }
+        .menuIcons(.main)
         #endif
     }
 
