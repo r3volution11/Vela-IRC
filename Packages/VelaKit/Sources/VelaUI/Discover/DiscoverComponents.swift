@@ -800,6 +800,7 @@ struct ChannelBrowserDialogs: ViewModifier {
                 QuickConnectSheet(model: request.model)
                     .rebuildsForTextSize()
                     .sheetCorners()
+                    .takesKeysFromBehind()
             }
             // Quick Connect gone for good (closed, or its screen went): a
             // join it had under way stops.

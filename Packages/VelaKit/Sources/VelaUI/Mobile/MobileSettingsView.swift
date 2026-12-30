@@ -101,6 +101,7 @@ struct MobileSettingsView: View {
         )) {
             WhatsNewView()
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         // The palette's "Settings: Search…" and links into Settings ask for
         // a pane through shared state, as on the Mac.

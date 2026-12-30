@@ -164,6 +164,7 @@ private struct WindowNoticeDriver: ViewModifier {
                 if let notice = touchCard {
                     WindowNoticeTouchSheet(notice: notice)
                         .sheetCorners()
+                        .takesKeysFromBehind()
                 }
             }
             .sheet(isPresented: Binding(
@@ -173,6 +174,7 @@ private struct WindowNoticeDriver: ViewModifier {
                 if let session = touchNickSession, let request = session.nickRequest {
                     NickRequestTouchSheet(session: session, request: request)
                         .sheetCorners()
+                        .takesKeysFromBehind()
                 }
             }
             #endif
