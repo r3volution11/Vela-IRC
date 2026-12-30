@@ -47,6 +47,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ### For Contributors
 
+- **The snow's Core Animation test holds on a busy runner.** Core Animation works out every `presentation()` in a turn of the run loop for one moment, which can be well before the test reads the clock when other tests hold the main thread, so `coreAnimationPutsTheFlakesWhereTheStillDoes` compared the flakes with the still at a time that had passed. It now finds the one snow time, within a second of the clock's, that puts every flake where the still has it. ([#247]; issue [#245]; `VelaUITests/HolidaySnowTests.swift`)
 - **Automation runs never bounce Vela Dev in the Dock.** Launched in the background with `--demo --no-activate`, Vela Dev's Dock icon bounced whenever it opened a sheet, such as Quick Connect in `--link-self-test` or the format editor in Settings → Messages, until someone clicked it: AppKit asks for attention itself when a sheet opens in a window of an app in the background. Those runs now drop every attention request. ([#233]; issue [#230]; `VelaUI/Automation/AutomationSupport.swift`: `AttentionRequests`)
 - **A test flags a menu that Press can't open on macOS 26.** `MenuPressSourceTests` reads the sources for each `Menu` with `.menuStyle(.button)` and a plain or custom button style, which macOS 26's SwiftUI gives Show Menu alone, and fails where one has no `.pressOpensMenu`. ([#213]; issue [#212]; `VelaUITests/MenuPressSourceTests.swift`)
 - **A test flags a menu whose label is several accessibility elements.** `MenuLabelElementHostedTests` hosts Recap's window and a conversation with translations, and fails where a menu is more than one menu button, or isn't the element its Press finds. The tree it reads splits the same way on macOS 26 and 27, so CI catches it. ([#216]; issue [#215]; `VelaUITests/MenuLabelElementTests.swift`)
@@ -223,6 +224,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#235]: https://github.com/r3volution11/Vela-IRC/pull/235
 [#238]: https://github.com/r3volution11/Vela-IRC/issues/238
 [#239]: https://github.com/r3volution11/Vela-IRC/pull/239
+[#245]: https://github.com/r3volution11/Vela-IRC/issues/245
+[#247]: https://github.com/r3volution11/Vela-IRC/pull/247
 
 ## 2.6 - 2026-12-24
 
