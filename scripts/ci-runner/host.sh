@@ -213,13 +213,17 @@ clean_leftovers() {
   rm -f "$ci_support/state/"*(N)
 }
 
+# reap: forgets the job VMs that are done; true when one was.
 reap() {
   local name
+  integer finished=0
   for name in ${(k)workers}; do
     kill -0 ${workers[$name]} 2> /dev/null && continue
     wait ${workers[$name]} 2> /dev/null || true
     unset "workers[$name]"
+    finished+=1
   done
+  (( finished ))
 }
 
 # How many of this runner's VMs are still waiting for a job (booting, or
@@ -318,11 +322,17 @@ host_main() {
   prune_logs
   trap 'stopping=1' INT TERM HUP
   if ci_set_var LOCAL_CI on; then ci_log "LOCAL_CI on: same-repository pull requests' Mac jobs come here"; fi
+  integer last_scan=0
   while (( ! stopping )); do
     if (( EPOCHSECONDS - last_beat >= ci_heartbeat_every )); then
       if ci_set_var LOCAL_CI_HEARTBEAT $EPOCHSECONDS; then last_beat=$EPOCHSECONDS; else ci_log "couldn't write the heartbeat"; fi
     fi
-    reap
+    # Look at the queue every ci_poll seconds, and as soon as a job VM is done.
+    if ! reap && (( EPOCHSECONDS - last_scan < ci_poll )); then
+      sleep 5 & wait $! || true
+      continue
+    fi
+    last_scan=$EPOCHSECONDS
     if can_start; then
       scan_queue
       if (( ${#untrusted_runs} )); then
@@ -336,7 +346,6 @@ host_main() {
         prune_logs
       fi
     fi
-    sleep $ci_poll & wait $! || true
   done
   stop_all
 }
