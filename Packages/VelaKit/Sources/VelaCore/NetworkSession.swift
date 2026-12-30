@@ -120,7 +120,7 @@ public final class NetworkSession: Identifiable {
     @ObservationIgnored private let transportFactory: (@Sendable (IRCClientConfig) -> any IRCTransport)?
     @ObservationIgnored private(set) var client: IRCClient?
     @ObservationIgnored private var eventTask: Task<Void, Never>?
-    @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var typingSweepTask: Task<Void, Never>?
     @ObservationIgnored private var flushTask: Task<Void, Never>?
     @ObservationIgnored private var reconnectAttempt = 0
@@ -128,6 +128,18 @@ public final class NetworkSession: Identifiable {
     /// A connection was asked for (by you or by auto-connect) and you
     /// haven't disconnected since.
     @ObservationIgnored private var wantsConnection = false
+    /// The newest request to connect (`IRCClient.connect(with:request:)`),
+    /// until the client takes it up. What the client reports meanwhile is
+    /// from a connection that request replaces, or one that had ended
+    /// already, so it's ignored: an earlier try's "Connection refused",
+    /// say, isn't why this one failed (Quick Connect would report it as
+    /// that), and its reconnect would try the old address again.
+    @ObservationIgnored private(set) var pendingConnect: Int?
+    /// The settings of the connection asked for last, until it ends or you
+    /// disconnect: asking again with the same ones, before the session has
+    /// heard how it went (the network coming back, waking), changes
+    /// nothing, rather than starting over.
+    @ObservationIgnored private var requestedConfig: IRCClientConfig?
     @ObservationIgnored private var connectedAt: Date?
     /// The name the server gave itself when you connected (the source of
     /// its welcome), such as `tantalum.libera.chat`. Kept across
@@ -519,7 +531,10 @@ public final class NetworkSession: Identifiable {
             && !clientConfig.alternateNicks.contains(where: { $0.caseInsensitiveCompare(chosen) == .orderedSame }) {
             clientConfig.alternateNicks.append(chosen)
         }
-        if connectionState == .disconnected { nick = clientConfig.nick }
+        // This connection is on its way already: the session just hasn't
+        // heard yet (the network coming back as it starts, say).
+        guard clientConfig != requestedConfig else { return }
+        nick = clientConfig.nick
         lastError = nil
         registrationNickRefusal = nil
         nickRequest = nil
@@ -527,18 +542,20 @@ public final class NetworkSession: Identifiable {
         offersLogin = false
         logsInWithCertificate = clientConfig.sasl == .external
         stoppedAtLogin = nil
-        if let client {
-            Task {
-                await client.updateConfig(clientConfig)
-                await client.connect()
-            }
-        } else {
-            let client = transportFactory.map { IRCClient(config: clientConfig, transportFactory: $0) }
-                ?? IRCClient(config: clientConfig)
-            self.client = client
-            startEventLoop(client)
-            Task { await client.connect() }
-        }
+        let client = self.client ?? makeClient(clientConfig)
+        // Numbered, so a request still on its way (to the old address,
+        // say) can't connect after this one, or keep it from connecting.
+        let request = client.nextRequest()
+        pendingConnect = request
+        requestedConfig = clientConfig
+        Task { await client.connect(with: clientConfig, request: request) }
+    }
+
+    private func makeClient(_ config: IRCClientConfig) -> IRCClient {
+        let client = transportFactory.map { IRCClient(config: config, transportFactory: $0) } ?? IRCClient(config: config)
+        self.client = client
+        startEventLoop(client)
+        return client
     }
 
     public func disconnect(reason: String? = nil) {
@@ -549,7 +566,12 @@ public final class NetworkSession: Identifiable {
         reconnectTask = nil
         host?.sessionDidChangeConnection(self)
         guard let client else { return }
-        Task { await client.disconnect(reason: reason ?? "Vela — https://github.com/r3volution11/Vela-IRC") }
+        // A connection asked for before this, still on its way, does
+        // nothing when it arrives.
+        let request = client.nextRequest()
+        pendingConnect = nil
+        requestedConfig = nil
+        Task { await client.disconnect(reason: reason ?? "Vela — https://github.com/r3volution11/Vela-IRC", request: request) }
     }
 
     public func reconnect() {
@@ -563,11 +585,16 @@ public final class NetworkSession: Identifiable {
         stoppedAtLogin = nil
         reconnectTask?.cancel()
         host?.sessionDidChangeConnection(self)
+        let request = client.nextRequest()
+        pendingConnect = nil
+        requestedConfig = nil
         reconnectTask = Task { [weak self] in
-            await client.disconnect(reason: "Reconnecting")
+            await client.disconnect(reason: "Reconnecting", request: request)
             try? await Task.sleep(for: .milliseconds(300))
-            self?.userRequestedDisconnect = false
-            self?.connect()
+            // Disconnecting meanwhile stops it (and cancels this, which
+            // ends the wait at once).
+            guard let self, self.wantsConnection else { return }
+            self.connect()
         }
     }
 
@@ -739,7 +766,18 @@ public final class NetworkSession: Identifiable {
     }
 
     func handle(_ event: IRCClientEvent) {
+        if case .requestTaken(let request) = event {
+            if let pending = pendingConnect, request >= pending { pendingConnect = nil }
+            return
+        }
+        // Until the client takes up the newest connection asked for, what
+        // it says is about one that's over (or that this one replaces).
+        // The session asked only once disconnected, so it stays as it
+        // was: the new connection's own news comes next.
+        guard pendingConnect == nil else { return }
         switch event {
+        case .requestTaken:
+            break
         case .stateChanged(let state):
             // Disconnecting comes as this and then `.disconnected`, with its
             // reason, right after. The session takes it from the second, all
@@ -757,6 +795,8 @@ public final class NetworkSession: Identifiable {
             connectionEnded(wasRegistered: connectedAt != nil)
             connectionState = .disconnected
             connectedAt = nil
+            // Asking again with the same settings connects again.
+            requestedConfig = nil
             failChannelLists("\(displayName) disconnected.")
             for buffer in buffers where buffer.kind == .channel {
                 buffer.isJoined = false
