@@ -82,6 +82,7 @@ struct AIProvidersPane: View {
         .sheet(item: $setup) { request in
             AIProviderSetupSheet(request: request, defaultIsApple: models.modelSettings.defaultModel.isApple)
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
     }
 

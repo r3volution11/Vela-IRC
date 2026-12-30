@@ -823,6 +823,7 @@ struct CustomFormatRow: View {
         .sheet(isPresented: $editing) {
             MessageFormatEditor()
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         .onAppear {
             // Demo mode's --format-editor opens the editor.

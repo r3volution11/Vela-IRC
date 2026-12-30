@@ -11,7 +11,7 @@ Type in the message field at the bottom of the window and press **Return** to se
 :::
 
 ::: device touch
-Tap the message field at the bottom of the screen to bring up the keyboard, type, and tap the keyboard's **send** key to send. Drag the messages down to put the keyboard away. Switching conversations doesn't bring the keyboard up by itself, so it doesn't cover what you came to read; **Reply** and **Mention** do. With a keyboard attached, **Return** sends, <kbd>⌘L</kbd> goes to the field from anywhere, and the keys stay in the field as you go to another conversation, as on the Mac. While a sheet such as Settings is open, the keys are the sheet's, and closing it gives them back to the field.
+Tap the message field at the bottom of the screen to bring up the keyboard, type, and tap the keyboard's **send** key to send. Drag the messages down to put the keyboard away. Switching conversations doesn't bring the keyboard up by itself, so it doesn't cover what you came to read; **Reply** and **Mention** do. With a keyboard attached, **Return** sends, <kbd>⌘L</kbd> goes to the field from anywhere, and the keys stay in the field as you go to another conversation, as on the Mac. While a sheet such as Settings or a Recap is open, the keys are the sheet's, so its own shortcuts work, and closing it gives them back to the field.
 :::
 
 At the right end of the field are two buttons:
