@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import Vision
 import XCTest
 
 /// The format editor's Nick width on iPhone and iPad (#111): one stepper
@@ -108,7 +107,7 @@ final class NickWidthTouchTests: XCTestCase {
         // label, then the value, whole on one line, with the stepper under
         // it at the same edge.
         let above = CGRect(x: 0, y: stepper.frame.minY - 240, width: window.frame.width, height: 240)
-        let lines = try Self.recognizedText(in: above, of: screen.image).suffix(2)
+        let lines = try ScreenText.located(in: above, of: screen.image).suffix(2)
         XCTAssertEqual(lines.map { $0.text }, ["Nick width", "8 characters"], "\(lines)")
         if let value = lines.last {
             XCTAssertLessThanOrEqual(value.frame.maxY, stepper.frame.minY, "the stepper is under the value")
@@ -116,28 +115,5 @@ final class NickWidthTouchTests: XCTestCase {
         }
         stepper.buttons["Increment"].tap()
         expect("[{time}] <{nick:9}> {text}", width: "9 characters", "a step up")
-    }
-
-    /// The lines of text in `frame` of `image`, top to bottom, each with
-    /// where it is on the screen (as `LargeTextTests` reads them).
-    private static func recognizedText(in frame: CGRect, of image: UIImage) throws -> [(text: String, frame: CGRect)] {
-        let scale = image.scale
-        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale).integral
-        guard let crop = image.cgImage?.cropping(to: pixels), crop.width > 2, crop.height > 2 else { return [] }
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: crop).perform([request])
-        let cropped = CGRect(x: pixels.minX / scale, y: pixels.minY / scale, width: CGFloat(crop.width) / scale, height: CGFloat(crop.height) / scale)
-        return (request.results ?? [])
-            .sorted { $0.boundingBox.minY > $1.boundingBox.minY }
-            .compactMap { result in
-                guard let text = result.topCandidates(1).first?.string else { return nil }
-                let box = result.boundingBox
-                return (text, CGRect(
-                    x: cropped.minX + box.minX * cropped.width, y: cropped.minY + (1 - box.maxY) * cropped.height,
-                    width: box.width * cropped.width, height: box.height * cropped.height
-                ))
-            }
     }
 }
