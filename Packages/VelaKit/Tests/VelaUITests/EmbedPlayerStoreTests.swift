@@ -9,11 +9,30 @@ import VelaCore
 import VelaMedia
 @testable import VelaUI
 
+/// A player's view that counts its moves into and out of windows: AVKit's
+/// player view rebuilds and shows its controls at each one (#246). AppKit
+/// calls `viewDidMoveToWindow` for a move within the window too, which
+/// AVKit lets pass, so only a change of window counts.
+private final class WindowCountingView: NSView {
+    private(set) var windowMoves = 0
+    private weak var lastWindow: NSWindow?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window !== lastWindow else { return }
+        lastWindow = window
+        windowMoves += 1
+    }
+}
+
 /// Stands in for a web view or AVKit player.
 @MainActor
 private final class FakeSurface: EmbedPlaybackSurface {
     let source: EmbedPlayerSource
-    let view = NSView(frame: NSRect(x: 0, y: 0, width: 10, height: 10))
+    private let countingView = WindowCountingView(frame: NSRect(x: 0, y: 0, width: 10, height: 10))
+    var view: NSView { countingView }
+    /// How many times the view moved into or out of a window.
+    var windowMoves: Int { countingView.windowMoves }
     var isInFullscreen = false
     var onEvent: ((EmbedPlaybackEvent) -> Void)?
     private(set) var pauseCount = 0
@@ -236,6 +255,138 @@ struct EmbedPlayerStoreTests {
         #expect(a.view.superview === first)
         harness.runDeferred()
         #expect(a.pauseCount == 0)
+    }
+
+    // MARK: Staying in the window (#246)
+
+    /// An offscreen window, and a row's host for `key` as `EmbedPlayerHost`
+    /// makes it: registered before SwiftUI puts it in the window.
+    private func window() -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 640, height: 480), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSView(frame: NSRect(x: 0, y: 0, width: 640, height: 480))
+        return window
+    }
+
+    private func row(for k: EmbedPlayerKey, in harness: Harness) -> EmbedPlayerContainerView {
+        let row = EmbedPlayerContainerView(frame: NSRect(x: 0, y: 0, width: 320, height: 180))
+        row.store = harness.store
+        row.registration = (k, .inline)
+        harness.store.attach(row, for: k, placement: .inline)
+        return row
+    }
+
+    /// Switching to another conversation and back: the row goes and a new
+    /// one comes, but the player never leaves its window. It waits there,
+    /// hidden, and moves into the new row once that row is in the window,
+    /// so AVKit isn't told it moved to a window and doesn't show its
+    /// controls (before #246 it left with its row, and came back with the
+    /// new one: two moves, and a flash of the controls).
+    @Test func comingBackToAConversationNeverTakesThePlayerOutOfItsWindow() throws {
+        let harness = Harness()
+        let k = key("a")
+        let a = harness.start(k)
+        let window = window()
+        defer { window.close() }
+        let content = try #require(window.contentView)
+        let oldRow = row(for: k, in: harness)
+        content.addSubview(oldRow)
+        #expect(a.view.superview === oldRow)
+        #expect(a.view.window === window)
+        let moves = a.windowMoves
+
+        // Away: the row leaves the window, then SwiftUI dismantles it.
+        oldRow.removeFromSuperview()
+        harness.store.detach(oldRow, for: k)
+        #expect(a.view.window === window, "the player left its window with its row")
+        #expect(a.view.superview is EmbedPlayerParkingView)
+        #expect(a.view.isHiddenOrHasHiddenAncestor, "a parked player shows")
+        #expect(!EmbedPlayerStore.isHosted(a.view))
+        // Without a host, it pauses after the grace, as before.
+        harness.runDeferred()
+        #expect(a.pauseCount == 1)
+        #expect(harness.store.isLive(k))
+
+        // Back: the new row is made, then put in the window.
+        let newRow = row(for: k, in: harness)
+        #expect(a.view.superview is EmbedPlayerParkingView, "it went into a row outside the window")
+        content.addSubview(newRow)
+        #expect(a.view.superview === newRow)
+        #expect(a.view.frame == newRow.bounds)
+        #expect(!a.view.isHiddenOrHasHiddenAncestor)
+        #expect(a.windowMoves == moves, "the player moved to a window \(a.windowMoves - moves) times")
+        #expect(a.pauseCount == 1, "coming back played or paused it")
+    }
+
+    /// A row rebuilt in place, its new host made before the old one goes:
+    /// the player stays in the old row until the new one is in the window,
+    /// then moves straight across, never parked and never paused.
+    @Test func aRowRebuiltInPlaceHandsThePlayerAcrossInTheWindow() throws {
+        let harness = Harness()
+        let k = key("a")
+        let a = harness.start(k)
+        let window = window()
+        defer { window.close() }
+        let content = try #require(window.contentView)
+        let oldRow = row(for: k, in: harness)
+        content.addSubview(oldRow)
+        let moves = a.windowMoves
+
+        let newRow = row(for: k, in: harness)
+        #expect(a.view.superview === oldRow, "it left a row in the window for one outside it")
+        content.addSubview(newRow)
+        #expect(a.view.superview === newRow)
+        oldRow.removeFromSuperview()
+        harness.store.detach(oldRow, for: k)
+        #expect(a.view.superview === newRow)
+        #expect(a.windowMoves == moves)
+        #expect(!harness.hasDeferredWork)
+        #expect(a.pauseCount == 0)
+    }
+
+    /// A muted loop (a Reddit "GIF") waiting in the parking view doesn't
+    /// play when its spot is reported in view; it does once a row has it.
+    @Test func aParkedLoopWaitsForItsRow() throws {
+        let harness = Harness()
+        let k = key("loop")
+        harness.store.start(k, source: .silentLoop(URL(string: "https://example.com/loop.mp4")!), info: harness.info(k))
+        let loop = harness.surface(k)
+        let window = window()
+        defer { window.close() }
+        let content = try #require(window.contentView)
+        let oldRow = row(for: k, in: harness)
+        content.addSubview(oldRow)
+        oldRow.removeFromSuperview()
+        harness.store.detach(oldRow, for: k)
+        #expect(loop.view.superview is EmbedPlayerParkingView)
+        harness.store.inlineVisibilityChanged(k, isVisible: true)
+        #expect(loop.playCount == 0)
+
+        content.addSubview(row(for: k, in: harness))
+        harness.store.inlineVisibilityChanged(k, isVisible: true)
+        #expect(loop.playCount == 1)
+    }
+
+    /// One parking view per window, at the back, made only when needed.
+    @Test func eachWindowHasOneParkingView() throws {
+        let harness = Harness()
+        let window = window()
+        defer { window.close() }
+        let content = try #require(window.contentView)
+        for name in ["a", "b"] {
+            let k = key(name)
+            harness.start(k)
+            let row = row(for: k, in: harness)
+            content.addSubview(row)
+            row.removeFromSuperview()
+            harness.store.detach(row, for: k)
+        }
+        let parking = content.subviews.compactMap { $0 as? EmbedPlayerParkingView }
+        #expect(parking.count == 1)
+        #expect(parking.first?.subviews.count == 2)
+        #expect(content.subviews.first === parking.first)
+        #expect(parking.first?.isHidden == true)
+        #expect(parking.first?.isAccessibilityElement() == false)
     }
 
     // MARK: Pause rules

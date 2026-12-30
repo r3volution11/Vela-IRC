@@ -114,7 +114,11 @@ The runner names its VMs and runners after the Mac (`vela-ci-job-<host>-…`), s
 ```sh
 scripts/ci-runner/ctl.sh uninstall   # off, then removes the agent and its copy of the scripts
 tart delete vela-ci                  # the base image
+tart delete ghcr.io/cirruslabs/macos-golden-gate-xcode:27.1   # what it was built from (about 96 GB)
 rm -rf ~/Library/Logs/vela-ci "$HOME/Library/Application Support/vela-ci"
+rm -rf ~/Library/Caches/vela-ci      # the Simulator runtime and packages the build shared (about 8 GB)
 ```
+
+`build-image.sh` keeps those two downloads so a rebuild doesn't fetch them again; delete them to free the space between rebuilds too. With Xcode 27.3, the runtime download also installed iOS 27.2 on the Mac if it didn't have it: `xcrun simctl runtime list` shows it, and it's an ordinary Simulator runtime to keep or delete.
 
 The `LOCAL_CI` and `LOCAL_CI_HEARTBEAT` variables can stay (`off` means GitHub's runners), or go: `gh variable delete LOCAL_CI`.

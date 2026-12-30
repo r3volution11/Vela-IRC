@@ -76,6 +76,12 @@ import VelaTheme
 /// times Activity, Recap and the rest show against now (`DemoClock`). For
 /// screenshots and videos whose status bar is fixed at 9:41.
 ///
+/// `--demo-moon-today` holds the moon GIF in #vela on the frame for the
+/// real Moon's phase on the demo's date (today, at `--demo-clock`'s time
+/// if given), so every still shows the same Moon, and the right one
+/// (`DemoMoon`). Without it the GIF plays, as clips need. It takes no
+/// value, so `apply(_:to:)` passes over it with the other flags.
+///
 /// `--holiday-date 2026-12-20` shows that day's holiday touches (December's
 /// snow, and Santa until the 25th), whatever the date (in Debug builds
 /// without `--demo` too). `--snow-time <seconds>` sets where the snowfall
