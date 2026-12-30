@@ -309,7 +309,7 @@ flow_tabs() {
 # blurs that channel's images and translates its lines; not here.
 flow_image_viewer() {
   launch --select "#vela-offtopic" --set 'media.blurredBuffers=[]' --set 'translation.autoTranslate=[]'
-  local image=("Image: 1280px-Aurora" --contains --role AXButton)
+  local image=("Image: aurora-st-lawrence" --contains --role AXButton)
   $V move 700 450 0.1
   scroll_to 228 "${image[@]}"
   rest
@@ -479,7 +479,7 @@ flow_tiles() {
 }
 
 # Find in Conversation: ⌘F and "theme", which #vela says twice, far
-# apart: an hour ago under the Crab Nebula ("the Ocean theme", match 1)
+# apart: an hour ago under the Barents Sea bloom ("the Ocean theme", match 1)
 # and at the top ("the new theme engine", match 2). Return goes up to
 # the older one and ⇧Return back down, the list scrolling to each, then
 # Esc. (A short word like "the" matches everywhere, and nobody can tell
@@ -646,6 +646,25 @@ flow_window_sizes() {
   $V drag $medium $y $edge $y 2.1
   rest
   finish 0.6
+}
+
+# Demo mode's own clip, not the site's: wren's "quick capture" in #vela
+# (Resources/DemoMedia/rail-narrow.mp4 in VelaUI, DemoMedia.swift). The
+# Sidebar layout in #vela with the member list and the window sizes on,
+# the window's right edge dragged in by hand from 1280 points to 760
+# (Medium): the sidebar steps back to its rail. A pause there, then back
+# out, and the sidebar comes back. Beside it, the plain backdrop.
+flow_demo_rail_narrow() {
+  park=(1270 720)                  # the member list, below its rows
+  launch_shown --window-sizes on
+  plain_backdrop
+  local edge=$(( window[1] + window[3] )) y=$(( window[2] + 420 )) medium=$(( window[1] + 760 ))
+  record
+  $V drag $edge $y $medium $y 2.8
+  hold 1.8
+  $V drag $medium $y $edge $y 2.6
+  rest
+  finish 1.2
 }
 
 # Window sizes (Vela 2.7): only when named, not on velairc.app yet.

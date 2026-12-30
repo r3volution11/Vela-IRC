@@ -8,8 +8,10 @@ import VelaIRC
 import VelaStore
 
 /// Sample networks, channels and conversations shown in demo mode
-/// (`-VelaDemoMode YES`) and SwiftUI previews. Nothing connects. Times
-/// count back from now, or from the time `--demo-clock` gives (`DemoClock`).
+/// (`-VelaDemoMode YES`) and SwiftUI previews. Nothing connects, and
+/// nothing is fetched: the pictures, GIFs, videos and link cards its lines
+/// link to are bundled with the app (VelaUI's `DemoMedia`). Times count
+/// back from now, or from the time `--demo-clock` gives (`DemoClock`).
 enum DemoContent {
     /// Your nick in the demo.
     static let nick = "doug"
@@ -213,7 +215,7 @@ enum DemoContent {
         console(session, "- Libera.Chat is a free and open source community.", kind: .motd)
 
         let vela = session.ensureBuffer(name: "#vela", kind: .channel, persist: false)
-        vela.topic = "Vela — a modern, deeply themable IRC client for Mac, iPhone and iPad · https://github.com/r3volution11/Vela-IRC"
+        vela.topic = "Vela, IRC for Mac, iPhone and iPad · https://velairc.app · bugs and ideas welcome · be kind"
         vela.topicSetBy = "doug"
         members([
             ("~", "doug"), ("@", "marisol"), ("@", "kenji"), ("+", "ada"), ("+", "theo"),
@@ -234,33 +236,33 @@ enum DemoContent {
             event(.join, "nadia", "nadia (nadia@user/nadia) joined #vela", 169),
             event(.part, "wren", "wren left #vela (brb)", 168),
             event(.join, "wren", "wren (wren@user/wren) joined #vela", 166),
-            say("theo", "here's the reference shot of the Crab Nebula I was talking about", 62),
-            say("theo", "https://upload.wikimedia.org/wikipedia/commons/thumb/0/00/Crab_Nebula.jpg/1280px-Crab_Nebula.jpg", 62, msgid: "demo-theo-img"),
+            say("theo", "here's the reference shot I was talking about, plankton bloom in the Barents Sea", 62),
+            say("theo", "https://img.example.net/t/barents-bloom.jpg", 62, msgid: "demo-theo-img"),
             say("priya", "gorgeous. that's the vibe for the Ocean theme", 60, replyTo: "demo-theo-img"),
-            say("doug", "pushed the IRCv3 spec notes → https://ircv3.net/irc/", 45, msgid: "demo-doug-link", isSelf: true),
+            say("doug", "updated the IRCv3 page on the site with chathistory notes → https://velairc.app/reference/ircv3", 45, msgid: "demo-doug-link", isSelf: true),
             say("lukas", "nice, chathistory + reactions are the big ones for me", 44),
-            say("marisol", "has anyone tried the Blender open movie embed? https://www.youtube.com/watch?v=aqz-KE-bpKQ", 30, msgid: "demo-yt"),
-            say("kenji", "plays inline, and the facade means no web view until you click ▶", 29, replyTo: "demo-yt"),
-            say("ada", "spinning earth for no reason https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Rotating_earth_animated.gif/250px-Rotating_earth_animated.gif", 20, msgid: "demo-gif"),
+            say("wren", "rail PR is up, here's a quick capture of it getting narrow https://wren.example.net/clips/rail-narrow.mp4", 30, msgid: "demo-video"),
+            say("kenji", "smooth. nothing jumps when the window gets small", 29, replyTo: "demo-video"),
+            say("ada", "me waiting for the next beta https://ada.example.org/gifs/moon-phases.gif", 20, msgid: "demo-gif"),
             say("nadia", "reads the release notes", 12, kind: .action),
             say("wren", "doug: can you review the sidebar rail PR when you get a sec?", 6, msgid: "demo-highlight", highlight: true),
             say("doug", "on it 👍", 5, isSelf: true),
-            say("theo", "also the Swift blog has a post on the new concurrency defaults: https://www.swift.org/blog/", 2),
+            say("theo", "good read on picking night palettes, the part about keeping blues from going grey is spot on https://notes.example.org/2026/12/night-palettes", 2),
         ]
         vela.insertSorted(lines)
         vela.setReaction(msgid: "demo-ada-1", nick: "theo", emoji: "💜", active: true)
         vela.setReaction(msgid: "demo-ada-1", nick: "priya", emoji: "💜", active: true)
         vela.setReaction(msgid: "demo-ada-1", nick: "doug", emoji: "💜", active: true)
-        vela.setReaction(msgid: "demo-theo-img", nick: "lukas", emoji: "🔭", active: true)
-        vela.setReaction(msgid: "demo-yt", nick: "ada", emoji: "🍿", active: true)
-        vela.setReaction(msgid: "demo-yt", nick: "wren", emoji: "🍿", active: true)
+        vela.setReaction(msgid: "demo-theo-img", nick: "lukas", emoji: "🌊", active: true)
+        vela.setReaction(msgid: "demo-video", nick: "ada", emoji: "👀", active: true)
+        vela.setReaction(msgid: "demo-video", nick: "marisol", emoji: "👀", active: true)
         vela.setReaction(msgid: "demo-gif", nick: "kenji", emoji: "😂", active: true)
         // On the real clock, as typing expires by it (not `DemoClock`).
         vela.typingExpiry = ["lukas": Date().addingTimeInterval(3600)]
         vela.refreshTyping()
 
         let swift = session.ensureBuffer(name: "#swift", kind: .channel, persist: false)
-        swift.topic = "Swift programming language · Be kind · https://swift.org"
+        swift.topic = "Swift programming language · Be kind · Don't ask to ask, just ask"
         members([("@", "ChanServ"), ("@", "jorge"), ("+", "mina"), ("", "doug"), ("", "felix"), ("", "hana")], in: swift, session: session)
         swift.insertSorted([
             say("felix", "is there a way to make a struct nonisolated when the module defaults to MainActor?", 40),
@@ -270,17 +272,17 @@ enum DemoContent {
         ])
         swift.unreadCount = 4
 
-        // #macdev's two unread lines are GIFs from GIPHY and Tenor (the
-        // website's media-gifs screenshot): NASA's own uploads, public domain.
-        // Both are real and load when shown.
+        // #macdev's two unread lines are GIFs (the website's media-gifs
+        // screenshot): a launch from the welcome scene's valley, and a day
+        // of Earth from NASA's EPIC camera. Both are bundled (`DemoMedia`).
         let macdev = session.ensureBuffer(name: "#macdev", kind: .channel, persist: false)
         macdev.topic = "macOS development"
         members([("@", "sam"), ("", "doug"), ("", "irene")], in: macdev, session: session)
         macdev.insertSorted([
             say("irene", "anyone else seeing the new Liquid Glass sidebar fight custom backgrounds?", 90),
             say("sam", "use your own split view if you want full control over the chrome", 88),
-            say("irene", "did that. the rewrite ships tonight https://giphy.com/gifs/nasa-space-rocket-launch-x4vlKY5ocArL3SeVVU", 12),
-            say("sam", "nice. now it can have a background like this https://tenor.com/view/nasa-nasa-gifs-earth-space-station-space-gif-9368490", 9),
+            say("irene", "did that. the rewrite ships tonight https://img.example.net/i/liftoff.gif", 12),
+            say("sam", "nice. now it can have a background like this https://img.example.net/s/earth-day.gif", 9),
         ])
         macdev.unreadCount = 2
         macdev.highlightCount = 0
@@ -301,10 +303,10 @@ enum DemoContent {
     /// chip, a blocked site's chip (`applyDemoMediaSettings`) and, last so
     /// it's in view, a link card.
     /// #vela-offtopic is blurred, so its photo shows blurred until clicked.
-    /// The video, article and photo are real and load when shown.
+    /// The video, the article and the photo are bundled (`DemoMedia`).
     private static func populateMedia(_ session: NetworkSession) {
         let media = session.ensureBuffer(name: "#media", kind: .channel, persist: false)
-        media.topic = "Inline media testing · cards, players, site rules · keep it SFW"
+        media.topic = "Photos, video and anything worth a look · keep it SFW"
         media.topicSetBy = "kenji"
         members([
             ("~", "doug"), ("@", "kenji"), ("+", "ada"), ("+", "theo"),
@@ -312,19 +314,19 @@ enum DemoContent {
         ], in: media, session: session)
         media.insertSorted([
             event(.join, "nadia", "nadia (nadia@user/nadia) joined #media", 75),
-            say("kenji", "preview sizes are split up now: links, videos and images each get their own setting", 52),
-            say("ada", "same bunny as in #vela, but on Vimeo this time https://vimeo.com/1084537", 48, msgid: "demo-media-vimeo"),
-            say("kenji", "▶ swaps the player in right there, and Expand fills the window", 47),
+            say("kenji", "photo thread's open, post something you made or saw this week", 52),
+            say("ada", "made a moving version of my valley wallpaper, finally https://ada.example.org/wallpapers/valley-morning.mp4", 48, msgid: "demo-media-video"),
+            say("kenji", "the kayak drifting through is a nice touch", 47, replyTo: "demo-media-video"),
             say("wren", "a random nick just PMed me this, no idea what it is https://nsfw.example/gallery/2291", 30),
-            say("doug", "the adult filter caught it before anything was fetched 👌", 29, isSelf: true),
+            say("doug", "don't open it, that nick's been PMing everyone all morning", 29, isSelf: true),
             say("kenji", "and the spam domain from yesterday is back https://blocked.example/free-gift-card", 14),
-            say("doug", "I added a site rule for that one, so it stays a chip", 13, isSelf: true),
-            say("theo", "something nicer: ESO imaged a star cluster in Vela, so obviously I have to post it https://www.eso.org/public/news/eso2503/", 6, msgid: "demo-media-eso"),
-            say("marisol", "link cards come in Minimal, Standard and Large now. Standard is the new default", 5),
+            say("doug", "reported both to network staff", 13, isSelf: true),
+            say("theo", "something nicer: the sun's been busy https://news.example.com/science/2026/12/sun-filament", 6, msgid: "demo-media-card"),
+            say("marisol", "aurora watch tonight then 👀", 5),
         ])
-        media.setReaction(msgid: "demo-media-eso", nick: "nadia", emoji: "🔭", active: true)
-        media.setReaction(msgid: "demo-media-eso", nick: "ada", emoji: "🔭", active: true)
-        media.setReaction(msgid: "demo-media-vimeo", nick: "wren", emoji: "🐰", active: true)
+        media.setReaction(msgid: "demo-media-card", nick: "nadia", emoji: "🔭", active: true)
+        media.setReaction(msgid: "demo-media-card", nick: "ada", emoji: "🔭", active: true)
+        media.setReaction(msgid: "demo-media-video", nick: "wren", emoji: "😍", active: true)
 
         let offtopic = session.ensureBuffer(name: "#vela-offtopic", kind: .channel, persist: false)
         offtopic.topic = "Off-topic chat for #vela · be nice"
@@ -337,7 +339,7 @@ enum DemoContent {
             say("wren", "is it just me or is everyone in #vela talking about themes today", 66),
             say("marisol", "it's theme week, every week", 65),
             say("priya", "anyone else up late for the geomagnetic storm alerts?", 54),
-            say("lukas", "clouds here. found this on Commons instead https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/1280px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg", 52),
+            say("lukas", "clouds here. the space station had a better view https://img.example.net/l/aurora-st-lawrence.jpg", 52),
             say("wren", "ok I need to move north", 50),
             say("priya", "the colours on that one 😍", 49),
             say("marisol", "¡Qué envidia! Aquí en Madrid el cielo estaba despejado, pero no se veía nada.", 46),

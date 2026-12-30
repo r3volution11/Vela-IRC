@@ -110,6 +110,8 @@ let package = Package(
             ],
             resources: [
                 .copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/RELEASE-NOTES.md"),
+                // Demo mode's pictures, GIFs, videos and link cards (`DemoMedia`).
+                .copy("Resources/DemoMedia"),
                 // What's New in 2.6's headlines (only the current release's).
                 .copy("Resources/WhatsNew/mac-custom-formats.mp4"), .copy("Resources/WhatsNew/mac-custom-formats.webp"),
                 .copy("Resources/WhatsNew/mac-narrow-window.mp4"), .copy("Resources/WhatsNew/mac-narrow-window.webp"),

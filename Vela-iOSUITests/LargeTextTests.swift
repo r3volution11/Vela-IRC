@@ -94,7 +94,7 @@ final class LargeTextTests: XCTestCase {
         launch(["--set", "chat.layout=columns", "--set", "chat.layoutBySize.narrow=columns", "--set", "chat.layoutBySize.medium=columns",
                 "--set", "chat.timestampPosition.columns=\(position)", "--demo-arrivals", "0"])
         let message = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS 'the new concurrency defaults'"))
+            .matching(NSPredicate(format: "label CONTAINS 'picking night palettes'"))
             .firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 10), "theo's message, the latest")
         let window = app.windows.firstMatch.frame

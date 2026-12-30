@@ -8,8 +8,9 @@ import XCTest
 /// its message rather than jumping to full screen, and a video file gets
 /// the system's controls.
 ///
-/// They need the network: the demo's YouTube video, and a short clip from
-/// MDN's examples.
+/// They need the network: each posts its own link, a YouTube video and a
+/// short clip from MDN's examples (the demo's own videos are files bundled
+/// with the app, `DemoMedia`).
 @MainActor
 final class VideoEmbedTests: XCTestCase {
     private var app: XCUIApplication!
@@ -23,7 +24,21 @@ final class VideoEmbedTests: XCTestCase {
         XCTAssertTrue(app.textViews["composer"].waitForExistence(timeout: 20), "the message box")
     }
 
+    /// Posts a link in #vela, then goes back to the newest message.
+    private func post(_ link: String) {
+        let composer = app.textViews["composer"]
+        composer.tap()
+        composer.typeText("\(link)\n")
+        let window = app.windows.firstMatch
+        // The keyboard away, and back to the newest message.
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
+        let jump = app.buttons["Jump to Present"]
+        if jump.waitForExistence(timeout: 2) { jump.tap() }
+    }
+
     func testYouTubePlaysInTheConversation() {
+        post("https://www.youtube.com/watch?v=aqz-KE-bpKQ")
         let play = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play video' AND label CONTAINS 'YouTube'")).firstMatch
         XCTAssertTrue(play.waitForExistence(timeout: 20), "the YouTube embed")
         play.tap()
@@ -35,15 +50,8 @@ final class VideoEmbedTests: XCTestCase {
     }
 
     func testAVideoFileHasTheSystemControls() {
-        let composer = app.textViews["composer"]
-        composer.tap()
-        composer.typeText("https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4\n")
+        post("https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4")
         let window = app.windows.firstMatch
-        // The keyboard away, and back to the newest message.
-        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
-            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
-        let jump = app.buttons["Jump to Present"]
-        if jump.waitForExistence(timeout: 2) { jump.tap() }
         let play = app.buttons["Play video: flower.mp4"]
         XCTAssertTrue(play.waitForExistence(timeout: 20), "the file's embed")
         let frame = play.frame

@@ -5,7 +5,7 @@ description: Vela is open source under the Mozilla Public License 2.0. Credits f
 
 # License & Credits
 
-Vela stands on a lot of other people's work: Apple's frameworks, open-source libraries, decades of IRC documentation, the editor themes its palettes come from, and the photos and films in its screenshots. Thank you to everyone below.
+Vela stands on a lot of other people's work: Apple's frameworks, open-source libraries, decades of IRC documentation, the editor themes its palettes come from, and the pictures in its screenshots. Thank you to everyone below.
 
 ## Vela's License
 
@@ -109,19 +109,19 @@ The full attributions, including the exact changes made to each palette and the 
 
 ## Screenshots and Demo Media {#screenshots}
 
-The screenshots on this site and in the README come from Vela's demo mode. Its conversations are made up, but the pictures, videos and link cards in it are real, loaded from the web when the screenshot is taken. They appear scaled down, and sometimes cropped or blurred, inside Vela's previews.
+The screenshots and clips on this site and in the README come from Vela's demo mode. Its conversations are made up, and the pictures, GIFs, videos and link cards in it are bundled with demo mode, so it works offline and looks the same every time. Their links use example addresses, not the addresses of the sites the pictures came from. They appear scaled down, and sometimes cropped or blurred, inside Vela's previews.
 
 | Media | Credit | License |
 | --- | --- | --- |
-| *Big Buck Bunny*, the video players in `#vela` and `#media` | © copyright 2008, Blender Foundation / [www.bigbuckbunny.org](https://peach.blender.org/about/). The YouTube player shows the [4K 60 fps edition](https://www.youtube.com/watch?v=aqz-KE-bpKQ) posted by Blender, whose changes are by [Janus B. Kristensen](https://bbb3d.renderfarming.net/) (2013, CC BY); the [Vimeo copy](https://vimeo.com/1084537) is the original. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| The Crab Nebula, in `#vela` | NASA, ESA, J. Hester and A. Loll (Arizona State University), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg) | Public domain |
-| The rotating Earth GIF, in `#vela` | [Blue Marble animation](https://visibleearth.nasa.gov/images/57760/blue-marble-animations) by NASA Goddard Space Flight Center (Reto Stöckli; enhancements by Robert Simmon), GIF by Jahobr, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Rotating_earth_animated.gif) | Public domain |
-| The aurora photo, in `#vela-offtopic` | U.S. Air Force photo by Senior Airman Joshua Strang, via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg) | Public domain |
-| The RCW 38 star cluster, in the link card for ESO's [Star cluster reveals its colours in stunning 80-million-pixel ESO image](https://www.eso.org/public/news/eso2503/) | [ESO/VVVX survey](https://www.eso.org/public/images/eso2503a/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| The rocket launch GIF, in `#macdev` | NASA, via [GIPHY](https://giphy.com/gifs/nasa-space-rocket-launch-x4vlKY5ocArL3SeVVU) | Public domain |
-| The GIF of Earth and the space station, in `#macdev` | NASA, via [Tenor](https://tenor.com/view/nasa-nasa-gifs-earth-space-station-space-gif-9368490) | Public domain |
+| The plankton bloom, in `#vela` | [Bloom in the Barents Sea](https://science.nasa.gov/earth/earth-observatory/bloom-in-the-barents-sea-51765/), NASA Earth Observatory (MODIS on Aqua, August 14, 2011). NASA image courtesy Jeff Schmaltz, MODIS Rapid Response Team at NASA GSFC | Public domain |
+| The moon phases GIF, in `#vela` | From [Moon Phase and Libration, 2025](https://svs.gsfc.nasa.gov/5415/), NASA's Scientific Visualization Studio (visualizations by Ernie Wright) | Public domain |
+| The GIF of a day of Earth, in `#macdev` | From [EPIC](https://epic.gsfc.nasa.gov/), NASA's camera on NOAA's DSCOVR satellite (June 21, 2025). NASA EPIC Team | Public domain |
+| The sun's filament, in the link card in `#media` | [Magnificent CME Erupts on the Sun - August 31](https://images.nasa.gov/details/GSFC_20171208_Archive_e001662), NASA/GSFC/SDO | Public domain |
+| The aurora photo, in `#vela-offtopic` | [A red and green aurora borealis above Canada's Gulf of St. Lawrence](https://images.nasa.gov/details/iss072e451060), taken from the International Space Station on January 4, 2025. NASA | Public domain |
+| The screen recording in `#vela`, the night palettes card in `#vela`, the launch GIF in `#macdev` and the valley video in `#media` | Vela's own: its window, and its welcome scene's valley | [MPL 2.0](https://github.com/r3volution11/Vela-IRC/blob/main/LICENSE), as Vela |
+| The card for velairc.app's IRCv3 page, in `#vela` | This site's own social card | [MPL 2.0](https://github.com/r3volution11/Vela-IRC/blob/main/LICENSE), as Vela |
 
-The link cards for [Swift.org](https://www.swift.org/blog/) and the [IRCv3 specifications](https://ircv3.net/irc/) show those sites' own icons. Swift and the Swift logo are trademarks of Apple Inc.; the IRCv3 logo belongs to the IRCv3 Working Group.
+NASA's pictures are used as [NASA's media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) allow. NASA doesn't endorse Vela.
 
 ## This Website {#this-website}
 

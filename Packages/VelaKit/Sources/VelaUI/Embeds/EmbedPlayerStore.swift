@@ -608,10 +608,11 @@ final class EmbedPlayerStore {
 // MARK: - Live surfaces
 
 extension EmbedPlayerStore {
+    /// Demo mode's video files play from the app's bundle (`DemoMedia`).
     static func makeLiveSurface(_ source: EmbedPlayerSource) -> any EmbedPlaybackSurface {
         switch source {
         case .embed(let embed): WebPlayerSurface(embed: embed)
-        case .file(let url): FilePlayerSurface(url: url)
+        case .file(let url): FilePlayerSurface(url: DemoMedia.playableURL(for: url))
         case .silentLoop(let url): FilePlayerSurface(url: url, loops: true)
         }
     }

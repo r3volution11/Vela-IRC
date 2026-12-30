@@ -13,12 +13,12 @@ struct CannedSummarizerTests {
     /// The tail of the demo #vela conversation.
     private var velaLines: [CatchUpLine] {
         [
-            F.line("marisol", "has anyone tried the Blender open movie embed? https://www.youtube.com/watch?v=aqz-KE-bpKQ"),
-            F.line("kenji", "plays inline, and the facade means no web view until you click ▶"),
+            F.line("wren", "rail PR is up, here's a quick capture of it getting narrow https://wren.example.net/clips/rail-narrow.mp4"),
+            F.line("kenji", "smooth. nothing jumps when the window gets small"),
             F.line("nadia", "reads the release notes", action: true),
             F.line("wren", "doug: can you review the sidebar rail PR when you get a sec?"),
             F.line("doug", "on it 👍"),
-            F.line("theo", "also the Swift blog has a post on the new concurrency defaults: https://www.swift.org/blog/"),
+            F.line("theo", "good read on picking night palettes, the part about keeping blues from going grey is spot on https://notes.example.org/2026/12/night-palettes"),
         ]
     }
 
@@ -26,10 +26,10 @@ struct CannedSummarizerTests {
         let lines = velaLines
         let summary = try CannedSummarizer.summary(for: F.request(lines))
         // Only topics whose messages were asked about.
-        #expect(summary.topics.map(\.title) == ["Inline video", "Sidebar rail review", "Swift concurrency post"])
+        #expect(summary.topics.map(\.title) == ["Sidebar rail PR", "Review request", "Night palettes article"])
         #expect(summary.topics.map(\.firstLineID) == [lines[0].id, lines[3].id, lines[5].id])
         #expect(summary.addressedToYou == ["wren asked you to review the sidebar rail PR."])
-        #expect(summary.overview.hasPrefix("Talk was about inline video, a pull request review and Swift concurrency."))
+        #expect(summary.overview.hasPrefix("Talk was about the sidebar rail PR, a review request and an article on night palettes."))
         #expect(summary.isComplete)
     }
 

@@ -198,16 +198,15 @@ Vela's IRC implementation follows the [Modern IRC Client Protocol](https://moder
 
 ## Screenshot media
 
-The screenshots in `docs/screenshots/` and `website/public/screenshots/` come from Vela's demo mode (`Packages/VelaKit/Sources/VelaCore/DemoContent.swift`), which shows real media from the web, scaled down and sometimes cropped or blurred:
+The screenshots in `docs/screenshots/` and `website/public/screenshots/`, and the clips in `website/public/videos/`, come from Vela's demo mode (`Packages/VelaKit/Sources/VelaCore/DemoContent.swift`). Its pictures, GIFs, videos and link cards are bundled with the app (`Packages/VelaKit/Sources/VelaUI/Resources/DemoMedia`, listed in `DemoMedia.swift`), shown scaled down and sometimes cropped or blurred:
 
 | Media | Credit | License |
 |---|---|---|
-| *Big Buck Bunny* | © copyright 2008, Blender Foundation / www.bigbuckbunny.org (https://peach.blender.org/about/); the YouTube copy is the 2013 4K 60 fps edition, changes by Janus B. Kristensen (CC BY) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Crab Nebula | NASA, ESA, J. Hester and A. Loll (Arizona State University), https://commons.wikimedia.org/wiki/File:Crab_Nebula.jpg | Public domain |
-| Rotating earth animated.gif | NASA Goddard Space Flight Center (Reto Stöckli, Robert Simmon), GIF by Jahobr, https://commons.wikimedia.org/wiki/File:Rotating_earth_animated.gif | Public domain |
-| Aurora borealis over Eielson Air Force Base, Alaska | U.S. Air Force photo by Senior Airman Joshua Strang, https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Eielson_Air_Force_Base,_Alaska.jpg | Public domain |
-| RCW 38 star cluster (eso2503a) | ESO/VVVX survey, https://www.eso.org/public/images/eso2503a/ | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Rocket launch GIF ("Space Night GIF by NASA") | NASA, via GIPHY, https://giphy.com/gifs/nasa-space-rocket-launch-x4vlKY5ocArL3SeVVU | Public domain |
-| Earth and the space station GIF | NASA, via Tenor, https://tenor.com/view/nasa-nasa-gifs-earth-space-station-space-gif-9368490 | Public domain |
+| `barents-bloom.jpg`: Bloom in the Barents Sea (MODIS on Aqua, August 14, 2011) | NASA Earth Observatory; NASA image courtesy Jeff Schmaltz, MODIS Rapid Response Team at NASA GSFC, https://science.nasa.gov/earth/earth-observatory/bloom-in-the-barents-sea-51765/ | Public domain |
+| `moon-phases.gif`: from Moon Phase and Libration, 2025 | NASA's Scientific Visualization Studio (visualizations by Ernie Wright), https://svs.gsfc.nasa.gov/5415/ | Public domain |
+| `earth-day.gif`: a day of Earth, June 21, 2025 | NASA EPIC Team (EPIC, NASA's camera on NOAA's DSCOVR), https://epic.gsfc.nasa.gov/ | Public domain |
+| `sun-filament.jpg`: Magnificent CME Erupts on the Sun - August 31 | NASA/GSFC/SDO, https://images.nasa.gov/details/GSFC_20171208_Archive_e001662 | Public domain |
+| `aurora-st-lawrence.jpg`: A red and green aurora borealis above Canada's Gulf of St. Lawrence (ISS, January 4, 2025) | NASA, https://images.nasa.gov/details/iss072e451060 | Public domain |
+| `rail-narrow.mp4`, `night-palettes.jpg`, `liftoff.gif`, `valley-morning.mp4`, `velairc-og-image.jpg` | Vela's own (its window, its welcome scene, and velairc.app's social card) | MPL 2.0, as Vela |
 
-The Swift.org and IRCv3 link cards show those sites' icons. Swift and the Swift logo are trademarks of Apple Inc.; the IRCv3 logo belongs to the IRCv3 Working Group. The full credits are at https://velairc.app/help/license.
+NASA's pictures are used as NASA's media guidelines allow (https://www.nasa.gov/nasa-brand-center/images-and-media/); NASA doesn't endorse Vela. The full credits are at https://velairc.app/help/license#screenshots.

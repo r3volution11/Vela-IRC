@@ -39,7 +39,7 @@ final class HeaderPopoverTests: XCTestCase {
         assertPopoverUnderTheTitleBar("the topic")
         let field = app.textViews["Topic"].exists ? app.textViews["Topic"] : app.textFields["Topic"]
         XCTAssertTrue(field.exists, "a field for the topic")
-        XCTAssertTrue((field.value as? String ?? "").contains("deeply themable"), "holding the topic")
+        XCTAssertTrue((field.value as? String ?? "").contains("bugs and ideas welcome"), "holding the topic")
         let set = app.buttons["Set Topic"]
         XCTAssertFalse(set.isEnabled, "nothing to set until it changes")
         field.tap()

@@ -183,39 +183,39 @@ nonisolated private struct DemoScript {
                     gist: "the new theme engine"
                 ),
                 Topic(
-                    anchor: "Crab Nebula",
+                    anchor: "Barents Sea",
                     title: "Ocean theme inspiration",
-                    summary: "theo shared a Crab Nebula photo, and priya thinks it's the look for the Ocean theme.",
+                    summary: "theo shared a photo of a plankton bloom in the Barents Sea, and priya thinks it's the look for the Ocean theme.",
                     participants: ["theo", "priya"],
                     gist: "ideas for the Ocean theme"
                 ),
                 Topic(
-                    anchor: "IRCv3 spec notes",
+                    anchor: "IRCv3 page",
                     title: "IRCv3 notes",
-                    summary: "doug pushed notes on the IRCv3 specs. lukas cares most about chathistory and reactions.",
+                    summary: "doug added chathistory notes to the IRCv3 page on the site. lukas cares most about chathistory and reactions.",
                     participants: ["doug", "lukas"],
                     gist: "IRCv3 support"
                 ),
                 Topic(
-                    anchor: "Blender open movie",
-                    title: "Inline video",
-                    summary: "marisol asked about the Blender movie embed. kenji said it plays inline and loads nothing until you press play.",
-                    participants: ["marisol", "kenji"],
-                    gist: "inline video"
+                    anchor: "rail PR is up",
+                    title: "Sidebar rail PR",
+                    summary: "wren put up the sidebar rail pull request with a screen recording of the window getting narrow. kenji says nothing jumps.",
+                    participants: ["wren", "kenji"],
+                    gist: "the sidebar rail PR"
                 ),
                 Topic(
                     anchor: "sidebar rail PR",
-                    title: "Sidebar rail review",
+                    title: "Review request",
                     summary: "wren asked doug to review the sidebar rail pull request, and doug agreed to do it.",
                     participants: ["wren", "doug"],
-                    gist: "a pull request review"
+                    gist: "a review request"
                 ),
                 Topic(
-                    anchor: "concurrency defaults",
-                    title: "Swift concurrency post",
-                    summary: "theo linked a Swift blog post about the new concurrency defaults.",
+                    anchor: "night palettes",
+                    title: "Night palettes article",
+                    summary: "theo recommended an article on picking night palettes, especially its advice on keeping blues from going grey.",
                     participants: ["theo"],
-                    gist: "Swift concurrency"
+                    gist: "an article on night palettes"
                 ),
             ],
             mentions: [
@@ -265,39 +265,39 @@ nonisolated private struct DemoScript {
         ]),
         "#media": DemoScript(topics: [
             Topic(
-                anchor: "preview sizes are split up",
-                title: "Separate preview sizes",
-                summary: "kenji says links, videos and images now each have their own size setting.",
+                anchor: "photo thread",
+                title: "Photo thread",
+                summary: "kenji opened a photo thread for things people made or saw this week.",
                 participants: ["kenji"],
-                gist: "preview sizes"
+                gist: "the photo thread"
             ),
             Topic(
-                anchor: "on Vimeo",
-                title: "Vimeo player",
-                summary: "ada posted a Vimeo video, and kenji explained the inline player and Expand.",
+                anchor: "valley wallpaper",
+                title: "Valley wallpaper",
+                summary: "ada made a moving version of her valley wallpaper, and kenji liked the kayak drifting through.",
                 participants: ["ada", "kenji"],
-                gist: "the Vimeo player"
+                gist: "ada's valley wallpaper"
             ),
             Topic(
                 anchor: "no idea what it is",
-                title: "Filtered links",
-                summary: "The adult-site filter stopped a link wren got, and doug added a site rule for a returning spam domain.",
+                title: "Spam links",
+                summary: "A random nick sent wren a link, and kenji spotted a spam domain again. doug warned people off and reported both to network staff.",
                 participants: ["wren", "doug", "kenji"],
-                gist: "link filtering"
+                gist: "spam links"
             ),
             Topic(
-                anchor: "star cluster in Vela",
-                title: "ESO star cluster",
-                summary: "theo shared ESO's new image of a star cluster in Vela.",
+                anchor: "the sun's been busy",
+                title: "Solar filament",
+                summary: "theo shared an article about a long filament of plasma erupting off the sun.",
                 participants: ["theo"],
-                gist: "an ESO image"
+                gist: "the sun's filament"
             ),
             Topic(
-                anchor: "link cards come in",
-                title: "Link card sizes",
-                summary: "marisol notes link cards come in Minimal, Standard and Large, with Standard as the default.",
+                anchor: "aurora watch tonight",
+                title: "Aurora watch",
+                summary: "marisol is planning an aurora watch tonight.",
                 participants: ["marisol"],
-                gist: "link card sizes"
+                gist: "an aurora watch"
             ),
         ]),
     ]
