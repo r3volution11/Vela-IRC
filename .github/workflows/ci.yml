@@ -81,8 +81,11 @@ jobs:
           key: spm-${{ runner.os }}-${{ hashFiles('Packages/VelaKit/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
 
+      # Each test step's output goes to a file first (scripts/ci-log.sh),
+      # which is printed as it grows: a runner slow to read the log then
+      # never holds up a test writing to it (#238).
       - name: Package tests
-        run: swift test --package-path Packages/VelaKit
+        run: scripts/ci-log.sh build/logs/package-tests.log swift test --package-path Packages/VelaKit
 
       - name: Build app
         run: |
@@ -184,7 +187,7 @@ jobs:
       - name: Core tests on iOS
         working-directory: Packages/VelaKit
         run: |
-          xcodebuild test \
+          ../../scripts/ci-log.sh ../../build/logs/ios-core-tests.log xcodebuild test \
             -scheme VelaKit-Core \
             -destination "id=$SIMULATOR" \
             -derivedDataPath ../../build/DerivedData-iOS \
@@ -268,7 +271,7 @@ jobs:
       - name: Accessibility audit on iPhone
         timeout-minutes: 70
         run: |
-          xcodebuild test-without-building \
+          scripts/ci-log.sh build/logs/ios-accessibility-audit.log xcodebuild test-without-building \
             -project Vela.xcodeproj \
             -scheme Vela-iOS \
             -configuration Debug \
@@ -319,7 +322,7 @@ jobs:
       - name: Accessibility audit on the Mac
         timeout-minutes: 45
         run: |
-          xcodebuild test \
+          scripts/ci-log.sh build/logs/mac-accessibility-audit.log xcodebuild test \
             -project Vela.xcodeproj \
             -scheme Vela-macOS-UITests \
             -destination 'platform=macOS' \

@@ -122,6 +122,8 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 
 Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `RELEASE-NOTES.md` (What's New, and the test that keeps each release's notes short) and `CHANGELOG.md` (whose releases it must match), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
 
+The Mac jobs' test steps write their output to a file and print it from there as it grows (`scripts/ci-log.sh`), about a second behind. A runner that's slow to read a step's output then holds up only the printing, never a test writing it, which once stopped all of VelaCoreTests for over a minute ([#238](https://github.com/r3volution11/Vela-IRC/issues/238)). Run a new test step the same way.
+
 #### Where the Mac Jobs Run
 
 While the maintainer has it switched on, a pull request's Mac jobs run on the maintainer's Mac, each in a throwaway [Tart](https://github.com/openai/tart) VM made to match GitHub's `xcode-27` image, rather than waiting for GitHub's runners ([scripts/ci-runner/README.md](scripts/ci-runner/README.md)). "What changed" decides that too, with `.github/actions/mac-runner`, and its summary says which it chose and why. They run on the Mac when all of these hold:
