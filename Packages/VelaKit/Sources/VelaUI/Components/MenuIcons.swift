@@ -54,12 +54,10 @@ extension View {
 extension View {
     /// On the Mac, a menu's icons in the color of its words, as in other
     /// apps' menus, rather than Vela's accent color.
-    /// A prototype's switch (`-VelaMenuTint accent`), for the review
-    /// pictures; it goes once a color is picked.
     @ViewBuilder
     fileprivate func menuIconColor() -> some View {
         #if os(macOS)
-        if UserDefaults.standard.string(forKey: "VelaMenuTint") == "accent" { self } else { tint(.primary) }
+        tint(.primary)
         #else
         self
         #endif
