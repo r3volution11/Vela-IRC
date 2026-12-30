@@ -424,8 +424,9 @@ final class AppInstances {
         self.recaps = recaps
         // vela:// links, AppleScript and Spotlight's search: one automation
         // layer over the model, and the window's half of it. Demo runs for
-        // automation tests (--no-activate) never take the focus.
-        AppActivation.isSuppressed = demo && arguments.contains("--no-activate")
+        // automation tests (--no-activate) never take the focus, or ask for
+        // attention.
+        if demo && arguments.contains("--no-activate") { AppActivation.suppress() }
         let automation = VelaAutomation(app: app, services: services.intelligence)
         let presenter = AutomationPresenterBridge(uiState: uiState)
         automation.presenter = presenter

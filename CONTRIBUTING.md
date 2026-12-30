@@ -238,7 +238,7 @@ open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-ac
 cat ~/Library/Containers/io.github.r3volution11.Vela.dev/Data/tmp/AutomationSelfTest.txt
 ```
 
-`--no-activate` keeps it from taking the focus. The code is `AutomationSelfTest` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, Debug builds only.
+`--no-activate` keeps it from taking the focus, and from asking for it: on the Mac, a sheet that opens while an app is in the background makes macOS bounce its Dock icon until it's clicked, so in demo mode with `--no-activate` Vela Dev drops those requests (`AttentionRequests`). `--no-activate` works only with `--demo`. The code is `AutomationSelfTest` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, Debug builds only.
 
 Channel links (`https://velairc.app/join/…`) open Vela as universal links, which macOS hands a running app as a web page's activity. `--link-self-test` hands Vela Dev one the same way, through the app's delegate, and reports which of the window's handlers got it (`receivesLinks()`), without Launch Services, so no other copy of Vela Dev sees it:
 
