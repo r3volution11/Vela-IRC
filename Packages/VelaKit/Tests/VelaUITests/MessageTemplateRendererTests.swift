@@ -313,18 +313,81 @@ struct MessageTemplateRendererTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let settings = SettingsStore(fileURL: directory.appendingPathComponent("settings.json"), watchForChanges: false)
         settings[.chatLayout] = .custom
-        #expect(ChatStyle(settings: settings).customTemplates == MessageTemplateSet(format: .nameAbove, custom: MessageTemplateSources(message: "")))
+        // As the message list's rows get them (`CustomTemplatesStyle`).
+        func templates() -> MessageTemplateSet {
+            ChatStyle(settings: settings).withCustomTemplates(from: settings).customTemplates
+        }
+        #expect(templates() == MessageTemplateSet(format: .nameAbove, custom: MessageTemplateSources(message: "")))
         settings[.chatCustomFormat] = .logFile
-        #expect(ChatStyle(settings: settings).customTemplates.message == MessageTemplate(CustomMessageFormat.logFile.templates!.message))
+        #expect(templates().message == MessageTemplate(CustomMessageFormat.logFile.templates!.message))
         // Your own templates count only with Write Your Own.
         settings[.chatMessageTemplate] = "{nick} » {text}"
-        #expect(ChatStyle(settings: settings).customTemplates.message == MessageTemplate(CustomMessageFormat.logFile.templates!.message))
+        #expect(templates().message == MessageTemplate(CustomMessageFormat.logFile.templates!.message))
         settings[.chatCustomFormat] = .custom
-        #expect(ChatStyle(settings: settings).customTemplates.message == MessageTemplate("{nick} » {text}"))
+        #expect(templates().message == MessageTemplate("{nick} » {text}"))
+        #expect(ChatStyle.customTemplates(in: settings) == templates())
         settings[.chatMessageTemplate] = "{nick}"
-        let fallen = ChatStyle(settings: settings).customTemplates
+        let fallen = templates()
         #expect(fallen.message == MessageTemplate(CustomMessageFormat.nameAbove.templates!.message))
         #expect(fallen.problems[.message] != nil)
+        // The window's own style, which every view reads, leaves them out.
+        #expect(ChatStyle(settings: settings).customTemplates == .fallback)
+        // So do the other layouts' rows.
+        settings[.chatLayout] = .classic
+        #expect(templates() == .fallback)
+    }
+
+    // MARK: What a template change runs (#217)
+
+    /// Whether something read in `read` changed, once.
+    private nonisolated final class Told: @unchecked Sendable {
+        var isTold = false
+    }
+
+    private func told(after change: () -> Void, reading read: () -> Void) -> Bool {
+        let told = Told()
+        withObservationTracking(read) { told.isTold = true }
+        change()
+        return told.isTold
+    }
+
+    /// The style the windows hand every view (about a hundred read it)
+    /// never reads the format or its templates, so typing in the format
+    /// editor, or a Nick width step, doesn't run them; its other settings
+    /// still do.
+    @Test func theWindowsStyleNeverWatchesTheTemplates() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("VelaTemplates-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let settings = SettingsStore(fileURL: directory.appendingPathComponent("settings.json"), watchForChanges: false)
+        settings[.chatLayout] = .custom
+        settings[.chatCustomFormat] = .custom
+        let style = { _ = ChatStyle(settings: settings) }
+        #expect(!told(after: { settings[.chatMessageTemplate] = "[{time}] <{nick:12}> {text}" }, reading: style))
+        #expect(!told(after: { settings[.chatActionTemplate] = "* {nick} {text}" }, reading: style))
+        #expect(!told(after: { settings[.chatNoticeTemplate] = "-{nick}- {text}" }, reading: style))
+        #expect(!told(after: { settings[.chatCustomFormat] = .logFile }, reading: style))
+        #expect(told(after: { settings[.chatFontSize] = 15 }, reading: style))
+        #expect(told(after: { settings[.chatLayout] = .classic }, reading: style))
+    }
+
+    /// The rows' templates are watched only in the custom layout, and your
+    /// own only while the format is Write Your Own.
+    @Test func theRowsWatchTheTemplatesOnlyWhenTheyShowThem() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("VelaTemplates-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let settings = SettingsStore(fileURL: directory.appendingPathComponent("settings.json"), watchForChanges: false)
+        let rows = { _ = ChatStyle(settings: settings).withCustomTemplates(from: settings) }
+        settings[.chatLayout] = .grouped
+        #expect(!told(after: { settings[.chatCustomFormat] = .custom }, reading: rows))
+        #expect(!told(after: { settings[.chatMessageTemplate] = "<{nick:10}> {text}" }, reading: rows))
+        settings[.chatLayout] = .custom
+        settings[.chatCustomFormat] = .logFile
+        #expect(!told(after: { settings[.chatMessageTemplate] = "<{nick:11}> {text}" }, reading: rows))
+        #expect(told(after: { settings[.chatCustomFormat] = .custom }, reading: rows))
+        #expect(told(after: { settings[.chatMessageTemplate] = "<{nick:12}> {text}" }, reading: rows))
+        #expect(told(after: { settings[.chatNoticeTemplate] = "-{nick}- {text}" }, reading: rows))
     }
 
     @Test func avatarsGetAGutterSizedToTheFormat() {

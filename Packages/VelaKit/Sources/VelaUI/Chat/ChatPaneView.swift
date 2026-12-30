@@ -187,6 +187,9 @@ struct TileView: View {
                 MessageListView(buffer: buffer, session: session, isTiled: tileRole.isTiled)
                     .id(buffer.id)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // The custom layout's templates, read here for the list
+                    // alone rather than by every view in the window.
+                    .modifier(CustomTemplatesStyle())
                     // Columns' widths for the tile's width, read once here
                     // and handed to the rows (`ColumnsFit`).
                     .modifier(ColumnsFitting())

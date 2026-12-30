@@ -782,7 +782,6 @@ struct MessageFormatSamples: View {
 struct CustomFormatRow: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
-    @Environment(\.chatStyle) private var style
     @State private var editing = false
 
     var body: some View {
@@ -807,7 +806,7 @@ struct CustomFormatRow: View {
                     }
                 }
             }
-            if format == .custom, let problem = style.customTemplates.problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }).first {
+            if format == .custom, let problem = ChatStyle.customTemplates(in: settings).problems.sorted(by: { $0.key.rawValue < $1.key.rawValue }).first {
                 SettingsCallout(
                     .warning,
                     "Your \(problem.key.title.lowercased()) format has a problem",
