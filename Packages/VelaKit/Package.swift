@@ -110,6 +110,8 @@ let package = Package(
             ],
             resources: [
                 .copy("Resources/AppIcons"), .copy("Resources/KLIPY"), .copy("Resources/RELEASE-NOTES.md"),
+                // Vela's own symbols (`VelaSymbol`), drawn by design/symbols.
+                .process("Resources/Symbols.xcassets"),
                 // Demo mode's pictures, GIFs, videos and link cards (`DemoMedia`).
                 .copy("Resources/DemoMedia"),
                 // What's New in 2.7's headlines (only the current release's).

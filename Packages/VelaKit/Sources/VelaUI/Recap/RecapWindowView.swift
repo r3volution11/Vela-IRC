@@ -295,7 +295,8 @@ private struct RecapTopBar: View {
 
     private var titleLabel: some View {
         HStack(spacing: 6) {
-            RecapGlyph(size: 13)
+            VelaSymbol.image(UserMenu.recapSymbol)
+                .font(.ui(size: 13, weight: .semibold))
                 .foregroundStyle(theme[ThemeKey.accent])
                 .accessibilityHidden(true)
             Text(title)
