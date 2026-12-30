@@ -457,7 +457,7 @@ export const FEATURES = {
   'keyboard-shortcuts': {
     label: 'Menus and keyboard shortcuts',
     home: ['reference/keyboard-shortcuts'],
-    code: [ui('Commands/{VelaCommandCatalog,VelaCommands,AlternateShortcuts}.swift')],
+    code: [ui('Commands/{VelaCommandCatalog,VelaCommands,AlternateShortcuts}.swift'), ui('Foundation/SheetKeys.swift')],
     settings: [],
     changelog: [/keyboard shortcuts?|\bshortcuts? (for|to)\b/i, /[⌘⌥⌃⇧]/, /\bmenus?\b|menu bar/i, /\bkeyboard\b/i],
   },
