@@ -85,7 +85,9 @@ enum EmbedPlaybackEvent: Hashable {
 /// web view, or an AVKit player. Tests use a fake.
 @MainActor
 protocol EmbedPlaybackSurface: AnyObject {
-    /// The view hosts adopt. It moves between hosts and is never hidden.
+    /// The view hosts adopt. It moves between hosts and is never hidden
+    /// itself; while no host shows it, it waits in its window's parking
+    /// view (`EmbedPlayerParkingView`), which is.
     var view: PlatformView { get }
     /// In the player's own full screen, where the view belongs to the
     /// system's full-screen window: it isn't moved, and nothing pauses it.
@@ -140,12 +142,22 @@ extension EmbedPlaybackSurface {
 ///   the player's view goes into the most recently registered host for its
 ///   current placement, in the same run-loop turn, which WebKit doesn't
 ///   notice (no reload, no pause).
+/// - **A player stays in its window.** Once its view is in a window, it
+///   moves only between views in that window: a host leaving the window
+///   (its row rebuilt, its conversation switched away from) hands the view
+///   to the window's hidden parking view (`EmbedPlayerParkingView`), and a
+///   new host takes it once that host is in the window too. AVKit's player
+///   view shows its controls each time it moves into a window (Mac:
+///   `-[AVPlayerView viewDidMoveToWindow]` calls `showControlsTemporarily`),
+///   so a player taken out and put back flashed its controls at every
+///   return to its conversation (#246), and rebuilt them for nothing.
 /// - **Pausing.** A player is paused when its line scrolls out of view,
 ///   when its conversation leaves the screen (switching between tiles on
 ///   screen pauses nothing), or when it is left without a
-///   host for `adoptionGrace` (a row rebuilt while visible re-adopts it
-///   well within that). Paused players stay live, so scrolling back shows
-///   them paused in place; the user presses play to resume.
+///   host (out of any view, or parked) for `adoptionGrace` (a row rebuilt
+///   while visible re-adopts it well within that). Paused players stay
+///   live, so scrolling back shows them paused in place, as they were left;
+///   the user presses play to resume.
 /// - **Closing the window** stops every player.
 /// - **Picking up again.** A player Vela closed by itself (the live limit,
 ///   the window closing) is remembered where it was
@@ -394,20 +406,45 @@ final class EmbedPlayerStore {
     }
 
     /// A host for `key` went away. It gives up the player's view only if it
-    /// still holds it; the view moves to another host if there is one, and
-    /// the player pauses if none adopts it within `adoptionGrace`.
+    /// still holds it (parked, if the host is still in a window); the view
+    /// moves to another host if there is one, and the player pauses if none
+    /// adopts it within `adoptionGrace`.
     func detach(_ container: PlatformView, for key: EmbedPlayerKey) {
         hosts[key]?.removeAll { $0.container == nil || $0.container === container }
         if hosts[key]?.isEmpty == true { hosts[key] = nil }
         guard let entry = entries[key] else { return }
         let view = entry.surface.view
         if view.superview === container, !entry.surface.isInFullscreen {
-            view.removeFromSuperview()
+            if let window = container.window {
+                park(view, in: window)
+            } else {
+                view.removeFromSuperview()
+            }
         }
         place(key)
-        if view.superview == nil {
+        if !Self.isHosted(view) {
             deferral(Self.adoptionGrace) { [weak self] in self?.adoptionGraceEnded(for: key) }
         }
+    }
+
+    /// `container`, a host for `key`, is about to leave its window: its row
+    /// is going away, or its conversation is leaving the screen. If it
+    /// holds the player's view, the view stays in the window, parked,
+    /// rather than leaving with it, so coming back moves it within the
+    /// window and AVKit doesn't show its controls again (#246).
+    func hostWillLeaveWindow(_ container: PlatformView, for key: EmbedPlayerKey) {
+        guard let entry = entries[key], !entry.surface.isInFullscreen, let window = container.window else { return }
+        let view = entry.surface.view
+        guard view.superview === container else { return }
+        park(view, in: window)
+    }
+
+    /// `container`, a host for `key`, moved into a window: it takes the
+    /// player's view now if it's the host for its placement (`place`
+    /// waits for a host to be in the player's window).
+    func hostMovedToWindow(_ container: PlatformView, for key: EmbedPlayerKey) {
+        if let window = container.window { noteHostWindow(window) }
+        place(key)
     }
 
     /// A host's container moved into a window: closing that window stops every player.
@@ -444,7 +481,7 @@ final class EmbedPlayerStore {
     /// only one the user started and hasn't paused, never with Reduce Motion.
     private func resumeLoop(_ key: EmbedPlayerKey, reduceMotion: Bool) {
         guard !isHeldForDrag, let entry = entries[key], case .silentLoop = entry.source, !heldLoops.contains(key), !reduceMotion,
-              placements[key] == .inline, entry.surface.view.superview != nil
+              placements[key] == .inline, Self.isHosted(entry.surface.view)
         else { return }
         entry.surface.play()
     }
@@ -527,7 +564,7 @@ final class EmbedPlayerStore {
             deferral(.zero) { [weak self] in
                 guard let self, let entry = self.entries[key] else { return }
                 self.place(key)
-                if entry.surface.view.superview == nil {
+                if !Self.isHosted(entry.surface.view) {
                     self.deferral(Self.adoptionGrace) { [weak self] in self?.adoptionGraceEnded(for: key) }
                 }
             }
@@ -535,8 +572,24 @@ final class EmbedPlayerStore {
     }
 
     private func adoptionGraceEnded(for key: EmbedPlayerKey) {
-        guard let entry = entries[key], entry.surface.view.superview == nil, !entry.surface.isInFullscreen else { return }
+        guard let entry = entries[key], !Self.isHosted(entry.surface.view), !entry.surface.isInFullscreen else { return }
         entry.surface.pause()
+    }
+
+    /// In a host: in some view, and not waiting in a parking view.
+    static func isHosted(_ view: PlatformView) -> Bool {
+        guard let superview = view.superview else { return false }
+        return !(superview is EmbedPlayerParkingView)
+    }
+
+    /// Moves `view` into `window`'s parking view, where it waits, hidden
+    /// and out of VoiceOver's reach, without leaving the window.
+    private func park(_ view: PlatformView, in window: PlatformWindow) {
+        guard let parking = EmbedPlayerParkingView.parkingView(in: window), view.superview !== parking else { return }
+        // addSubview takes it out of its host in the same turn, and the
+        // window doesn't change, so AppKit and UIKit don't tell it it moved
+        // to a window. Its frame stays as it was, for its next host.
+        parking.addSubview(view)
     }
 
     /// The newest live host for `key` at `placement`.
@@ -544,11 +597,22 @@ final class EmbedPlayerStore {
         hosts[key]?.last { $0.placement == placement && $0.container != nil }?.container
     }
 
+    /// The host `view` goes into for `placement`: the newest. A view in a
+    /// window stays in it: the newest host in that window, else in another
+    /// window; a host not in any window yet takes it once it is
+    /// (`hostMovedToWindow`), and until then it stays where it is.
+    private func destination(for key: EmbedPlayerKey, placement: EmbedPlayerPlacement, view: PlatformView) -> PlatformView? {
+        let candidates = (hosts[key] ?? []).filter { $0.placement == placement && $0.container != nil }
+        guard let window = view.window else { return candidates.last?.container }
+        return candidates.last { $0.container?.window === window }?.container
+            ?? candidates.last { $0.container?.window != nil }?.container
+    }
+
     /// Moves `key`'s view into the newest host for its placement. Without
     /// one it stays where it is.
     private func place(_ key: EmbedPlayerKey) {
         guard let entry = entries[key], let placement = placements[key], !entry.surface.isInFullscreen,
-              let target = target(for: key, placement: placement)
+              let target = destination(for: key, placement: placement, view: entry.surface.view)
         else { return }
         let view = entry.surface.view
         let moved = view.superview !== target
@@ -1023,14 +1087,29 @@ final class PlayerControllerHostView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard !isInFullscreen() else { return }
-        if window != nil, let parent = owningViewController() {
-            guard controller.parent !== parent else { return }
-            release()
-            parent.addChild(controller)
-            controller.didMove(toParent: parent)
-        } else if window == nil {
+        if window != nil {
+            adoptByOwner()
+        } else {
             release()
         }
+    }
+
+    /// Moved within its window (into its window's parking view, or from
+    /// there into a row): UIKit doesn't say it moved to a window, so the
+    /// controller follows here, to the view controller it's shown in now.
+    override func didMoveToSuperview() {
+        super.didMoveToSuperview()
+        guard window != nil, !isInFullscreen() else { return }
+        adoptByOwner()
+    }
+
+    /// Makes the controller a child of the view controller this view is
+    /// shown in, if it isn't already.
+    private func adoptByOwner() {
+        guard let parent = owningViewController(), controller.parent !== parent else { return }
+        release()
+        parent.addChild(controller)
+        controller.didMove(toParent: parent)
     }
 
     /// Takes the controller out of the view controller it was a child of.
@@ -1086,7 +1165,9 @@ extension FilePlayerSurface {
 
 /// An empty container that shows a live player's view when the player's
 /// placement matches its own. The store decides where the view goes; this
-/// only registers and unregisters. It never pauses or stops anything.
+/// only registers and unregisters, and says when its container leaves or
+/// joins a window (`EmbedPlayerContainerView`). It never pauses or stops
+/// anything.
 #if os(macOS)
 struct EmbedPlayerHost: NSViewRepresentable {
     let key: EmbedPlayerKey
@@ -1166,15 +1247,78 @@ final class EmbedPlayerContainerView: PlatformView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    // Leaving its window, it parks the player's view there first (before
+    // AppKit or UIKit tell the view it's leaving), and back in a window it
+    // takes the view again: the view never leaves the window (#246).
     #if os(macOS)
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow !== window, let registration { store?.hostWillLeaveWindow(self, for: registration.key) }
+        super.viewWillMove(toWindow: newWindow)
+    }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        if let window { store?.noteHostWindow(window) }
+        windowArrived()
     }
     #else
+    override func willMove(toWindow newWindow: UIWindow?) {
+        if newWindow !== window, let registration { store?.hostWillLeaveWindow(self, for: registration.key) }
+        super.willMove(toWindow: newWindow)
+    }
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if let window { store?.noteHostWindow(window) }
+        windowArrived()
     }
     #endif
+
+    private func windowArrived() {
+        guard let window else { return }
+        if let registration {
+            store?.hostMovedToWindow(self, for: registration.key)
+        } else {
+            store?.noteHostWindow(window)
+        }
+    }
+}
+
+/// Where a live player's view waits, hidden, while no host in its window
+/// shows it (`EmbedPlayerStore`): one per window, made the first time a
+/// player there needs it, at the back of the window's content view. Hidden,
+/// it draws nothing, takes no clicks and is out of VoiceOver's reach, and
+/// the view in it keeps its size for its next host.
+final class EmbedPlayerParkingView: PlatformView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isHidden = true
+        #if os(macOS)
+        setAccessibilityElement(false)
+        #else
+        isAccessibilityElement = false
+        isUserInteractionEnabled = false
+        #endif
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// `window`'s parking view, made if it has none. Nil for a window
+    /// without a content view.
+    static func parkingView(in window: PlatformWindow) -> EmbedPlayerParkingView? {
+        #if os(macOS)
+        guard let root = window.contentView else { return nil }
+        #else
+        // In the root view controller's view, so a player's controller
+        // stays a child of a controller whose view holds it (iOS).
+        let root: UIView = window.rootViewController?.viewIfLoaded ?? window
+        #endif
+        if let existing = root.subviews.lazy.compactMap({ $0 as? EmbedPlayerParkingView }).first { return existing }
+        let parking = EmbedPlayerParkingView(frame: .zero)
+        #if os(macOS)
+        root.addSubview(parking, positioned: .below, relativeTo: nil)
+        #else
+        root.insertSubview(parking, at: 0)
+        #endif
+        return parking
+    }
 }

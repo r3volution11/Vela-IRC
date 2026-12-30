@@ -14,9 +14,10 @@
 //
 //   app   Build & test, iOS core and the Mac accessibility audit: anything
 //         but docs the tests never read.
-//   ui    The iOS accessibility audit (about an hour on CI's runner):
+//   ui    The iOS accessibility audit (about an hour on GitHub's runner):
 //         screen code, themes, the iOS app and its UI tests, the project,
-//         the package manifest, build settings and the workflows.
+//         the package manifest, build settings, and the workflows and their
+//         actions.
 //   site  The website job (npm test, docs:build, docs:check): the website,
 //         RELEASE-NOTES.md (the changelog page), CHANGELOG.md, docs/, and
 //         the Swift sources the site's generated reference pages read.
@@ -58,6 +59,7 @@ export function touchesUI(file) {
     'Vela.xcodeproj/',
     'Config/',
     '.github/workflows/',
+    '.github/actions/',
     'scripts/ci-changes.mjs',
   ];
   return prefixes.some((prefix) => file.startsWith(prefix));
@@ -67,7 +69,7 @@ export function touchesUI(file) {
 export function touchesSite(file) {
   return file.startsWith('website/') || file === 'RELEASE-NOTES.md' || file === 'CHANGELOG.md' || file.startsWith('docs/')
     || file.startsWith('Packages/VelaKit/Sources/') || file.startsWith('.github/workflows/')
-    || file === 'scripts/ci-changes.mjs';
+    || file.startsWith('.github/actions/') || file === 'scripts/ci-changes.mjs';
 }
 
 /** The jobs `files` need; everything when `files` is null (not a pull request). */
