@@ -146,6 +146,12 @@ extension LinkSelectionTests {
         @MainActor
         private final class ShownMenus {
             var elements: [AnyObject] = []
+
+            /// Whether menu `index` shown was `element`'s. Outside `#expect`:
+            /// `===` on `AnyObject` inside it crashes Xcode 27.1's compiler.
+            func shown(_ index: Int, is element: AnyObject) -> Bool {
+                elements.indices.contains(index) && elements[index] === element
+            }
         }
 
         /// Vela's Press, as macOS 26 has it (on 27 too, for the test), with
@@ -176,16 +182,17 @@ extension LinkSelectionTests {
                 #expect(NSApp.orderedWindows.firstIndex(of: a.window)! < NSApp.orderedWindows.firstIndex(of: b.window)!, "A in front")
                 let inA = try #require(MenuPress.element("sidebar-add-menu", in: a.window))
                 let inB = try #require(MenuPress.element("sidebar-add-menu", in: b.window))
-                #expect(inA !== inB)
+                let twoMenus = inA !== inB
+                #expect(twoMenus)
 
                 #expect(inB.accessibilityPerformPress?() == true)
                 try await waitUntil { !shown.elements.isEmpty }
                 #expect(shown.elements.count == 1)
-                #expect(shown.elements.first === inB, "B's menu")
+                #expect(shown.shown(0, is: inB), "B's menu")
 
                 #expect(inA.accessibilityPerformPress?() == true)
                 try await waitUntil { shown.elements.count == 2 }
-                #expect(shown.elements.last === inA, "and A's, pressed in A")
+                #expect(shown.shown(1, is: inA), "and A's, pressed in A")
             }
         }
 
@@ -207,7 +214,7 @@ extension LinkSelectionTests {
                 #expect(inA.accessibilityPerformPress?() == true)
                 try await waitUntil { !shown.elements.isEmpty }
                 #expect(shown.elements.count == 1)
-                #expect(shown.elements.first === inA, "only A's, pressed in A")
+                #expect(shown.shown(0, is: inA), "only A's, pressed in A")
             }
         }
     }
