@@ -32,6 +32,7 @@ extension LinkSelectionTests {
         static let wide = CGSize(width: 1180, height: 760)
         static let narrow = CGSize(width: 640, height: 760)
         static let rows = 1_000
+        static let diagFrame = ProcessInfo.processInfo.environment["VELA_DIAG_FRAME"].flatMap(Int.init) ?? 16
 
         private func host(sizesOn: Bool, members: Bool = false, configure: @escaping (AppModel) -> Void = { _ in }) async throws -> KeyboardHostedWindow {
             try await KeyboardHostedWindow.show(size: Self.wide, configure: { app in
@@ -299,21 +300,74 @@ extension LinkSelectionTests {
             let hosted = try await host(sizesOn: true, members: true) { app in app.settings[.chatLayout] = own }
             defer { hosted.close() }
             let sizes = hosted.uiState.windowSizes
+            if let ms = ProcessInfo.processInfo.environment["VELA_DIAG_STEP"].flatMap(Int.init) { sizes.stepDelay = .milliseconds(ms) }
             let tile = hosted.app.activeTileID
+            DiagLog.reset()
             #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 sizes.tiles[tile] != nil && has(hosted, "Sidebar width") && has(hosted, "Member list width")
             })
             let list = try #require(list(in: hosted))
             var places: [String] = []
             let first = DragFrame(width: Self.wide.width, stall: 0, window: sizes.window?.width, style: sizes.shownLayout(in: tile, settings: hosted.app.settings))
-            let drag = try await drag(hosted, list: list, through: [Self.wide.width, 740], step: 15, tile: tile, places: &places)
+            // DIAG (temporary): what the view decided, frame by frame.
+            var diagSteps: [String] = []
+            var diagLastStep: Bool? = nil
+            var diagLastWindow: WidthClass? = nil
+            let diagClock = ContinuousClock()
+            let diagStart = diagClock.now
+            let drag = try await drag(hosted, list: list, through: [Self.wide.width, 740], step: 15, tile: tile, places: &places) {
+                let stepped = PaneRoom.shared.sidebarSteppedBack
+                let w = sizes.window?.width
+                if stepped != diagLastStep || w != diagLastWindow {
+                    diagSteps.append("t=\(Int(Self.ms(diagClock.now - diagStart)))ms width=\(Int(hosted.window.frame.width)) window=\(w.map { "\($0)" } ?? "nil") steppedBack=\(stepped)")
+                    diagLastStep = stepped
+                    diagLastWindow = w
+                }
+            }
             #expect(sizes.window?.width == .medium)
             #expect(sizes.tiles[tile]?.size.width == .narrow)
             #expect(sizes.shownLayout(in: tile, settings: hosted.app.settings) == .grouped)
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
+            let diagRail = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) {
                 hosted.window.contentView?.layoutSubtreeIfNeeded()
                 return has(hosted, "Show Sidebar") && has(hosted, "Member list width") && !has(hosted, "Sidebar width")
-            }, "the rail by the member list")
+            }
+            #expect(diagRail, "the rail by the member list")
+            if !diagRail || ProcessInfo.processInfo.environment["VELA_DIAG"] == "1" {
+                let frames = hosted.accessibilityFrames()
+                let keys = frames.keys.filter { $0.contains("Sidebar") || $0.contains("Member") || $0.contains("Show") || $0.contains("Expand") || $0.contains("width") }.sorted()
+                print("DIAG rail \(own.rawValue) ok=\(diagRail): steppedBack=\(PaneRoom.shared.sidebarSteppedBack) membersHaveRoom=\(PaneRoom.shared.membersHaveRoom) window=\(sizes.window.map { "\($0)" } ?? "nil") tile=\(sizes.tiles[tile].map { "\($0)" } ?? "nil") settled=\(sizes.isSettled) live=\(sizes.isLive) frame=\(hosted.window.frame.size) labels=\(frames.count)")
+                for key in keys { print("DIAG   \(key): \(frames[key]!)") }
+                for step in diagSteps { print("DIAG   step \(step)") }
+                // The layout itself, not the accessibility tree: the
+                // message list's width in the window (about 513 points
+                // beside the rail, about 348 beside the whole sidebar), and
+                // Vela's pick from the committed size.
+                let listView = KeyboardHostedWindow.findAll(in: hosted.host) { ($0 as? MessageKeyView)?.handler?.controller === list }.first
+                let listFrame = listView.map { $0.convert($0.bounds, to: nil) }
+                let pick = hosted.app.settings.panePick(at: sizes.window, navigation: hosted.app.settings[.navigationStyle], chosen: SizeChoices())
+                print("DIAG   list frame in window: \(listFrame.map { "\($0)" } ?? "none"); model pick: \(pick)")
+            }
+            if !diagRail {
+                DiagLog.log("--- test: the rail check failed; trace above ---")
+                DiagLog.dump()
+                DiagLog.reset()
+                // Another conversation and back: MainWindowView reads the
+                // selection, so its body runs again. If the rail comes then,
+                // the window size's commit never reached that body.
+                let vela = hosted.app.selectedBuffer
+                if let other = hosted.app.selectedSession?.buffers.first(where: { $0.kind == .channel && $0 !== vela }), let vela {
+                    hosted.app.select(other)
+                    try await hosted.settle()
+                    hosted.app.select(vela)
+                    try await hosted.settle()
+                }
+                let kicked = await RunningDeadline.wait(timeout: .seconds(10), every: .milliseconds(30)) {
+                    hosted.window.contentView?.layoutSubtreeIfNeeded()
+                    return has(hosted, "Show Sidebar") && has(hosted, "Member list width") && !has(hosted, "Sidebar width")
+                }
+                print("DIAG after another conversation and back: rail=\(kicked) steppedBack=\(PaneRoom.shared.sidebarSteppedBack)")
+                DiagLog.dump()
+            }
             let restyles = styleChanges(in: drag.frames, from: first)
             #expect(restyles == (own == .columns ? 1 : 0), "\(changes(in: drag.frames, from: first))")
             #expect(drag.letGoStyle == drag.frames.last?.style, "nothing waited for the end")
@@ -385,7 +439,7 @@ extension LinkSelectionTests {
                     let now = clock.now
                     longest = max(longest, now - last)
                     last = now
-                } while clock.now < start + .milliseconds(16)
+                } while clock.now < start + .milliseconds(Self.diagFrame)
                 let now = sizes.shownLayout(in: tile, settings: settings)
                 frames.append(DragFrame(width: width.rounded(), stall: Self.ms(longest), window: sizes.window?.width, style: now))
                 guard now != style else { continue }

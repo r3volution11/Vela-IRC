@@ -1,8 +1,11 @@
 name: CI
 
+# A CI probe, not for merging: the sidebar's rail after a drag in Columns
+# (SizeSwitchHostedTests.aDragStepsTheSidebarBackBesideTheMemberList), run
+# again and again on CI's own runner, with a trace (VELA_DIAG=1) that the
+# test prints only when the rail check fails.
+
 on:
-  push:
-    branches: [main, next, vela-2]
   pull_request:
 
 concurrency:
@@ -10,42 +13,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Which jobs a pull request needs, from the files it changes
-  # (scripts/ci-changes.mjs, which says what each one covers). A pull
-  # request that changes only docs no test reads skips the Mac jobs, and
-  # one that leaves screen code alone skips the hour-long iOS audit.
-  # Pushes to main, next and vela-2 always run everything.
-  changes:
-    name: What changed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.decide.outputs.app }}
-      ui: ${{ steps.decide.outputs.ui }}
-      site: ${{ steps.decide.outputs.site }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          filter: blob:none
-
-      - name: Check the rules
-        run: node --test scripts/ci-changes.test.mjs
-
-      - name: Decide
-        id: decide
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
-          HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || '' }}
-        run: node scripts/ci-changes.mjs >> "$GITHUB_OUTPUT"
-
-  build-and-test:
-    name: Build & test
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
+  probe:
+    name: Probe (${{ matrix.what }})
     runs-on: xcode-27
-    # About 20 minutes by 2.0; room for a slow runner.
-    timeout-minutes: 40
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - what: the test, 40 times
+            filter: aDragStepsTheSidebarBackBesideTheMemberList
+            runs: 40
+          - what: the suite, 12 times
+            filter: SizeSwitchHostedTests
+            runs: 12
+          - what: the package, once
+            filter: ""
+            runs: 1
     steps:
       - uses: actions/checkout@v5
 
@@ -53,11 +37,9 @@ jobs:
         run: |
           xcodebuild -version
           swift --version
-
-      # The Alfred workflow the app bundles must be the one its record
-      # describes (scripts/update-alfred-workflow.sh writes both).
-      - name: Bundled Alfred workflow
-        run: scripts/update-alfred-workflow.sh --check
+          sw_vers
+          defaults read com.apple.universalaccess reduceMotion || true
+          defaults read com.apple.universalaccess reduceTransparency || true
 
       - name: Cache SwiftPM
         uses: actions/cache@v4
@@ -66,282 +48,35 @@ jobs:
           key: spm-${{ runner.os }}-${{ hashFiles('Packages/VelaKit/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
 
-      - name: Package tests
-        run: swift test --package-path Packages/VelaKit
+      - name: Build the tests
+        run: swift build --package-path Packages/VelaKit --build-tests
 
-      - name: Build app
-        run: |
-          xcodebuild \
-            -project Vela.xcodeproj \
-            -scheme Vela \
-            -destination 'platform=macOS' \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-      # The Mac App Store edition (Vela-AppStore) keeps building without
-      # Sparkle. Debug, in the same derived data, so it reuses the package
-      # the step above built: only the app target compiles, in about a
-      # minute. Its Debug product is Vela-AppStore.app, beside Vela.app.
-      # scripts/verify-appstore.sh checks a Release build (docs/RELEASING.md).
-      - name: Build the Mac App Store edition
-        run: |
-          xcodebuild \
-            -project Vela.xcodeproj \
-            -scheme Vela-AppStore \
-            -destination 'platform=macOS' \
-            -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-
-  # The feature map's tests (website/scripts/features.test.ts), and on a
-  # pull request, which docs it touches (npm run impact), in this job's
-  # summary. Linux and Node only, with no npm install and no file contents
-  # but those it reads (a blobless clone): well under a minute. The report
-  # never fails the job; a stale feature map does.
-  docs-impact:
-    name: Docs impact
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-          filter: blob:none
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Feature map
-        run: node --test scripts/features.test.ts
-
-      - name: Docs to check
-        if: github.event_name == 'pull_request'
-        continue-on-error: true
+      - name: Probe
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          VELA_DIAG: "1"
+          FILTER: ${{ matrix.filter }}
+          RUNS: ${{ matrix.runs }}
         run: |
-          node scripts/impact.mjs --range "$BASE..$HEAD" > "$RUNNER_TEMP/impact.txt"
-          cat "$RUNNER_TEMP/impact.txt"
-          {
-            echo '## Docs to check'
-            echo
-            echo 'From `npm run impact` in `website/` (see [The Feature Map](https://github.com/${{ github.repository }}/blob/next/CONTRIBUTING.md#the-feature-map)).'
-            echo
-            echo '```'
-            cat "$RUNNER_TEMP/impact.txt"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # The modules that also run on iOS (the VelaKit-Core scheme), built and
-  # tested on an iPhone Simulator. The simulator is booted first, so its
-  # start-up (several seconds on a 3-core runner) doesn't eat into the
-  # tests' timeouts.
-  ios-core:
-    name: iOS core
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
-    # Builds everything from scratch on a 3-core VM: about 30 minutes by
-    # 2.0, up from 15 in 1.6.
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Boot an iPhone Simulator
-        run: |
-          xcrun simctl list runtimes
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, re, sys
-          devices = json.load(sys.stdin)["devices"]
-          # The newest plain iOS runtime (not a device-specific one).
-          runtimes = sorted((r for r in devices if re.search(r"\.iOS-\d+-\d+$", r)), reverse=True)
-          print(next(d["udid"] for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")))
-          ')
-          echo "SIMULATOR=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$UDID" -b
-
-      - name: Core tests on iOS
-        working-directory: Packages/VelaKit
-        run: |
-          xcodebuild test \
-            -scheme VelaKit-Core \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath ../../build/DerivedData-iOS \
-            CODE_SIGNING_ALLOWED=NO
-
-      # The app for iPhone and iPad (Vela Dev), which builds VelaUI for iOS
-      # too; VelaUI's tests are the Mac's for now.
-      - name: Build the iOS app
-        run: |
-          xcodebuild build \
-            -project Vela.xcodeproj \
-            -scheme Vela-iOS \
-            -configuration Debug \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath build/DerivedData-iOS \
-            CODE_SIGNING_ALLOWED=NO
-
-  # Apple's accessibility audit (performAccessibilityAudit) over the iPhone
-  # app: missing labels, low contrast, small tap targets, clipped text and
-  # Dynamic Type, on the conversation, every Settings pane, the palette,
-  # the panels, Discover, Find Channels, a Recap and the emoji picker
-  # (Vela-iOSUITests/AccessibilityAuditTests.swift). A job of its own, next
-  # to iOS core rather than after it: it builds the app again, but doesn't
-  # add its 10 or so minutes of audits to that job's. On a pull request it
-  # runs only when screen code, themes, the iOS app or the build changes
-  # (the `ui` rule in scripts/ci-changes.mjs); every push runs it.
-  ios-accessibility-audit:
-    name: iOS accessibility audit
-    needs: changes
-    if: needs.changes.outputs.ui == 'true'
-    runs-on: xcode-27
-    timeout-minutes: 75
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Boot an iPhone Simulator
-        run: |
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, re, sys
-          devices = json.load(sys.stdin)["devices"]
-          # The newest plain iOS runtime (not a device-specific one).
-          runtimes = sorted((r for r in devices if re.search(r"\.iOS-\d+-\d+$", r)), reverse=True)
-          # The iPhone the audit was tuned on (a Pro, not a Pro Max: a
-          # bigger screen has more to audit on a slow runner), else any.
-          phones = [d for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")]
-          pro = [d for d in phones if re.fullmatch(r"iPhone \d+ Pro", d["name"])]
-          print((pro or phones)[0]["udid"])
-          ')
-          echo "SIMULATOR=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$UDID" -b
-
-      - name: Build for testing
-        run: |
-          xcodebuild build-for-testing \
-            -project Vela.xcodeproj \
-            -scheme Vela-iOS \
-            -configuration Debug \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath build/DerivedData-iOS \
-            CODE_SIGNING_ALLOWED=NO
-
-      # The first launch after a cold boot can take the runner minutes
-      # (dyld and accessibility caches), past XCTest's launch limit: the
-      # first audit then fails with "does not have a process ID" though
-      # the app did start. One launch here, outside the tests, takes that.
-      - name: Launch Vela once before the audits
-        run: |
-          APP=$(find build/DerivedData-iOS/Build/Products/Debug-iphonesimulator -maxdepth 1 -name '*.app' ! -name '*-Runner.app' | head -1)
-          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
-          xcrun simctl install "$SIMULATOR" "$APP"
-          xcrun simctl launch "$SIMULATOR" "$BUNDLE" --demo
-          sleep 20
-          xcrun simctl terminate "$SIMULATOR" "$BUNDLE" || true
-
-      # A test that fails runs once more (-retry-tests-on-failure): on
-      # Dec 26 the runner couldn't quit the app between two tests ("Failed
-      # to terminate") before the next one could start, and the rerun
-      # passed. An audit finding fails both times, so it still fails here.
-      - name: Accessibility audit on iPhone
-        timeout-minutes: 50
-        run: |
-          xcodebuild test-without-building \
-            -project Vela.xcodeproj \
-            -scheme Vela-iOS \
-            -configuration Debug \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath build/DerivedData-iOS \
-            -resultBundlePath build/iOSAccessibilityAudit.xcresult \
-            -only-testing:Vela-iOSUITests/AccessibilityAuditTests \
-            -retry-tests-on-failure -test-iterations 2 \
-            CODE_SIGNING_ALLOWED=NO
-
-      # The screenshots and each issue's details, to look over a failure.
-      - name: Keep the results
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-accessibility-audit
-          path: build/iOSAccessibilityAudit.xcresult
-          retention-days: 7
-
-  # CI ONLY: Apple's accessibility audit over the Mac app
-  # (Vela-macOSUITests/AccessibilityAuditTests.swift): the main window,
-  # every Settings pane, the palette and the emoji picker. A Mac UI test
-  # launches Vela and brings it to the front, then types and clicks in it,
-  # taking the keyboard and the mouse from whoever is at the Mac; so it
-  # runs here and nowhere else. Its scheme, Vela-macOS-UITests, is its own,
-  # kept out of the Vela scheme's tests, so `xcodebuild test -scheme Vela`
-  # never runs it. Signed ad hoc, as Vela Dev is without Signing.xcconfig.
-  # It blocks, as the iPhone's does: what it finds is either fixed or
-  # excused in the test, narrowly and with its reason.
-  mac-accessibility-audit:
-    name: Mac accessibility audit
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
-    # Builds the app from scratch, then about 10 minutes of audits.
-    timeout-minutes: 55
-    steps:
-      - uses: actions/checkout@v5
-
-      # UI tests drive the Mac through Automation Mode, which would ask for
-      # a password the first time.
-      - name: Allow UI automation
-        run: sudo automationmodetool enable-automationmode-without-authentication
-
-      # A test the runner stalls (a screenshot of XCTest's that times out
-      # ends it part-way, and it fails) runs once more, as the iPhone's do;
-      # a test that passes has audited every screen to the end.
-      - name: Accessibility audit on the Mac
-        timeout-minutes: 45
-        run: |
-          xcodebuild test \
-            -project Vela.xcodeproj \
-            -scheme Vela-macOS-UITests \
-            -destination 'platform=macOS' \
-            -derivedDataPath build/DerivedData-UITests \
-            -resultBundlePath build/MacAccessibilityAudit.xcresult \
-            -retry-tests-on-failure -test-iterations 2
-
-      - name: Keep the results
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: mac-accessibility-audit
-          path: build/MacAccessibilityAudit.xcresult
-          retention-days: 7
-
-  # velairc.app: its tests, the build and the link check, as the deploy
-  # runs them (deploy-site.yml), so a pull request finds a broken page
-  # before main does.
-  website:
-    name: Website
-    needs: changes
-    if: needs.changes.outputs.site == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0 # each page's "Updated" date comes from git
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: website/package-lock.json
-
-      - run: npm ci
-      - run: npm test
-      - run: npm run docs:build
-      - run: npm run docs:check
+          cd Packages/VelaKit
+          pass=0; fail=0; other=0
+          for i in $(seq 1 "$RUNS"); do
+            start=$(date +%s)
+            if [ -n "$FILTER" ]; then
+              swift test --skip-build --filter "$FILTER" > run.log 2>&1 || true
+            else
+              swift test --skip-build > run.log 2>&1 || true
+            fi
+            secs=$(( $(date +%s) - start ))
+            col=$(grep "with the member list, columns" run.log | sed -E 's/.*columns: //; s/ \(indicative.*//')
+            if grep -q "the rail by the member list" run.log; then
+              fail=$((fail+1)); echo "run $i: FAIL ${secs}s | $col"
+              grep -E "^DIAG" run.log
+            elif grep -qE "Test aDragStepsTheSidebarBackBesideTheMemberList\(own:\) with 2 test cases passed" run.log; then
+              pass=$((pass+1)); echo "run $i: pass ${secs}s | $col"
+            else
+              other=$((other+1)); echo "run $i: OTHER ${secs}s"; grep -E "✘" run.log | head -20
+            fi
+            [ -z "$FILTER" ] && grep -E "✘" run.log | head -20
+          done
+          echo "TOTAL: pass=$pass fail=$fail other=$other of $RUNS"
+          [ "$fail" = 0 ]

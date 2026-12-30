@@ -86,7 +86,11 @@ final class WindowSizes {
 
     /// The window's size, as last committed: nil until it's measured, and
     /// while off.
-    private(set) var window: WindowSize?
+    private(set) var window: WindowSize? {
+        didSet { diagWindow = window }
+    }
+    /// DIAG (temporary): `window`, unobserved.
+    @ObservationIgnored private(set) var diagWindow: WindowSize?
     /// Each tile's size, as last committed (the window's one conversation
     /// is its one tile).
     private(set) var tiles: [TileID: TileSize] = [:]
@@ -238,6 +242,7 @@ final class WindowSizes {
             isShort: WindowSizeRules.isShort(Double(size.height), em: em, was: was?.isShort)
         )
         guard measured != pendingWindow else { return }
+        DiagLog.log("measure window \(Int(size.width)) -> \(measured.width) step=\(step != nil)")
         let isFirst = pendingWindow == nil && window == nil
         pendingWindow = measured
         changed(immediately: isFirst || newEm)
@@ -260,6 +265,7 @@ final class WindowSizes {
         self.columnsInset = columnsInset
         let measured = classified(sizes, em: em)
         guard measured != pendingTiles else { return }
+        DiagLog.log("measure tiles \(sizes.values.map { Int($0.width) }) -> \(measured.values.map { "\($0.size.width)/\($0.columnsFit)" }) step=\(step != nil)")
         // A tile split off or closed: its new neighbors restyle with it.
         let newTiles = Set(measured.keys) != Set(pendingTiles.keys)
         pendingTiles = measured
@@ -407,6 +413,7 @@ final class WindowSizes {
     /// not, and with nothing live, those it comes by. Each commit waits a
     /// frame, then looks again.
     private func flush(afterStep: Bool = false) {
+        if pendingWindow != window { DiagLog.log("flush afterStep=\(afterStep) step=\(step != nil) pendingWindow=\(pendingWindow.map { "\($0.width)" } ?? "nil")") }
         guard step == nil, live.isEmpty || commitsCrossings else { return }
         if pendingWindow != window {
             apply { window = pendingWindow }
@@ -468,10 +475,12 @@ final class WindowSizes {
 
     /// One commit, in a transaction without animation.
     private func apply(_ change: () -> Void) {
+        let before = window
         withoutAnimation {
             change()
             commitID += 1
         }
+        DiagLog.log("commit #\(commitID) window \(before.map { "\($0.width)" } ?? "nil")->\(window.map { "\($0.width)" } ?? "nil") tiles=\(tiles.values.map { "\($0.size.width)/\($0.columnsFit)" }) step=\(step != nil) live=\(!live.isEmpty)")
     }
 
     /// `change`, in a transaction that turns animations off, the views'
@@ -483,17 +492,38 @@ final class WindowSizes {
     }
 
     /// The next part, a frame from now.
-    private func afterAFrame() {
+    private func afterAFrame(_ why: String = #function, line: Int = #line) {
+        DiagLog.log("afterAFrame from line \(line) replacing=\(step != nil)")
         step?.cancel()
         let delay = stepDelay
         let sleep = sleep
         step = Task { [weak self] in
-            do { try await sleep(delay) } catch { return }
+            DiagLog.log("step task started (from line \(line)) priority=\(Task.currentPriority)")
+            do { try await sleep(delay) } catch { DiagLog.log("step task cancelled"); return }
+            DiagLog.log("step task woke (from line \(line))")
             guard let self, !Task.isCancelled else { return }
             self.step = nil
             self.flush(afterStep: true)
         }
     }
+}
+
+/// DIAG (temporary): VELA_DIAG=1 traces, kept in memory (the last 600
+/// lines) and printed by a test that fails; VELA_DIAG=print prints them.
+enum DiagLog {
+    nonisolated(unsafe) static let mode = ProcessInfo.processInfo.environment["VELA_DIAG"]
+    nonisolated(unsafe) static let isOn = mode == "1" || mode == "print"
+    nonisolated(unsafe) static let start = ProcessInfo.processInfo.systemUptime
+    nonisolated(unsafe) static var lines: [String] = []
+    static func log(_ message: @autoclosure () -> String) {
+        guard isOn else { return }
+        let line = "DIAGT \(Int((ProcessInfo.processInfo.systemUptime - start) * 1000)) \(message())"
+        if mode == "print" { print(line) }
+        lines.append(line)
+        if lines.count > 600 { lines.removeFirst(lines.count - 600) }
+    }
+    static func reset() { lines = [] }
+    static func dump() { for line in lines { print(line) } }
 }
 
 extension WindowSizes {

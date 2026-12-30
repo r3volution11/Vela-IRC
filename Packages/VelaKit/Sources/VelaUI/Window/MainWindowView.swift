@@ -71,6 +71,7 @@ struct MainWindowView: View {
         // are off, and until the window is measured.
         let pick = settings.panePick(at: uiState.windowSizes.window, navigation: style.navigationStyle, chosen: style.bySize.windowLayout)
         let byRail = pick == .railByMembers
+        let _ = DiagLog.log("body window=\(uiState.windowSizes.window.map { "\($0.width)" } ?? "nil") pick=\(pick)")
 
         // The window's width as it's laid out, for what fits (unread with
         // Keep Both Open, the Mac's default, which lays out as it always has).
@@ -81,6 +82,7 @@ struct MainWindowView: View {
                 pick: pick
             )
             let stepsBack = wide.sidebarStepsBack
+            let _ = DiagLog.log("geo width=\(Int(proxy.size.width)) pick=\(pick) stepsBack=\(stepsBack) now=\(uiState.windowSizes.diagWindow.map { "\($0.width)" } ?? "nil")")
             HStack(spacing: 0) {
                 if usesSidebar {
                     // Stepped back, it keeps its width under the
