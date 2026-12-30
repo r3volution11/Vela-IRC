@@ -48,6 +48,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ### For Contributors
 
+- **Pull requests' Mac jobs can run on the maintainer's Mac,** each in a throwaway Tart VM made to match GitHub's `xcode-27` image, instead of waiting for GitHub's Mac runners. Only while it's switched on and was heard from in the last 15 minutes, and only for pull requests from this repository: pushes and forks keep GitHub's runners. ([#240]; `scripts/ci-runner/`, `.github/actions/mac-runner`, `.github/workflows/ci.yml`, `.github/workflows/media-sites.yml`)
 - **The snow's Core Animation test holds on a busy runner.** Core Animation works out every `presentation()` in a turn of the run loop for one moment, which can be well before the test reads the clock when other tests hold the main thread, so `coreAnimationPutsTheFlakesWhereTheStillDoes` compared the flakes with the still at a time that had passed. It now finds the one snow time, within a second of the clock's, that puts every flake where the still has it. ([#247]; issue [#245]; `VelaUITests/HolidaySnowTests.swift`)
 - **Stills show the real Moon: `--demo-moon-today`.** The GIF ada posts in #vela runs through a month of the Moon's phases, so each screenshot caught it on whatever frame was playing, mostly dark crescents, and no two agreed. With `--demo-moon-today` (and `--demo`), it holds the frame for the real Moon on the demo's date, at `--demo-clock`'s time if given: the phase is worked out after Meeus's *Astronomical Algorithms* (within an hour of the U.S. Naval Observatory's phases in 2026 and 2027), and matched to each frame's lit share and lit side, measured from the frames (NASA's are north up, as from the northern hemisphere). The frame is served at the same address as a GIF of two frames, so it keeps its GIF badge. The website's screenshot scripts pass it; clips don't, so the GIF still plays there, and without the flag nothing changes. ([#241]; `DemoMoon.swift`, `DemoMedia.swift`, `DemoMoonTests`, `website/scripts/screenshots.sh`, `website/scripts/screenshots-ios.sh`)
 - **Automation runs never bounce Vela Dev in the Dock.** Launched in the background with `--demo --no-activate`, Vela Dev's Dock icon bounced whenever it opened a sheet, such as Quick Connect in `--link-self-test` or the format editor in Settings → Messages, until someone clicked it: AppKit asks for attention itself when a sheet opens in a window of an app in the background. Those runs now drop every attention request. ([#233]; issue [#230]; `VelaUI/Automation/AutomationSupport.swift`: `AttentionRequests`)
@@ -226,6 +227,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#235]: https://github.com/r3volution11/Vela-IRC/pull/235
 [#238]: https://github.com/r3volution11/Vela-IRC/issues/238
 [#239]: https://github.com/r3volution11/Vela-IRC/pull/239
+[#240]: https://github.com/r3volution11/Vela-IRC/pull/240
 [#241]: https://github.com/r3volution11/Vela-IRC/pull/241
 [#245]: https://github.com/r3volution11/Vela-IRC/issues/245
 [#246]: https://github.com/r3volution11/Vela-IRC/issues/246
