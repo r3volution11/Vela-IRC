@@ -141,7 +141,7 @@ On iPhone and iPad, tapping an image or a GIF shows it full screen, over everyth
 - **Zoom** by pinching, or double-tap (double-tap again to fit). Drag to look around a zoomed image.
 - **Close** it by swiping up or down, or with **Close** at the top left.
 - **Tap the image** to show or hide its buttons: **Play** or **Pause** for an animation, **Copy Image** (**Copy Link** for a GIF from a GIF site), **Open in Browser**, and **Share**, whose sheet can save the image to Photos.
-- **With a keyboard,** <kbd>⌘+</kbd> and <kbd>⌘−</kbd> zoom, <kbd>⌘0</kbd> shows the actual size and <kbd>Esc</kbd> closes it.
+- **With a keyboard,** <kbd>⌘+</kbd> and <kbd>⌘−</kbd> zoom, <kbd>⌘0</kbd> shows the actual size and <kbd>Esc</kbd> or <kbd>⌘W</kbd> closes it. The viewer has the keys while it's open, even when they were in the message box, so nothing you type goes in behind it, and closing it gives them back. Another command, such as <kbd>⌘P</kbd> or <kbd>⇧⌘]</kbd>, closes the viewer first, so you see what it does.<Device ipad> In the menu bar, <kbd>⌘W</kbd> is **File → Close Image** while it's open.</Device>
 - **With VoiceOver,** the image is read as the conversation reads it. Swipe up or down on it to zoom, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; the escape gesture closes it. With VoiceOver or Switch Control on, the buttons stay.
 
 On a Mac, clicking an image opens it full size over Vela's window; <kbd>Esc</kbd>, or a click outside it, closes it.
