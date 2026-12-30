@@ -104,4 +104,27 @@ final class MenuReviewTests: XCTestCase {
             open("Moderate", as: "person-moderate", theme)
         }
     }
+
+    /// What VoiceOver gets of each open menu, with and without icons, and
+    /// the menus at the largest text size, whatever it takes to reach them.
+    func testReadAloud() throws {
+        try XCTSkipIf(look.isEmpty, "VELA_MENU_ICONS isn't set")
+        continueAfterFailure = true
+        func say(_ menu: String) {
+            settle(1)
+            for item in app.buttons.allElementsBoundByIndex + app.switches.allElementsBoundByIndex where item.isHittable {
+                print("MENU \(look) \(menu) | \(item.label) | \(item.value ?? "") | \(item.isEnabled) | \(item.identifier)")
+            }
+            shot("read-\(menu)", "Vela Night")
+        }
+        launch("Vela Night", isPhone ? ["--panel", "sidebar"] : [])
+        press(row("#swift"), "#swift"); say("channel")
+        launch("Vela Night")
+        let message = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'can you review the sidebar rail PR'")).firstMatch
+        for _ in 0..<8 where !(message.exists && message.isHittable) { app.swipeDown(velocity: .slow); settle(1) }
+        press(message, "the message"); say("message")
+        launch("Vela Night", isPhone ? ["--panel", "members"] : ["--set", "memberList.visible=true"])
+        press(app.buttons["kenji"].firstMatch, "kenji"); say("person")
+    }
 }

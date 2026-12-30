@@ -87,12 +87,13 @@ struct MenuTopRow<Items: View>: View {
     var body: some View {
         Group {
             #if os(iOS)
-            ControlGroup { items }.controlGroupStyle(.menu)
+            // Inside the group: it styles its own buttons, whatever's
+            // asked for around it.
+            ControlGroup { items.menuIcons(.main) }.controlGroupStyle(.menu)
             #else
-            items
+            items.menuIcons(.main)
             #endif
         }
-        .menuIcons(.main)
         if !(continuesOnMac && Platform.isMac) { Divider() }
     }
 }
