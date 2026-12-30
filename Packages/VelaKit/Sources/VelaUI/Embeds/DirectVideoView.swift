@@ -265,10 +265,11 @@ struct DirectVideoView: View {
         store.stop(playerKey)
     }
 
-    /// The first frame, decoded off the main actor.
+    /// The first frame, decoded off the main actor. Demo mode's videos come
+    /// from the app's bundle (`DemoMedia`).
     @concurrent
     private static func makePoster(_ url: URL, maxPixelSize: Int) async throws -> CGImage {
-        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: DemoMedia.playableURL(for: url)))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: maxPixelSize, height: maxPixelSize)
         return try await generator.image(at: .zero).image

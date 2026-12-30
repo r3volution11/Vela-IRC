@@ -226,9 +226,14 @@ final class AppInstances {
         #endif
         let arguments = ProcessInfo.processInfo.arguments
         let demo = UserDefaults.standard.bool(forKey: "VelaDemoMode") || arguments.contains("--demo")
-        // The scroll benchmark's media comes from local stand-ins, set up
-        // before anything can fetch.
-        if ScrollBenchmark.isActive { ScrollBenchmark.prepareMedia() }
+        // The scroll benchmark's media comes from local stand-ins, and the
+        // demo's from the files bundled with it (`DemoMedia`), set up before
+        // anything can fetch.
+        if ScrollBenchmark.isActive {
+            ScrollBenchmark.prepareMedia()
+        } else if demo {
+            DemoMedia.install()
+        }
         // --demo-clock 9:41: the demo reads as if it's 9:41 today. Set
         // before its content is made, which counts back from it.
         if demo, let time = DemoArguments.clock(from: arguments) { DemoClock.start(at: time) }

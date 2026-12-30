@@ -175,10 +175,10 @@ nonisolated private struct DemoRecapScript {
             overview: [
                 Sentence(anchor: "theme engine landed", text: "kenji landed the token-based theme engine, and Palenight with the grouped layout is a hit."),
                 Sentence(anchor: "doug: can you review", text: "wren is waiting on your review of the sidebar rail PR."),
-                Sentence(anchor: "Crab Nebula", text: "theo's Crab Nebula photo is the reference for the Ocean theme."),
+                Sentence(anchor: "Barents Sea", text: "theo's photo of a plankton bloom in the Barents Sea is the reference for the Ocean theme."),
             ],
             notes: [
-                Note(anchor: "that's the vibe for the Ocean theme", kind: .decision, text: "The Crab Nebula photo sets the look for the Ocean theme."),
+                Note(anchor: "that's the vibe for the Ocean theme", kind: .decision, text: "The Barents Sea bloom sets the look for the Ocean theme."),
                 Note(anchor: "chathistory + reactions", kind: .question, text: "Which IRCv3 specs come first? lukas wants chathistory and reactions."),
                 Note(anchor: "on it", kind: .followUp, text: "Review wren's sidebar rail PR.", owner: "doug"),
             ],
@@ -188,11 +188,12 @@ nonisolated private struct DemoRecapScript {
         ),
         "#media": DemoRecapScript(
             overview: [
-                Sentence(anchor: "preview sizes are split up", text: "Links, videos and images now each have their own preview size, and Standard is the new default link card."),
+                Sentence(anchor: "photo thread", text: "kenji opened a photo thread, and ada posted a moving version of her valley wallpaper."),
+                Sentence(anchor: "the sun's been busy", text: "theo shared an article about a filament erupting off the sun."),
             ],
             notes: [
-                Note(anchor: "preview sizes are split up", kind: .decision, text: "Links, videos and images each get their own preview size."),
-                Note(anchor: "link cards come in", kind: .decision, text: "Standard is the default link card size."),
+                Note(anchor: "reported both to network staff", kind: .decision, text: "The spam links go to network staff, and nobody opens them."),
+                Note(anchor: "aurora watch tonight", kind: .followUp, text: "Watch for the aurora tonight.", owner: "marisol"),
             ]
         ),
         "#macdev": DemoRecapScript(
