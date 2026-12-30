@@ -1035,8 +1035,14 @@ public final class AppModel: SessionHost {
     /// allowed domain lists that the next launch will migrate into it
     /// (merged the way `SettingsMigration` merges them). Parsed once per
     /// settings value: `previewContext(for:)` runs in every embed view's body.
+    /// Reads (and observes) only the keys the merge reads, so those bodies
+    /// run again for a change to these, not to any setting.
     public var siteRules: SiteRules {
-        let source = SettingsMigration.migrated(settings.values, rules: [.mergeDomainListsIntoSiteRules])[
+        var values: [String: JSONValue] = [:]
+        for key in SettingsMigration.mergeDomainListsKeys {
+            values[key] = settings.value(forKey: key)
+        }
+        let source = SettingsMigration.migrated(values, rules: [.mergeDomainListsIntoSiteRules])[
             SettingKey<[String: JSONValue]>.mediaSiteRules.key
         ]?.objectValue ?? [:]
         if let cache = siteRulesCache, cache.source == source { return cache.rules }

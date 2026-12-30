@@ -68,6 +68,15 @@ public enum SettingsMigration {
         .tileDividerDragChoice,
     ]
 
+    /// The keys ``Rule/mergeDomainListsIntoSiteRules`` reads and writes:
+    /// `media.siteRules` and the two lists it takes in. What reads the
+    /// merged rules reads these alone, rather than every setting.
+    public static let mergeDomainListsKeys = [
+        SettingKey<[String: JSONValue]>.mediaSiteRules.key,
+        LegacyKey.blockedDomains,
+        LegacyKey.allowedDomains,
+    ]
+
     /// `values` with `rules` applied.
     public static func migrated(_ values: [String: JSONValue], rules: [Rule] = rules) -> [String: JSONValue] {
         var migrated = values

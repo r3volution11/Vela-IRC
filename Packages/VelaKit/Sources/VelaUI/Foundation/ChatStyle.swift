@@ -34,7 +34,12 @@ public struct ChatStyle: Equatable {
     public var columnsTimestampPosition: TimestampPosition = .left
     /// What the custom layout draws each message with (`chat.customFormat`
     /// and, for your own, `chat.messageTemplate`, `chat.actionTemplate`
-    /// and `chat.noticeTemplate`), parsed once.
+    /// and `chat.noticeTemplate`), parsed once: in a conversation's rows
+    /// (`CustomTemplatesStyle`) and Settings' previews only. The style the
+    /// windows hand every view leaves it at the fallback's (`init(settings:)`),
+    /// so a keystroke in the format editor, or a Nick width step, runs what
+    /// shows the templates and nothing else (#217); see
+    /// ``withCustomTemplates(from:)``.
     public var customTemplates: MessageTemplateSet = .fallback
     public var joinPart: JoinPartDisplay = .collapse
     public var colorNicks = true
@@ -141,14 +146,6 @@ public struct ChatStyle: Equatable {
         classicTimestampPosition = settings[.chatTimestampPositionClassic]
         groupedTimestampPosition = settings[.chatTimestampPositionGrouped]
         columnsTimestampPosition = settings[.chatTimestampPositionColumns]
-        customTemplates = Self.customTemplates(
-            format: settings[.chatCustomFormat],
-            custom: MessageTemplateSources(
-                message: settings[.chatMessageTemplate],
-                action: settings[.chatActionTemplate],
-                notice: settings[.chatNoticeTemplate]
-            )
-        )
         joinPart = settings[.chatShowJoinPart]
         colorNicks = settings[.chatColorNicks]
         colorNicksInText = settings[.chatColorNicksInText]
@@ -338,9 +335,37 @@ public struct ChatStyle: Equatable {
 
     // MARK: Custom layout
 
-    /// The templates last parsed, and what they came from: the style is
-    /// made again on every settings change, and the templates only parse
-    /// again when one of theirs does.
+    /// The custom layout's templates as `settings` have them: the format's
+    /// own (`chat.customFormat`), or for your own, `chat.messageTemplate`,
+    /// `chat.actionTemplate` and `chat.noticeTemplate`, which only then are
+    /// read (and observed).
+    @MainActor
+    public static func customTemplates(in settings: SettingsStore) -> MessageTemplateSet {
+        let format = settings[.chatCustomFormat]
+        guard format == .custom else {
+            return customTemplates(format: format, custom: MessageTemplateSources(message: ""))
+        }
+        return customTemplates(format: format, custom: MessageTemplateSources(
+            message: settings[.chatMessageTemplate],
+            action: settings[.chatActionTemplate],
+            notice: settings[.chatNoticeTemplate]
+        ))
+    }
+
+    /// The style with the custom layout's templates from `settings`, in the
+    /// custom layout; as it is in the others, whose rows never read them,
+    /// so then nothing about the templates is observed.
+    @MainActor
+    public func withCustomTemplates(from settings: SettingsStore) -> ChatStyle {
+        guard layout == .custom else { return self }
+        var style = self
+        style.customTemplates = Self.customTemplates(in: settings)
+        return style
+    }
+
+    /// The templates last parsed, and what they came from: each conversation
+    /// and preview asks for them, and they only parse again when one of
+    /// theirs changes.
     @MainActor private static var templateMemo: (format: CustomMessageFormat, custom: MessageTemplateSources, templates: MessageTemplateSet)?
 
     @MainActor

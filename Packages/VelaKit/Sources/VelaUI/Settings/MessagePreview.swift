@@ -10,7 +10,20 @@ import VelaTheme
 /// A short sample conversation rendered with the live chat style (layout,
 /// fonts, spacing, timestamps, join/part display, nick colors, avatars,
 /// formatting and large emoji), so Messages settings preview instantly.
+/// In the custom layout, with its templates (`CustomTemplatesStyle`).
 struct MessageSamplePreview: View {
+    /// The first lines only, for a shorter preview (the setup guide's);
+    /// nil for all of them.
+    var lineCount: Int?
+
+    var body: some View {
+        MessageSampleLines(lineCount: lineCount)
+            .modifier(CustomTemplatesStyle())
+    }
+}
+
+/// ``MessageSamplePreview``'s lines, in the style it's given.
+private struct MessageSampleLines: View {
     @Environment(\.theme) private var theme
     @Environment(\.chatStyle) private var style
     @Environment(\.reducesMotion) private var reduceMotion
