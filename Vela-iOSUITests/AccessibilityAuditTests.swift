@@ -139,6 +139,15 @@ final class AccessibilityAuditTests: XCTestCase {
     /// Audits what's on screen now, with a screenshot to go with what it
     /// finds. Issues `AuditExemption.all` excuses are logged, not failed.
     ///
+    /// Every other issue fails the test, reported here (`report`) rather
+    /// than by XCTest, which reports an issue with a screenshot of its
+    /// element and ends the test where it is when it can't take one (an
+    /// element off the screen; #195). Nothing here expects a failure that
+    /// ends the test, such as the audit's own screenshot timing out on a
+    /// stalled runner: it fails the test, inside the activity that names
+    /// the screen and the pass it cut short. CI runs a failed test once
+    /// more (`-retry-tests-on-failure`).
+    ///
     /// - Parameter front: A panel, the palette or a popover over the
     ///   conversation, or a sheet over a screen: what's on screen to audit,
     ///   with what's behind it dimmed or covered.
@@ -150,14 +159,16 @@ final class AccessibilityAuditTests: XCTestCase {
         add(shot)
         let app = app!
         let front = front.flatMap { element in (try? element.snapshot()).map { FrontSurface($0, element: element) } }
-        let handler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+        reported = []
+        let handler: (XCUIAccessibilityAuditIssue) -> Bool = { [unowned self] issue in
             let finding = AuditFinding(issue, screen: name, front: front, in: app)
             if let exemption = AuditExemption.all.first(where: { $0.covers(finding) }) {
                 print("Accessibility audit, \(name): excused \(finding.summary): \(exemption.reason)")
                 return true
             }
             print("Accessibility audit, \(name): ISSUE \(finding.summary)")
-            return false
+            report(finding, screen: name, file: file, line: line)
+            return true
         }
         // In passes, each naming its issues' elements before the next one
         // starts: the clipped-text, contrast and Dynamic Type checks change
@@ -194,11 +205,11 @@ final class AccessibilityAuditTests: XCTestCase {
             // measure a sheet mid-redraw (Quick Connect's header, on 26.5).
             if types != passes.first { settle() }
             let checks = AuditFinding.names(of: types)
-            // Tries that timed out or whose screenshot stalled: three, and
-            // the test fails. The long screens get five: on CI's runner,
-            // Settings → Messages' clipped-text pass ran out of time three
-            // times running (run 50453980111), and its Dynamic Type pass got
-            // through only on the third, in 12.6 s of the audit's 15.
+            // Tries that timed out: three, and the test fails. The long
+            // screens get five: on CI's runner, Settings → Messages'
+            // clipped-text pass ran out of time three times running (run
+            // 50453980111), and its Dynamic Type pass got through only on
+            // the third, in 12.6 s of the audit's 15.
             let attempts = Self.heavyScreens.contains(name) ? 5 : 3
             var attempt = 0
             // A try right after one that timed out can start while the
@@ -219,25 +230,17 @@ final class AccessibilityAuditTests: XCTestCase {
                         held.summaries.append(finding.summary)
                         return true
                     } : handler
-                    if try auditPass(types, passHandler) {
-                        if held.summaries.isEmpty {
-                            print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
-                            break
-                        }
-                        print("Accessibility audit, \(name): \(checks), tried again after a timeout, found \(held.summaries.joined(separator: "; ")); checking again on a settled screen")
-                        afterTimeout = false
-                        waitForTheTimedOutAudit(name)
-                        continue
+                    try XCTContext.runActivity(named: "Accessibility audit, \(name): \(checks)") { _ in
+                        try app.performAccessibilityAudit(for: types, passHandler)
                     }
-                    attempt += 1
-                    if attempt < attempts {
-                        print("Accessibility audit, \(name): \(checks): Xcode's screenshot timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again")
-                    } else {
-                        XCTFail("The audit of \(name) didn't run (\(checks)): Xcode's screenshot timed out \(attempts) times", file: file, line: line)
+                    if held.summaries.isEmpty {
+                        print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
                         break
                     }
-                    afterTimeout = true
+                    print("Accessibility audit, \(name): \(checks), tried again after a timeout, found \(held.summaries.joined(separator: "; ")); checking again on a settled screen")
+                    afterTimeout = false
                     waitForTheTimedOutAudit(name)
+                    continue
                 } catch let error as NSError where error.code == -56 {
                     attempt += 1
                     if attempt < attempts {
@@ -256,34 +259,18 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
-    /// One pass of the audit. On a stalled runner, Xcode's own screenshot
-    /// request inside the audit can time out ("Failed to get screenshot:
-    /// Timed out while requesting screenshot"). That says nothing about
-    /// Vela, and the pass checked nothing, so it's expected here and comes
-    /// back as `false`, to be tried again; every other issue, findings
-    /// included, fails the test as usual.
-    private func auditPass(_ types: XCUIAccessibilityAuditType, _ handler: @escaping (XCUIAccessibilityAuditIssue) -> Bool) throws -> Bool {
-        let stalled = StalledScreenshot()
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        options.issueMatcher = { issue in
-            guard issue.compactDescription.contains("Failed to get screenshot") else { return false }
-            stalled.happened = true
-            return true
-        }
-        // An error the audit throws (-56, out of time) is caught inside and
-        // thrown again after: thrown inside XCTExpectFailure's block, XCTest
-        // records it as a failure before the caller can try the pass again.
-        var thrown: (any Error)?
-        XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
-            do {
-                try app.performAccessibilityAudit(for: types, handler)
-            } catch {
-                thrown = error
-            }
-        }
-        if let thrown { throw thrown }
-        return !stalled.happened
+    /// What this screen's audit has reported: a pass tried again after a
+    /// timeout finds the same issues again.
+    private var reported: Set<String> = []
+
+    /// Fails the test for an issue the audit found. Never asks XCTest for a
+    /// screenshot of its element; the screen's is attached as the audit
+    /// starts.
+    private func report(_ finding: AuditFinding, screen: String, file: StaticString, line: UInt) {
+        guard reported.insert(finding.summary).inserted else { return }
+        var issue = XCTIssue(type: .assertionFailure, compactDescription: "Accessibility audit, \(screen): \(finding.summary)")
+        issue.sourceCodeContext = XCTSourceCodeContext(location: XCTSourceCodeLocation(filePath: "\(file)", lineNumber: Int(line)))
+        record(issue)
     }
 
     private static func seconds(since start: Date) -> String {
@@ -1031,11 +1018,6 @@ struct AuditExemption {
             reason: "A network's name as its people write it; the audit takes \"Libera.Chat\" for a file name"
         ) { $0.label == "Libera.Chat" },
     ]
-}
-
-/// Whether a pass's screenshot timed out, set from XCTest's issue matcher.
-private final class StalledScreenshot: @unchecked Sendable {
-    var happened = false
 }
 
 /// What a try right after a timed-out one found, held for a second look.

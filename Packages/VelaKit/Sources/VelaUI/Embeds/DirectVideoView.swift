@@ -137,8 +137,11 @@ struct DirectVideoView: View {
         // and site. Hidden instead, its selectable text's AppKit views (on
         // the Mac) still named the message list as their parent without
         // being among its children, which the accessibility audit flags.
+        // Text, said so: without a trait, macOS 26 gives the element no
+        // role at all (AXUnknown), which the audit flags there.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(EmbedActions.displayHost(linkURL))")
+        .accessibilityAddTraits(.isStaticText)
     }
 
     private var playerArea: some View {

@@ -296,6 +296,9 @@ jobs:
       - name: Allow UI automation
         run: sudo automationmodetool enable-automationmode-without-authentication
 
+      # A test the runner stalls (a screenshot of XCTest's that times out
+      # ends it part-way, and it fails) runs once more, as the iPhone's do;
+      # a test that passes has audited every screen to the end.
       - name: Accessibility audit on the Mac
         timeout-minutes: 45
         run: |
@@ -304,7 +307,8 @@ jobs:
             -scheme Vela-macOS-UITests \
             -destination 'platform=macOS' \
             -derivedDataPath build/DerivedData-UITests \
-            -resultBundlePath build/MacAccessibilityAudit.xcresult
+            -resultBundlePath build/MacAccessibilityAudit.xcresult \
+            -retry-tests-on-failure -test-iterations 2
 
       - name: Keep the results
         if: failure()
