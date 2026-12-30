@@ -19,6 +19,7 @@
 // screen draws text sharper, which the contrast check reads differently.
 
 import AppKit
+import ApplicationServices
 import XCTest
 
 /// Apple's accessibility audit (`performAccessibilityAudit`) over Vela on
@@ -417,6 +418,9 @@ struct UnlistedElement {
     let value: String
     /// The role of the parent it names, which doesn't list it.
     let parentRole: String
+    /// Where it is on the screen, when the accessibility API says: what
+    /// tells one unlisted group from another in the log.
+    let frame: CGRect?
 
     @MainActor
     init?(_ issue: XCUIAccessibilityAuditIssue) {
@@ -424,7 +428,7 @@ struct UnlistedElement {
         let elementSelector = NSSelectorFromString("axElement")
         guard issue.responds(to: elementSelector),
               let element = issue.perform(elementSelector)?.takeUnretainedValue(),
-              let attributes = Self.attributes(of: element, ["AXRole", "AXSubrole", "AXValue", "AXParent"]),
+              let attributes = Self.attributes(of: element, ["AXRole", "AXSubrole", "AXValue", "AXParent", "AXPosition", "AXSize"]),
               let role = attributes["AXRole"] as? String
         else { return nil }
         self.role = role
@@ -432,10 +436,32 @@ struct UnlistedElement {
         value = attributes["AXValue"] as? String ?? ""
         let parent = attributes["AXParent"].flatMap { Self.attributes(of: $0 as AnyObject, ["AXRole"]) }
         parentRole = parent?["AXRole"] as? String ?? ""
+        if let origin = Self.point(attributes["AXPosition"]), let size = Self.size(attributes["AXSize"]) {
+            frame = CGRect(origin: origin, size: size)
+        } else {
+            frame = nil
+        }
     }
 
     var summary: String {
-        "\(role)\(subrole.isEmpty ? "" : "/\(subrole)") \"\(value.prefix(60))\" under \(parentRole.isEmpty ? "nothing" : parentRole)"
+        let place = frame.map { " at (\(Int($0.minX)), \(Int($0.minY)), \(Int($0.width))×\(Int($0.height)))" } ?? ""
+        return "\(role)\(subrole.isEmpty ? "" : "/\(subrole)") \"\(value.prefix(60))\" under \(parentRole.isEmpty ? "nothing" : parentRole)\(place)"
+    }
+
+    /// A position or size as the accessibility interface gives it: an
+    /// `NSValue`, or an `AXValue`.
+    private static func point(_ value: Any?) -> CGPoint? {
+        if let value = value as? NSValue { return value.pointValue }
+        guard let value, CFGetTypeID(value as CFTypeRef) == AXValueGetTypeID() else { return nil }
+        var point = CGPoint.zero
+        return AXValueGetValue(value as! AXValue, .cgPoint, &point) ? point : nil
+    }
+
+    private static func size(_ value: Any?) -> CGSize? {
+        if let value = value as? NSValue { return value.sizeValue }
+        guard let value, CFGetTypeID(value as CFTypeRef) == AXValueGetTypeID() else { return nil }
+        var size = CGSize.zero
+        return AXValueGetValue(value as! AXValue, .cgSize, &size) ? size : nil
     }
 
     @MainActor
@@ -636,6 +662,13 @@ struct AuditExemption {
         ) { finding in
             finding.screen.hasPrefix("palette")
                 && (finding.unlisted.map { ["AXScrollArea", "AXTextArea"].contains($0.role) && $0.parentRole == "AXGroup" } ?? false)
+        },
+        AuditExemption(
+            type: .parentChild,
+            reason: "The main window behind the palette, as above: an AppKit view SwiftUI hosts in a message's row (an animated GIF's frames, drawn on a layer of their own, as #vela's has since demo mode's media is bundled) still names the message list as its parent. Without the palette the list lists it, and the main window's own audit checks it; VoiceOver reads the GIF's own element, \"Animated image\""
+        ) { finding in
+            finding.screen.hasPrefix("palette")
+                && (finding.unlisted.map { $0.role == "AXGroup" && $0.parentRole == "AXOpaqueProviderGroup" } ?? false)
         },
         AuditExemption(
             type: .contrast,
