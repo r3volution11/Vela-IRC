@@ -5,6 +5,7 @@
 #if os(macOS)
 import AppKit
 #else
+import GameController
 import UIKit
 #endif
 import SwiftUI
@@ -71,6 +72,11 @@ struct SettingsEditorView: View {
         guard editor.focusSearchRequest != editor.handledFocusSearchRequest else { return }
         editor.handledFocusSearchRequest = editor.focusSearchRequest
         guard editor.mode == .ui else { return }
+        #if os(iOS)
+        // Arriving from a link or Settings' search, only with a keyboard:
+        // otherwise the on-screen one would come up over the list unasked.
+        guard GCKeyboard.coalesced != nil else { return }
+        #endif
         searchFocus &+= 1
     }
 

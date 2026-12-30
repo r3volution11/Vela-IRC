@@ -544,7 +544,8 @@ extension View {
     func suggestionAnchor(_ anchor: SuggestionAnchor) -> some View { self }
 }
 
-/// A plain field until the iOS Settings screen brings its suggestions.
+/// A plain field until the iOS Settings screen brings its suggestions. It
+/// takes the keys when asked, as the Mac's does.
 struct SuggestionTextField: View {
     @Binding var text: String
     var placeholder: String
@@ -555,6 +556,9 @@ struct SuggestionTextField: View {
     var anchor: SuggestionAnchor?
     var monospaced = false
     var fontSize: CGFloat = 13
+    /// Bump to move keyboard focus here: Advanced's ⌘F, and a tap on the
+    /// box around the field. Without this, ⌘F did nothing on iPhone and
+    /// iPad (#207).
     var focusRequest = 0
     var onPick: (TokenSuggestion) -> Void = { _ in }
     var onSubmit: () -> Void = {}
@@ -562,17 +566,31 @@ struct SuggestionTextField: View {
     var onCancel: () -> Bool = { false }
     var onFocusChange: (Bool) -> Void = { _ in }
 
+    @FocusState private var isFocused: Bool
+
     var body: some View {
         TextField(placeholder, text: $text)
             .font(.system(size: fontSize, design: monospaced ? .monospaced : .default))
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .focused($isFocused)
+            .onChange(of: focusRequest) { isFocused = true }
             .onSubmit(onSubmit)
             .accessibilityLabel(accessibilityLabel)
             // Tall enough to tap: a token field gives it a line of 20
             // points, inside the field's padding, which this reaches into.
             .frame(minHeight: 28)
             .contentShape(Rectangle())
+            .background {
+                // Esc (or ⌘.) clears what's typed, as on the Mac, rather
+                // than closing Settings around it; in an empty field it
+                // goes on to Settings.
+                if isFocused, !text.isEmpty {
+                    Button("Clear") { _ = onCancel() }
+                        .keyboardShortcut(.cancelAction)
+                        .shortcutOnly()
+                }
+            }
     }
 }
 
