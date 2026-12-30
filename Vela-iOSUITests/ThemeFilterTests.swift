@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import Vision
 import XCTest
 
 /// Settings → Appearance's theme filter (All, Dark, Light, High Contrast).
@@ -64,7 +63,7 @@ final class ThemeFilterTests: XCTestCase {
         let lines = try recognizedLines(in: filter.frame)
         let read = lines.joined(separator: " ")
         for choice in Self.choices {
-            XCTAssertTrue(lines.contains { $0.contains(choice.replacingOccurrences(of: " ", with: "")) }, "\(choice) whole in the filter, which reads: \(read)")
+            XCTAssertTrue(lines.contains { Self.letters($0).contains(Self.letters(choice)) }, "\(choice) whole in the filter, which reads: \(read)")
         }
         XCTAssertFalse(read.contains("…") || read.contains("..."), "nothing cut short in the filter, which reads: \(read)")
 
@@ -180,16 +179,21 @@ final class ThemeFilterTests: XCTestCase {
     }
 
     /// Just the letters and digits, lowercased: what text recognition reads
-    /// the same whatever it makes of spaces and hyphens.
+    /// the same whatever it makes of spaces and hyphens. A capital I counts
+    /// as an l, which it's drawn like: the iOS 26.5 Simulator's Vision read
+    /// the filter's "All" as "AIl".
     private static func letters(_ text: String) -> String {
-        String(text.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
+        let folded = text.replacingOccurrences(of: "I", with: "l").lowercased()
+        return String(folded.unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
     }
 
     /// Drags the page up, a part of a screen at a time with no fling, until
-    /// `element` is in full view under the navigation bar.
+    /// `element` is in full view under the navigation bar. At the largest
+    /// text size on a 375-point iPhone with iOS 26.5 the theme filter starts
+    /// some 2,900 points down, 13 drags of about 190.
     private func scrollIntoView(_ element: XCUIElement, below bar: XCUIElement, in app: XCUIApplication) {
         let window = app.windows.firstMatch
-        for _ in 0..<12 {
+        for _ in 0..<24 {
             let frame = element.frame
             if frame.minY >= bar.frame.maxY + 8, frame.maxY <= window.frame.maxY - 120 { return }
             let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
@@ -201,15 +205,7 @@ final class ThemeFilterTests: XCTestCase {
 
     /// The lines of text on the screen in `frame`, spaces taken out.
     private func recognizedLines(in frame: CGRect) throws -> [String] {
-        let image = XCUIScreen.main.screenshot().image
-        let scale = image.scale
-        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
-        let crop = try XCTUnwrap(image.cgImage?.cropping(to: pixels.integral), "the screen in \(frame)")
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: crop).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string.replacingOccurrences(of: " ", with: "") }
+        try ScreenText.lines(in: frame).map { $0.replacingOccurrences(of: " ", with: "") }
     }
 
     private func shot(_ name: String) {

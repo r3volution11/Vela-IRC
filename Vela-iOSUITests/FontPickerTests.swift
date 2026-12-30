@@ -2,7 +2,6 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-import Vision
 import XCTest
 
 /// Settings → Messages' font pickers at the larger text sizes (#69). On a
@@ -70,7 +69,7 @@ final class FontPickerTests: XCTestCase {
             // Whole where it's drawn, read off the screen: every word of the
             // choice, each line whole words of it ("Sys-" over "tem" isn't),
             // nothing cut short.
-            let lines = try recognizedLines(in: frame.insetBy(dx: -4, dy: 0).intersection(window))
+            let lines = try ScreenText.lines(in: frame.insetBy(dx: -4, dy: 0).intersection(window))
             let words = Set(choice.split(separator: " ").map { Self.letters(String($0)) })
             let read = lines.joined(separator: " / ")
             print("\(title) at \(size): \(frame), reads \(read)")
@@ -114,19 +113,6 @@ final class FontPickerTests: XCTestCase {
     /// the same whatever it makes of spaces and brackets.
     private static func letters(_ text: String) -> String {
         String(text.lowercased().unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
-    }
-
-    /// The lines of text on the screen in `frame`.
-    private func recognizedLines(in frame: CGRect) throws -> [String] {
-        let image = XCUIScreen.main.screenshot().image
-        let scale = image.scale
-        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
-        let crop = try XCTUnwrap(image.cgImage?.cropping(to: pixels.integral), "the screen in \(frame)")
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = false
-        try VNImageRequestHandler(cgImage: crop).perform([request])
-        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
     }
 
     private func shot(_ name: String) {

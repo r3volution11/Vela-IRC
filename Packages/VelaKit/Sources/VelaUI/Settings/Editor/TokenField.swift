@@ -2,6 +2,9 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+#if os(iOS)
+import GameController
+#endif
 import SwiftUI
 import VelaTheme
 
@@ -171,6 +174,11 @@ struct TokenField: View {
         var model = TokenFieldModel(values: values, allowsMultiple: allowsMultiple)
         model.remove(value)
         onChange(model.values)
+        #if os(iOS)
+        // Back to the field only with a keyboard: a tap on × shouldn't
+        // bring up the on-screen one.
+        guard GCKeyboard.coalesced != nil else { return }
+        #endif
         focusRequest &+= 1
     }
 
