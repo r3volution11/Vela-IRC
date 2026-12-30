@@ -57,6 +57,25 @@ extension View {
         self
         #endif
     }
+
+    /// Makes a menu's label one accessibility element on the Mac, so the
+    /// menu is one menu button, named by its `.accessibilityLabel`. For the
+    /// label of a `Menu` drawn with `.buttonStyle(.plain)` or a button style
+    /// of Vela's own that's made of more than one piece: words and a
+    /// chevron, a glyph and words.
+    ///
+    /// SwiftUI makes each element in such a label a menu button of its own,
+    /// each with the menu's name and actions: "Where: #vela ⌄" was three,
+    /// and VoiceOver stopped on each, on macOS 26 (#215). Nothing it draws
+    /// changes. iPhone and iPad are left as they were.
+    @ViewBuilder
+    func menuLabelIsOneElement() -> some View {
+        #if os(macOS)
+        accessibilityElement(children: .ignore)
+        #else
+        self
+        #endif
+    }
 }
 
 #if os(macOS)

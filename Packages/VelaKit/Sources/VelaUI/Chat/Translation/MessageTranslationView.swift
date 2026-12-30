@@ -108,6 +108,7 @@ private struct TranslationCaption: View {
             .font(style.font(size: max(9, style.fontSize - 2.5)))
             .foregroundStyle(theme[hovering ? ThemeKey.chatSecondaryForeground : ThemeKey.chatTimestamp])
             .contentShape(Rectangle())
+            .menuLabelIsOneElement()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

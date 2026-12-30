@@ -475,6 +475,7 @@ private struct RecapScopeBar: View {
             }
         } label: {
             RecapScopeLabel(name: "Where", value: whereTitle(scope))
+                .menuLabelIsOneElement()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -510,6 +511,7 @@ private struct RecapScopeBar: View {
             Button("Custom…") { showsCustomSpan = true }
         } label: {
             RecapScopeLabel(name: "When", value: scope.span.title)
+                .menuLabelIsOneElement()
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
