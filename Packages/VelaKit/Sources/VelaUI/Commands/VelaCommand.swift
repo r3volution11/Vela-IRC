@@ -195,7 +195,7 @@ struct CommandMenuButton: View {
     }
 
     var body: some View {
-        Button(command.resolvedMenuTitle) { [command] in MenuInvocation.run(command.perform) }
+        Button(command.resolvedMenuTitle) { [command] in MenuInvocation.run(command) }
             .keyboardShortcut(command.shortcut)
             .disabled(!command.isEnabled)
     }
@@ -208,14 +208,29 @@ struct CommandMenuButton: View {
 /// UIKit runs an iPad's menu bar item and its shortcut alike, so one
 /// chosen there by touch counts as well. The palette and Search or
 /// Commands run commands themselves, as they always have.
+///
+/// On iPhone and iPad, the image viewer closes first: it covers the
+/// window, and a command acted on what's behind it, out of sight. Close
+/// Tab (⌘W) asked to remove the channel behind it, ⇧⌘] went on to another
+/// conversation, and ⌘P opened Go to Conversation under it, with the keys.
+/// ⌘W closes the viewer alone, what's in front, as it closes Settings;
+/// the viewer's own keys, Esc, ⌘+, ⌘− and ⌘0, come to it before the menus'.
 @MainActor
 enum MenuInvocation {
     private(set) static var isRunning = false
 
-    static func run(_ perform: () -> Void) {
+    static func run(_ command: VelaCommand) {
+        #if os(iOS)
+        if ImageViewer.isShowing {
+            let closesTab = command.id == "file.closeTab"
+            // At once before another command, so what it shows shows.
+            ImageViewer.dismiss(animated: closesTab)
+            if closesTab { return }
+        }
+        #endif
         isRunning = true
         defer { isRunning = false }
-        perform()
+        command.perform()
     }
 }
 

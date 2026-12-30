@@ -195,14 +195,14 @@ struct PaletteShortcutTests {
         let uiState = UIState()
         let (catalog, themes) = catalog(uiState)
         defer { try? FileManager.default.removeItem(at: themes) }
-        MenuInvocation.run(catalog.goToConversation.perform)
+        MenuInvocation.run(catalog.goToConversation)
         #expect(uiState.commandPalette == .buffers)
         #expect(uiState.commandPaletteByShortcut)
         #expect(!MenuInvocation.isRunning, "only while the command runs")
         // Pressed again, it closes.
-        MenuInvocation.run(catalog.goToConversation.perform)
+        MenuInvocation.run(catalog.goToConversation)
         #expect(uiState.commandPalette == nil)
-        MenuInvocation.run(catalog.selectTheme.perform)
+        MenuInvocation.run(catalog.selectTheme)
         #expect(uiState.commandPalette == .themes)
         #expect(uiState.commandPaletteByShortcut)
     }

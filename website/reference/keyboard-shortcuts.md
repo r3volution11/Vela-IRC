@@ -134,7 +134,7 @@ In an empty tile, where you choose a conversation:
 | --- | --- |
 | Add Network… | <kbd>⇧⌘N</kbd> |
 | Find Channels… | <kbd>⌘J</kbd> |
-| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>. With Settings in front it closes Settings, and with another sheet or Activity in front it does nothing. It never closes Vela's window</Device> | <kbd>⌘W</kbd> |
+| Close the tab: what its **×** does (remove a channel, leave it on a bouncer, hide a detached one, close a conversation), asking first where that asks. Nothing on a network's console, which has no **×**<Device touch>. With Settings or the image viewer in front it closes that, and with another sheet or Activity in front it does nothing. It never closes Vela's window</Device> | <kbd>⌘W</kbd> |
 | Close the window <Badge text="Mac" /> | <kbd>⇧⌘W</kbd> |
 | Move the channel or conversation one place left or right (up or down in the sidebar) | <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd> |
 | Move the network one place left or right (up or down in the sidebar) | <kbd>⌃⌥⌘[</kbd> / <kbd>⌃⌥⌘]</kbd> |
@@ -395,7 +395,9 @@ In the full-screen image viewer:
 | --- | --- |
 | Zoom in / out | <kbd>⌘+</kbd> / <kbd>⌘−</kbd> |
 | Actual size | <kbd>⌘0</kbd> |
-| Close | <kbd>Esc</kbd> |
+| Close | <kbd>Esc</kbd> or <kbd>⌘W</kbd> |
+
+Any other command, such as <kbd>⌘P</kbd> or <kbd>⇧⌘]</kbd>, closes the viewer first.
 
 ## Standard macOS Shortcuts <Badge text="Mac" /> {#standard-macos-shortcuts}
 

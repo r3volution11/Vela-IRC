@@ -33,6 +33,10 @@ enum ImageViewer {
     /// closing it gives them back.
     private static weak var keysBefore: UIView?
 
+    /// Whether the viewer is open: a command from the menu bar closes it
+    /// first (`MenuInvocation`).
+    static var isShowing: Bool { controller != nil }
+
     static func present(_ item: ImageViewerItem, theme: ResolvedTheme, reduceMotion: Bool) {
         dismiss(animated: false)
         guard let presenter = topViewController() else { return }
