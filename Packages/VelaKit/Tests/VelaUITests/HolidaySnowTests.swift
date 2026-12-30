@@ -215,20 +215,30 @@ struct HolidaySnowTests {
             try await Task.sleep(for: .milliseconds(50))
         }
         // Its own reading of each flake, against the still's sums at the
-        // same snow time.
+        // same snow time. Core Animation works out every presentation() in a
+        // turn of the run loop for one moment, which on a busy runner, where
+        // other tests hold the main thread, can be well before this reads the
+        // clock (#245). So the test looks for the one snow time, within a
+        // second of the clock's, at which every flake is where the still has
+        // it. (fallingSnowIsWhereTheStillWouldBe checks the clock itself.)
         let now = view.flakes.convertTime(CACurrentMediaTime(), from: nil)
-        var checked = 0
-        for (flake, layer) in zip(SnowField.depth.flakes, sublayers) {
-            guard let shown = layer.presentation() else { continue }
-            let y = try #require(stillFall(flake, at: now, window: .always))
-            let x = flake.x + SnowField.sway(of: flake, at: now)
-            #expect(abs(shown.position.y / 380 - y) < 0.01)
-            #expect(abs(shown.position.x / 600 - x) < 0.01)
-            let opacity = flake.opacity * SnowField.sideFade(x: flake.x) * SnowField.heightFade(y: y)
-            #expect(abs(Double(shown.opacity) - opacity) < 0.05)
-            checked += 1
+        let shown = zip(SnowField.depth.flakes, sublayers).compactMap { flake, layer in
+            layer.presentation().map { (flake: flake, layer: $0) }
         }
-        #expect(checked == sublayers.count)
+        #expect(shown.count == sublayers.count)
+        func isWhereTheStillIs(_ flake: SnowField.Flake, _ layer: CALayer, at time: Double) -> Bool {
+            guard let y = stillFall(flake, at: time, window: .always) else { return false }
+            let x = flake.x + SnowField.sway(of: flake, at: time)
+            let opacity = flake.opacity * SnowField.sideFade(x: flake.x) * SnowField.heightFade(y: y)
+            return abs(Double(layer.position.y) / 380 - y) < 0.01
+                && abs(Double(layer.position.x) / 600 - x) < 0.01
+                && abs(Double(layer.opacity) - opacity) < 0.05
+        }
+        let times = Array(stride(from: now - 1, through: now + 0.1, by: 0.005))
+        let fits = times.map { time in shown.filter { isWhereTheStillIs($0.flake, $0.layer, at: time) }.count }
+        let best = fits.max() ?? 0
+        let bestTime = times[fits.firstIndex(of: best) ?? 0]
+        #expect(best == shown.count, "At best, \(best) of \(shown.count) flakes are where the still has them, at \(bestTime); the clock read \(now).")
     }
     #endif
 

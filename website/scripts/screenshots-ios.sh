@@ -286,6 +286,10 @@ clock="09:41"
 # as it does most of the year, with no December snow or Santa, whatever the
 # month (WebsiteScreenshotTests' shots give the same day).
 holiday="2026-05-12"
+# The moon GIF in #vela holds the real Moon's phase that morning, rather than
+# whichever frame was playing, so every shot of a run shows the same Moon
+# (WebsiteScreenshotTests' shots too).
+moon=--demo-moon-today
 
 work="$(mktemp -d -t vela-screenshots-ios)"
 created=()                   # the Simulators this run made, by UDID
@@ -483,7 +487,7 @@ shot() {
   shift 4
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --demo-clock "$clock" --holiday-date "$holiday" --window-sizes off --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --holiday-date "$holiday" "$moon" --window-sizes off --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
     ! sleep "$settle" ||
     ! { [[ $udid != "$ipad" ]] || { status_time "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
@@ -503,7 +507,7 @@ shot() {
 # wait for a cold start or for the demo's images to download.
 warm_up() {
   appearance "$1" night
-  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" \
+  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" "$moon" \
     --window-sizes off --theme "Vela Night" --preset modern >/dev/null
   sleep $(( settle + 8 ))
 }
