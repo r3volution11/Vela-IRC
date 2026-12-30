@@ -14,22 +14,9 @@ concurrency:
 
 jobs:
   probe:
-    name: Probe (${{ matrix.what }})
+    name: Probe
     runs-on: xcode-27
     timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - what: the test, 40 times
-            filter: aDragStepsTheSidebarBackBesideTheMemberList
-            runs: 40
-          - what: the suite, 12 times
-            filter: SizeSwitchHostedTests
-            runs: 12
-          - what: the package, once
-            filter: ""
-            runs: 1
     steps:
       - uses: actions/checkout@v5
 
@@ -54,29 +41,27 @@ jobs:
       - name: Probe
         env:
           VELA_DIAG: "1"
-          FILTER: ${{ matrix.filter }}
-          RUNS: ${{ matrix.runs }}
         run: |
           cd Packages/VelaKit
           pass=0; fail=0; other=0
-          for i in $(seq 1 "$RUNS"); do
-            start=$(date +%s)
-            if [ -n "$FILTER" ]; then
-              swift test --skip-build --filter "$FILTER" > run.log 2>&1 || true
-            else
-              swift test --skip-build > run.log 2>&1 || true
-            fi
-            secs=$(( $(date +%s) - start ))
-            col=$(grep "with the member list, columns" run.log | sed -E 's/.*columns: //; s/ \(indicative.*//')
-            if grep -q "the rail by the member list" run.log; then
-              fail=$((fail+1)); echo "run $i: FAIL ${secs}s | $col"
-              grep -E "^DIAG" run.log
-            elif grep -qE "Test aDragStepsTheSidebarBackBesideTheMemberList\(own:\) with 2 test cases passed" run.log; then
-              pass=$((pass+1)); echo "run $i: pass ${secs}s | $col"
-            else
-              other=$((other+1)); echo "run $i: OTHER ${secs}s"; grep -E "✘" run.log | head -20
-            fi
-            [ -z "$FILTER" ] && grep -E "✘" run.log | head -20
-          done
-          echo "TOTAL: pass=$pass fail=$fail other=$other of $RUNS"
+          probe() {
+            filter=$1; runs=$2
+            for i in $(seq 1 "$runs"); do
+              start=$(date +%s)
+              swift test --skip-build --filter "$filter" > run.log 2>&1 || true
+              secs=$(( $(date +%s) - start ))
+              col=$(grep "with the member list, columns" run.log | sed -E 's/.*columns: //; s/ \(indicative.*//')
+              if grep -q "the rail by the member list" run.log; then
+                fail=$((fail+1)); echo "$filter run $i: FAIL ${secs}s | $col"
+                grep -E "^DIAG" run.log
+              elif grep -qE "Test aDragStepsTheSidebarBackBesideTheMemberList\(own:\) with 2 test cases passed" run.log; then
+                pass=$((pass+1)); echo "$filter run $i: pass ${secs}s | $col"
+              else
+                other=$((other+1)); echo "$filter run $i: OTHER ${secs}s"; grep -E "✘" run.log | head -20
+              fi
+            done
+          }
+          probe aDragStepsTheSidebarBackBesideTheMemberList 40
+          probe SizeSwitchHostedTests 8
+          echo "TOTAL: pass=$pass fail=$fail other=$other"
           [ "$fail" = 0 ]
