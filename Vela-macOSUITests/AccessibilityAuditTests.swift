@@ -15,8 +15,10 @@
 // virtual Mac (a Tart VM, which never takes the focus of the Mac it runs
 // on): enable Automation Mode there, turn on Reduce Motion and Reduce
 // Transparency as CI's runner has them, and run the same `xcodebuild
-// test` as the CI job. CI's runner draws its screen at 1x; a VM's Retina
-// screen draws text sharper, which the contrast check reads differently.
+// test` as the CI job. CI's runner draws its screen at 1x, 1024×768; a
+// VM's Retina screen draws text sharper, which the contrast check reads
+// differently, so give the VM a 1x screen of that size first (`tart set
+// <vm> --display 1024x768px`).
 
 import AppKit
 import XCTest
@@ -85,21 +87,35 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// Audits what's on screen now, with a screenshot to go with what it
     /// finds. Issues `AuditExemption.all` excuses are logged, not failed.
+    ///
+    /// Every other issue fails the test, reported here (`report`) rather
+    /// than by XCTest: XCTest reports an issue with a screenshot of its
+    /// element, and for an element off the screen (a row scrolled above
+    /// the window's top) it can't take one. It then ends the test where it
+    /// is, unaudited past that point (run 52683304242, #195). Nothing here
+    /// expects a failure that ends the test, such as a screenshot of the
+    /// audit's own that timed out on a stalled runner: it fails the test,
+    /// inside the activity that names the screen and the pass it cut short.
+    /// CI runs a failed test once more (`-retry-tests-on-failure`), so a
+    /// stall on its own doesn't fail the job.
     private func audit(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         settle()
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        let screenshot = XCUIScreen.main.screenshot()
+        let shot = XCTAttachment(screenshot: screenshot)
         shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
         let app = app!
-        let handler: (XCUIAccessibilityAuditIssue) -> Bool = { issue in
+        reported = []
+        let handler: (XCUIAccessibilityAuditIssue) -> Bool = { [unowned self] issue in
             let finding = AuditFinding(issue, screen: name, in: app)
             if let exemption = AuditExemption.all.first(where: { $0.covers(finding) }) {
                 print("Accessibility audit, \(name): excused \(finding.summary): \(exemption.reason)")
                 return true
             }
             print("Accessibility audit, \(name): ISSUE \(finding.summary)")
-            return false
+            report(finding, on: screenshot, file: file, line: line)
+            return true
         }
         // Contrast on its own, second: an element drawn again while it's
         // checked is a new one, which an issue found before can no longer
@@ -116,16 +132,11 @@ final class AccessibilityAuditTests: XCTestCase {
             for attempt in 1...3 {
                 let start = Date()
                 do {
-                    if try auditPass(types, handler) {
-                        print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
-                        break
+                    try XCTContext.runActivity(named: "Accessibility audit, \(name): \(checks)") { _ in
+                        try app.performAccessibilityAudit(for: types, handler)
                     }
-                    if attempt < 3 {
-                        print("Accessibility audit, \(name): \(checks): Xcode's screenshot timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again")
-                    } else {
-                        XCTFail("The audit of \(name) didn't run (\(checks)): Xcode's screenshot timed out three times", file: file, line: line)
-                    }
-                    waitForTheTimedOutAudit(name)
+                    print("Accessibility audit, \(name): \(checks) took \(Self.seconds(since: start))")
+                    break
                 } catch let error as NSError where error.code == -56 {
                     if attempt < 3 {
                         print("Accessibility audit, \(name): \(checks) timed out after \(Self.seconds(since: start)) (attempt \(attempt)), trying again: \(error)")
@@ -141,34 +152,36 @@ final class AccessibilityAuditTests: XCTestCase {
         }
     }
 
-    /// One pass of the audit. On a stalled runner, Xcode's own screenshot
-    /// request inside the audit can time out ("Failed to get screenshot:
-    /// Timed out while requesting screenshot"). That says nothing about
-    /// Vela, and the pass checked nothing, so it's expected here and comes
-    /// back as `false`, to be tried again; every other issue, findings
-    /// included, fails the test as usual.
-    private func auditPass(_ types: XCUIAccessibilityAuditType, _ handler: @escaping (XCUIAccessibilityAuditIssue) -> Bool) throws -> Bool {
-        let stalled = StalledScreenshot()
-        let options = XCTExpectedFailure.Options()
-        options.isStrict = false
-        options.issueMatcher = { issue in
-            guard issue.compactDescription.contains("Failed to get screenshot") else { return false }
-            stalled.happened = true
-            return true
+    /// What this screen's audit has reported: a pass tried again after a
+    /// timeout finds the same issues again.
+    private var reported: Set<String> = []
+
+    /// Fails the test for an issue the audit found, with the part of the
+    /// screen's screenshot that shows its element (none for an element off
+    /// the screen). Never asks XCTest for a screenshot of the element.
+    private func report(_ finding: AuditFinding, on screenshot: XCUIScreenshot, file: StaticString, line: UInt) {
+        guard reported.insert(finding.summary).inserted else { return }
+        var issue = XCTIssue(type: .assertionFailure, compactDescription: "Accessibility audit, \(finding.screen): \(finding.summary)")
+        issue.sourceCodeContext = XCTSourceCodeContext(location: XCTSourceCodeLocation(filePath: "\(file)", lineNumber: Int(line)))
+        if let image = Self.part(of: screenshot.image, showing: finding.frame) {
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "Element"
+            attachment.lifetime = .keepAlways
+            issue.add(attachment)
         }
-        // An error the audit throws (-56, out of time) is caught inside and
-        // thrown again after: thrown inside XCTExpectFailure's block, XCTest
-        // records it as a failure before the caller can try the pass again.
-        var thrown: (any Error)?
-        XCTExpectFailure("CI's runner stalled Xcode's screenshot, so the pass runs again", options: options) {
-            do {
-                try app.performAccessibilityAudit(for: types, handler)
-            } catch {
-                thrown = error
-            }
-        }
-        if let thrown { throw thrown }
-        return !stalled.happened
+        record(issue)
+    }
+
+    /// The part of a screenshot of the main screen that shows `frame`, in
+    /// the screen's points; nil when none of it is on that screen.
+    private static func part(of image: NSImage, showing frame: CGRect) -> NSImage? {
+        guard !frame.isNull, let screen = NSScreen.screens.first,
+              let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let scale = CGFloat(cgImage.width) / screen.frame.width
+        let pixels = CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.height * scale)
+            .integral.intersection(CGRect(x: 0, y: 0, width: cgImage.width, height: cgImage.height))
+        guard !pixels.isEmpty, let part = cgImage.cropping(to: pixels) else { return nil }
+        return NSImage(cgImage: part, size: NSSize(width: pixels.width / scale, height: pixels.height / scale))
     }
 
     private static func seconds(since start: Date) -> String {
@@ -330,7 +343,9 @@ struct AuditFinding {
                 + app.buttons.matching(identifier: XCUIIdentifierFullScreenWindow).allElementsBoundByIndex).map(\.frame)
             : []
         touchBars = !frame.isNull && frame.minY < 40 ? app.touchBars.allElementsBoundByIndex.map(\.frame) : []
-        drawnContrast = issue.auditType == .contrast && DrawnContrast.isOneX
+        // Only for an element wholly on a screen: XCTest can't screenshot
+        // one past the screen's edge, and ends the test when it tries.
+        drawnContrast = issue.auditType == .contrast && DrawnContrast.isOneX && DrawnContrast.isOnAScreen(frame)
             ? issue.element.flatMap { DrawnContrast.lowestTextContrast(in: $0.screenshot().image) }
             : nil
     }
@@ -473,6 +488,17 @@ struct UnlistedElement {
 enum DrawnContrast {
     @MainActor
     static var isOneX: Bool { (NSScreen.main?.backingScaleFactor ?? 2) < 1.5 }
+
+    /// Whether all of `frame` (in XCTest's points, from the top left of the
+    /// main screen) is on one screen.
+    @MainActor
+    static func isOnAScreen(_ frame: CGRect) -> Bool {
+        guard !frame.isNull, let main = NSScreen.screens.first else { return false }
+        return NSScreen.screens.contains { screen in
+            let area = screen.frame
+            return CGRect(x: area.minX, y: main.frame.maxY - area.maxY, width: area.width, height: area.height).contains(frame)
+        }
+    }
 
     /// The lowest contrast against the background of the colors the text
     /// is drawn in; nil for an image with nothing but its background.
@@ -661,9 +687,4 @@ struct AuditExemption {
                 && !finding.label.isEmpty && finding.element?.isEnabled == true
         },
     ]
-}
-
-/// Whether a pass's screenshot timed out, set from XCTest's issue matcher.
-private final class StalledScreenshot: @unchecked Sendable {
-    var happened = false
 }
