@@ -254,7 +254,7 @@ shot media-restrictions   1280x800 1400 --theme "Vela Night" --preset modern --s
 shot media-blur           1280x800 1400 --theme "Vela Night" --preset modern --select "#vela-offtopic" \
   --set 'translation.autoTranslate=[]'
 # #macdev's two unread lines are GIFs; open at the newest so both are in
-# view. Each shows its first frame (the snapshot can't draw video).
+# view. Each shows its first frame (a snapshot is a still).
 shot media-gifs           1280x800 1400 --theme "Vela Night" --preset modern --select "#macdev" \
   --set chat.openAt=newest
 
