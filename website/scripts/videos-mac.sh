@@ -36,13 +36,18 @@
 # are put back at the end. Config/Secrets.xcconfig never goes into the
 # VM: the build carries no GIF key, and the flows don't need one.
 #
-# Each recording is cut to its window (a point in from the edges, with the
-# corners squared), scaled to 1280 pixels wide (Recap's window: 1170) and
-# encoded by video-encode.zsh, H.264 with no audio, its end faded back to
-# its first frame so it loops. First it goes through
-# video-tools/cadence.zsh: a recording that came out choppy (frames missed
-# in steady motion, or a freeze and then a jump) isn't made into a clip, and the script says so;
-# VELA_VIDEO_CADENCE=report prints the numbers and encodes it anyway.
+# A take that screencapture cut short (it stopped before the flow ended:
+# it's no longer running when the flow ends, or the recording is more
+# than a second shorter than the flow) is recorded again, up to three
+# takes in all (VELA_VIDEO_TAKES), never padded out to its length; after
+# that the flow isn't made. Each recording is cut to its window (a point
+# in from the edges, with the corners squared), scaled to 1280 pixels wide
+# (Recap's window: 1170) and encoded by video-encode.zsh, H.264 with no
+# audio, its end faded back to its first frame so it loops. First it goes
+# through video-tools/cadence.zsh: a recording that came out choppy
+# (frames missed in steady motion, or a freeze and then a jump) isn't made
+# into a clip, and the script says so; VELA_VIDEO_CADENCE=report prints
+# the numbers and encodes it anyway.
 # VELA_VIDEO_WORK=<folder> keeps the raw recordings. Needs Tart, ffmpeg and cwebp, and the VM's SSH
 # key in ~/.tart/vela-ssh; not the network in the VM (the demo's media is
 # bundled with the app, DemoMedia.swift).
@@ -176,15 +181,52 @@ corners() {
   print -r -- "format=gbrp,geq=r='if($cond,r($sx,Y),r(X,Y))':g='if($cond,g($sx,Y),g(X,Y))':b='if($cond,b($sx,Y),b(X,Y))'"
 }
 
+# A recording has frames only where the screen changed, though
+# screencapture writes a still screen's about once a second, and it starts
+# a moment after the flow does: a whole take comes out 0.1-0.3 s shorter
+# than the flow ran (37 takes measured), and the rest of its last frame is
+# held for that. A take more than max_short seconds shorter was cut short (#196): in
+# the VM, screencapture now and then stops by itself a few seconds in, and
+# holding its last frame would freeze the clip part-way (cadence.zsh,
+# reading the recording, passes it). It's recorded again, up to $takes
+# times in all (VELA_VIDEO_TAKES).
+max_short=1.0
+takes=${VELA_VIDEO_TAKES:-3}
+
+# take <flow>: records the flow once, into $work. Status 0 for a whole
+# take; 75 for one cut short (mac-flows.zsh found screencapture gone at the
+# end, or the recording is more than max_short shorter than the flow);
+# 1 when the flow failed.
+take() {
+  local flow=$1 mov="$work/$1.mov" ran=0 recorded length
+  vmssh "mkdir -p /tmp/vela-videos && VELA_VIDEO_THEME=${(qq)theme} zsh ~/vtools/mac-flows.zsh $flow /tmp/vela-videos/$flow.mov" || ran=$?
+  (( ran == 0 )) || return $(( ran == 75 ? 75 : 1 ))
+  vmget "/tmp/vela-videos/$flow.mov" "$mov" && vmget "/tmp/vela-videos/$flow.mov.rect" "$mov.rect" &&
+    vmget "/tmp/vela-videos/$flow.mov.length" "$mov.length" || return 1
+  recorded=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$mov")
+  length=$(<"$mov.length")
+  if (( length - recorded > max_short )); then
+    printf 'mac-%s: the recording is %.1f s of the flow'"'"'s %.1f s: screencapture stopped early\n' $flow $recorded $length >&2
+    return 75
+  fi
+}
+
 failed=()
 for flow in "${flows[@]}"; do
-  echo "Recording $flow…"
-  if ! vmssh "mkdir -p /tmp/vela-videos && VELA_VIDEO_THEME=${(qq)theme} zsh ~/vtools/mac-flows.zsh $flow /tmp/vela-videos/$flow.mov"; then
+  made=0 outcome=0
+  for (( attempt = 1; attempt <= takes; attempt++ )); do
+    echo "Recording $flow…${${attempt:#1}:+ (take $attempt of $takes)}"
+    outcome=0
+    take $flow || outcome=$?
+    (( outcome == 0 )) && { made=1; break }
+    (( outcome == 75 )) || break
+    if (( attempt < takes )); then echo "mac-$flow: take $attempt was cut short; recording it again" >&2; fi
+  done
+  if (( ! made )); then
+    (( outcome == 75 )) && echo "mac-$flow: cut short $takes times running" >&2
     failed+=("$flow"); continue
   fi
   mov="$work/$flow.mov"
-  vmget "/tmp/vela-videos/$flow.mov" "$mov" && vmget "/tmp/vela-videos/$flow.mov.rect" "$mov.rect" &&
-    vmget "/tmp/vela-videos/$flow.mov.length" "$mov.length" || { failed+=("$flow"); continue }
   # The window, a point in from its edges, at most 1280 pixels wide.
   IFS=, read -r _ _ w h <"$mov.rect"
   IFS=x read -r pw ph < <(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0:s=x "$mov")
@@ -194,8 +236,8 @@ for flow in "${flows[@]}"; do
   (( width % 2 )) && (( width -= 1 ))
   height=$(( int(rint(width * h / w / 2.0)) * 2 ))
   filters="crop=$(( pw - 2 * inset )):$(( ph - 2 * inset )):${inset}:${inset},scale=${width}:${height}:flags=lanczos,$(corners $width $height $(( int(ceil(14.0 * width / w)) )))"
-  # A recording has frames only where the screen changed, so its still end
-  # is missing: the last frame, held for as long as the flow ran on.
+  # The rest of its last frame, held for the flow's length (at most
+  # max_short seconds, which take checked).
   recorded=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$mov")
   length=$(<"$mov.length")
   (( length > recorded + 0.05 )) && filters="tpad=stop_mode=clone:stop_duration=$(( length - recorded )),$filters"
