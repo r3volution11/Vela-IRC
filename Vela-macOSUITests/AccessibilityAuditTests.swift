@@ -421,6 +421,8 @@ struct UnlistedElement {
     /// Where it is on the screen, when the accessibility API says: what
     /// tells one unlisted group from another in the log.
     let frame: CGRect?
+    /// Its accessibility identifier, if it has one.
+    let identifier: String
 
     @MainActor
     init?(_ issue: XCUIAccessibilityAuditIssue) {
@@ -428,7 +430,7 @@ struct UnlistedElement {
         let elementSelector = NSSelectorFromString("axElement")
         guard issue.responds(to: elementSelector),
               let element = issue.perform(elementSelector)?.takeUnretainedValue(),
-              let attributes = Self.attributes(of: element, ["AXRole", "AXSubrole", "AXValue", "AXParent", "AXPosition", "AXSize"]),
+              let attributes = Self.attributes(of: element, ["AXRole", "AXSubrole", "AXValue", "AXParent", "AXFrame", "AXPosition", "AXSize", "AXIdentifier"]),
               let role = attributes["AXRole"] as? String
         else { return nil }
         self.role = role
@@ -436,20 +438,31 @@ struct UnlistedElement {
         value = attributes["AXValue"] as? String ?? ""
         let parent = attributes["AXParent"].flatMap { Self.attributes(of: $0 as AnyObject, ["AXRole"]) }
         parentRole = parent?["AXRole"] as? String ?? ""
-        if let origin = Self.point(attributes["AXPosition"]), let size = Self.size(attributes["AXSize"]) {
+        if let rect = Self.rect(attributes["AXFrame"]) {
+            frame = rect
+        } else if let origin = Self.point(attributes["AXPosition"]), let size = Self.size(attributes["AXSize"]) {
             frame = CGRect(origin: origin, size: size)
         } else {
             frame = nil
         }
+        identifier = attributes["AXIdentifier"] as? String ?? ""
     }
 
     var summary: String {
         let place = frame.map { " at (\(Int($0.minX)), \(Int($0.minY)), \(Int($0.width))×\(Int($0.height)))" } ?? ""
-        return "\(role)\(subrole.isEmpty ? "" : "/\(subrole)") \"\(value.prefix(60))\" under \(parentRole.isEmpty ? "nothing" : parentRole)\(place)"
+        let named = identifier.isEmpty ? "" : " [\(identifier)]"
+        return "\(role)\(subrole.isEmpty ? "" : "/\(subrole)")\(named) \"\(value.prefix(60))\" under \(parentRole.isEmpty ? "nothing" : parentRole)\(place)"
     }
 
-    /// A position or size as the accessibility interface gives it: an
-    /// `NSValue`, or an `AXValue`.
+    /// A frame, position or size as the accessibility interface gives it:
+    /// an `NSValue`, or an `AXValue`.
+    private static func rect(_ value: Any?) -> CGRect? {
+        if let value = value as? NSValue { return value.rectValue }
+        guard let value, CFGetTypeID(value as CFTypeRef) == AXValueGetTypeID() else { return nil }
+        var rect = CGRect.zero
+        return AXValueGetValue(value as! AXValue, .cgRect, &rect) ? rect : nil
+    }
+
     private static func point(_ value: Any?) -> CGPoint? {
         if let value = value as? NSValue { return value.pointValue }
         guard let value, CFGetTypeID(value as CFTypeRef) == AXValueGetTypeID() else { return nil }
