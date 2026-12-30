@@ -5,7 +5,7 @@
 <h1 align="center">Vela</h1>
 
 <p align="center">
-  A modern, deeply themable IRC client for Mac, iPhone and iPad.<br>
+  A modern IRC client for Mac, iPhone and iPad. Make it look and work the way you want.<br>
   IRCv3 · inline media · iCloud sync · on-device Apple Intelligence · VS Code-style themes
 </p>
 
