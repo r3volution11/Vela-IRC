@@ -17,8 +17,9 @@ import SwiftUI
 /// of opening a window, the main window opts out of restoration
 /// (`restorationBehavior(.disabled)`), and Vela ran with no window until its
 /// Dock icon was clicked. So once launching is done, if the main window
-/// hasn't appeared, Vela asks for it the way a click on its Dock icon does
-/// (the "reopen" Apple event), which doesn't bring it forward.
+/// hasn't appeared, Vela asks for it as a click on its Dock icon does, but
+/// without asking to come forward: Vela stays where macOS started it,
+/// behind the app you're using (#243).
 @MainActor
 enum MainWindowLaunch {
     /// Whether the main window has appeared since launch.
@@ -45,7 +46,7 @@ enum MainWindowLaunch {
             MainActor.assumeIsolated {
                 Task { @MainActor in
                     try? await Task.sleep(for: grace)
-                    openIfNeeded(hasAppeared: hasAppeared, reopen: sendReopen)
+                    openIfNeeded(hasAppeared: hasAppeared) { openWindow(app: NSApp) }
                 }
             }
         }
@@ -60,19 +61,19 @@ enum MainWindowLaunch {
         return true
     }
 
-    /// Sends Vela the "reopen" Apple event, as the Dock does when its icon
-    /// is clicked: SwiftUI opens the main window, and Vela stays where it is
-    /// (in the background, if it was).
-    private static func sendReopen() {
-        let target = NSAppleEventDescriptor(processIdentifier: ProcessInfo.processInfo.processIdentifier)
-        let event = NSAppleEventDescriptor(
-            eventClass: AEEventClass(kCoreEventClass),
-            eventID: AEEventID(kAEReopenApplication),
-            targetDescriptor: target,
-            returnID: AEReturnID(kAutoGenerateReturnID),
-            transactionID: AETransactionID(kAnyTransactionID)
-        )
-        _ = try? event.sendEvent(options: [.noReply], timeout: 5)
+    /// Opens the main window as a click on Vela's Dock icon does, by the
+    /// app delegate's (SwiftUI's) reopen and untitled-window steps, without
+    /// the step that asks to bring Vela forward. It used to send Vela the
+    /// "reopen" Apple event, and AppKit's handling of that asks to
+    /// activate the app too. Returns whether the delegate opened one.
+    @discardableResult
+    static func openWindow(app: NSApplication?, delegate: NSApplicationDelegate? = nil) -> Bool {
+        guard let app, let delegate = delegate ?? app.delegate else { return false }
+        // As AppKit asks after a click: the main window isn't up.
+        guard delegate.applicationShouldHandleReopen?(app, hasVisibleWindows: false) ?? true,
+              delegate.applicationShouldOpenUntitledFile?(app) ?? true
+        else { return false }
+        return delegate.applicationOpenUntitledFile?(app) ?? false
     }
 }
 #endif
