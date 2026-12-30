@@ -27,7 +27,9 @@ import VelaMedia
 /// - `ircv3.html`, `velairc-og-image.jpg`, `velairc-favicon-32x32.png`
 ///   (#vela, doug): a copy of the head of velairc.app's IRCv3 page, its
 ///   social card (`website/public/og-image.jpg`) and its favicon.
-/// - `rail-narrow.mp4` (#vela, wren): Vela's own screen recording.
+/// - `rail-narrow.mp4` (#vela, wren): Vela's own screen recording, the
+///   sidebar stepping back to its rail as the window narrows
+///   (`website/scripts/videos-mac.sh demo-rail-narrow`).
 /// - `moon-phases.gif` (#vela, ada): "Moon Phase and Libration, 2025",
 ///   NASA's Scientific Visualization Studio (visualizations by Ernie
 ///   Wright).
