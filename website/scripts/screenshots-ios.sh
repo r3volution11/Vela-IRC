@@ -112,9 +112,11 @@ shots=(
   # iPad's title bar field, iPhone's magnifying glass and its panel).
   'command-palette            both   night  --command-field "> unread"'
   'search-messages            both   night  --command-field release'
-  # Find in Conversation: the system's find bar, on the fourth match of
-  # "the" from the newest.
-  'find-in-conversation       both   night  --find the --find-current 4'
+  # Find in Conversation: the system's find bar, on the third match of
+  # "the" from the newest (nadia's, in view with the list at its newest;
+  # the Mac's is on the fourth, ada's, which would scroll up under the
+  # header here).
+  'find-in-conversation       both   night  --find the --find-current 3'
   # Tiles (guide/tiles.md), as the Mac's (screenshots.sh): --tile names
   # each tile's conversation in reading order, and the first is the active
   # one. The Debug build has tiling on; a Release one needs --tiles. An iPad
