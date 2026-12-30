@@ -9,7 +9,8 @@ import XCTest
 /// it, and closing it gives them back, as closing the Mac's Settings
 /// window does (#163). Letters never went in behind a sheet, but the keys
 /// the message box answers itself did: Tab completed a nick there, and ↑,
-/// Esc and ⌘Z went to it too. Runs on an iPad or an iPhone Simulator.
+/// Esc and ⌘Z went to it too. The image viewer takes them as well, and its
+/// own shortcuts work (#206). Runs on an iPad or an iPhone Simulator.
 @MainActor
 final class SheetKeysTests: XCTestCase {
     private var app: XCUIApplication!
@@ -49,6 +50,41 @@ final class SheetKeysTests: XCTestCase {
         expectTheKeysOutOfTheMessageBox(behind: share, after: before, closing: app.buttons["Done"].firstMatch)
     }
 
+    /// The image viewer, opened with the keys in the message box: ⌘= and
+    /// ⌘0 zoom it, ⌘. closes it, and nothing typed meanwhile goes in behind
+    /// it. Before, they all went to the message box, and the viewer stayed
+    /// open (#206).
+    func testTheImageViewerTakesTheKeysAndGivesThemBack() {
+        launch()
+        let before = typeTheStartOfANick()
+        // ada's moon phases GIF, near the bottom of the demo channel.
+        let gif = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Animated image' AND label CONTAINS 'moon-phases'"))
+            .firstMatch
+        XCTAssertTrue(gif.waitForExistence(timeout: 30), "the GIF, loaded")
+        gif.tap()
+        let close = app.buttons["Close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "the viewer")
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey("q", modifierFlags: [])
+        // ⌘= and ⌘0: the iOS 27.2 Simulator passes ⌘+ and ⌘− on to the app
+        // only now and then.
+        let image = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Animated image'")).firstMatch
+        expectZoom("Zoom 150%", of: image, after: "=")
+        expectZoom("Fit to screen", of: image, after: "0")
+        // Esc: the Simulator's own never reaches the app; iOS takes ⌘. as Esc.
+        app.typeKey(".", modifierFlags: .command)
+        expectTheKeysBack(closed: close, before: before)
+    }
+
+    /// The zoom VoiceOver reads on the viewer's `image` once `key` is
+    /// pressed with ⌘.
+    private func expectZoom(_ zoom: String, of image: XCUIElement, after key: String) {
+        app.typeKey(key, modifierFlags: .command)
+        expectation(for: NSPredicate(format: "value == %@", zoom), evaluatedWith: image)
+        waitForExpectations(timeout: 10)
+    }
+
     /// "nad", in the message box: Tab there would complete nadia.
     private func typeTheStartOfANick() -> String {
         for key in "nad" { app.typeKey(String(key), modifierFlags: []) }
@@ -66,6 +102,13 @@ final class SheetKeysTests: XCTestCase {
         app.typeKey("q", modifierFlags: [])
         XCTAssertTrue(close.waitForExistence(timeout: 5), "the sheet's Done", file: file, line: line)
         close.tap()
+        expectTheKeysBack(closed: sheet, before: before, file: file, line: line)
+    }
+
+    /// Once `sheet` has gone, the message box has what it had before it
+    /// opened and the keys again, and a letter typed goes in.
+    private func expectTheKeysBack(closed sheet: XCUIElement, before: String,
+                                   file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "the sheet, closed", file: file, line: line)
         XCTAssertEqual(value(of: composer), before, "nothing changed behind the sheet", file: file, line: line)
         expectation(for: NSPredicate(format: "hasKeyboardFocus == true"), evaluatedWith: composer)
