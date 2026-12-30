@@ -4,7 +4,7 @@
 # Vela Dev's demo mode, inside the vela-27.0 macOS VM, so nothing appears
 # or takes the focus on your own Mac. The iPhone's and iPad's are videos.sh.
 #
-#   website/scripts/videos-mac.sh                      # build Vela Dev, then record all sixteen
+#   website/scripts/videos-mac.sh                      # build Vela Dev, then record all seventeen
 #   website/scripts/videos-mac.sh recap themes         # only those flows
 #   website/scripts/videos-mac.sh --app build/DerivedData/Build/Products/Debug/Vela.app discover
 #                                                      # an existing Debug build
@@ -12,9 +12,9 @@
 # The flows: quick-connect, discover, navigation, tabs, image-viewer,
 # catch-up, recap, command-palette, themes, activity, What's New's for
 # 2.5, tiles, find-in-conversation and search-or-commands, 2.6's,
-# custom-formats and narrow-window, and 2.7's window-sizes, the home
-# page's and the Window Sizes guide's (each is a function in
-# video-tools/mac-flows.zsh, which runs in the VM). Only when named, and
+# custom-formats and narrow-window, and 2.7's window-sizes (the home
+# page's and the Window Sizes guide's too) and nick-width (each is a
+# function in video-tools/mac-flows.zsh, which runs in the VM). Only when named, and
 # with VELA_VIDEOS_DIR somewhere else: size-commit-live,
 # size-commit-live-pause and size-commit-members, the window sizes'
 # review takes, and demo-rail-narrow, demo mode's own clip (copy its
@@ -68,7 +68,7 @@ display=1440x900
 source "$root/website/scripts/video-encode.zsh"
 
 all=(quick-connect discover navigation tabs image-viewer catch-up recap command-palette themes activity
-  tiles find-in-conversation search-or-commands custom-formats narrow-window window-sizes)
+  tiles find-in-conversation search-or-commands custom-formats narrow-window window-sizes nick-width)
 # The window sizes' review takes (Vela 2.7), and demo mode's own clip
 # (demo-rail-narrow, which becomes VelaUI's Resources/DemoMedia/rail-narrow.mp4):
 # only when named, not for the site.
@@ -78,7 +78,7 @@ typeset -A poster=(
   quick-connect 6.8 discover 6.0 navigation 4.6 tabs 0.5 image-viewer 3.2
   catch-up 7.0 recap 4.5 command-palette 5.0 themes 2.6 activity 3.0
   tiles 13.5 find-in-conversation 4.0 search-or-commands 4.0
-  custom-formats 17.0 narrow-window 9.0 window-sizes 6.5
+  custom-formats 17.0 narrow-window 9.0 window-sizes 6.5 nick-width 6.5
   size-commit-live 4.5 size-commit-live-pause 4.5 size-commit-members 2.0
   demo-rail-narrow 0.5
 )

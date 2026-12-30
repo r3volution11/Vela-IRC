@@ -638,7 +638,8 @@ flow_narrow_window() {
 
 # Vela 2.7's, with the input shown, as 2.5's and 2.6's.
 
-# Window sizes: the home page's and the Window Sizes guide's. Columns in
+# Window sizes: What's New's Layouts Fit the Window, the home page's and
+# the Window Sizes guide's. Columns in
 # #vela with the member list, the window sizes on, and the window's right
 # edge dragged slowly in from 1280 points (Wide) to 740 (Medium): the
 # messages become Modern and the sidebar steps back to its rail, and once
@@ -655,6 +656,65 @@ flow_window_sizes() {
   $V drag $medium $y $edge $y 2.1
   rest
   finish 0.6
+}
+
+# Nick width: What's New's, and the Nick Width guide's. Settings →
+# Messages on its own, over the plain backdrop, as custom-formats has it,
+# with Custom and a format of one's own, the time in brackets and the
+# status and nick in angle brackets, whose texts start wherever each nick
+# ends. Edit… opens the format editor, and Nick width's stepper goes up
+# from Off: at 10 characters the editor's preview lines up in columns,
+# the long nick ending in "…", and three more steps widen the column.
+# Done shows it in the pane's preview.
+flow_nick_width() {
+  launch_shown --message-style custom --set chat.customFormat=custom \
+    --set 'chat.messageTemplate=[{time}] <{mode}{nick}> {text}'
+  $V key cmd+,
+  local title
+  title=$(settings_window)
+  osascript -e 'tell application "System Events" to tell process "Vela" to click (first button of window "Vela" whose subrole is "AXCloseButton")' >/dev/null
+  plain_backdrop
+  place_window "$title" 310 90 820 740
+  # The sidebar's Messages, not the Advanced pane's filter of that name.
+  local n box=()
+  for n in 1 2 3; do
+    box=($($V find Messages --role AXButton --nth $n))
+    (( ${#box} == 4 && box[1] < 310 + 200 )) && break
+    box=()
+  done
+  (( ${#box} == 4 )) || { echo "$flow: no Messages pane" >&2; return 1 }
+  $V click $(( box[1] + box[3] / 2 )) $(( box[2] + box[4] / 2 ))
+  local edit=($(center "Edit…" --role AXButton))
+  park=(420 740)                   # Settings' sidebar, below its panes
+  rest
+  sleep 2.5                        # the caption of ⌘, gone
+  # vinput rests a moment on a point before it presses. Here, with
+  # nothing playing (Settings alone, and the template field's fading
+  # cursor breaking a longer still into shorter ones), that's a still
+  # screen ending in the click's mark, or in a stepper's new value, which
+  # comes in the same frame as the mark: cadence.zsh counts one of
+  # 100-650 ms as a freeze. So each click after a pause comes as the
+  # pointer arrives, with no rest (vinput click's 0), and the quick steps
+  # come while the last one's mark is still fading.
+  record
+  $V click $edit 0.65 0
+  hold 0.6                         # the sheet in, and still
+  local stepper=($(frame_of "Nick width" --role AXIncrementor)) done_at=($(center Done --role AXButton))
+  # The stepper's upper arrow, a little above its middle.
+  local up=($(( stepper[1] + stepper[3] / 2 )) $(( stepper[2] + stepper[4] / 2 - 6 )))
+  $V click $up 0.7 0               # Off → 10 characters
+  $V move $(( up[1] + 18 )) $(( up[2] + 20 )) 0.5   # off the arrow, a little
+  hold 0.7
+  $V click $up 0.35 0              # 11
+  local step
+  for step in 1 2; do              # 12, 13
+    hold 0.15
+    $V click $up 0
+  done
+  hold 1.1
+  $V click $done_at 0.6 0
+  rest
+  finish 1.6
 }
 
 # Demo mode's own clip, not the site's: wren's "quick capture" in #vela

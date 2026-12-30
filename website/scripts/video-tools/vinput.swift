@@ -9,7 +9,9 @@
 // found by their accessibility label, so a flow needn't know coordinates.
 //
 //   vinput move <x> <y> [seconds]       glide the pointer (screen points)
-//   vinput click <x> <y> [seconds]      glide there, then click (also
+//   vinput click <x> <y> [seconds] [rest]
+//                                       glide there, rest a moment (0.12 s
+//                                       unless [rest] says), then click (also
 //                                       double-click, right-click)
 //   vinput click-el <label> [options]   glide to an element, then click (also
 //                                       double-click-el; move-el only glides)
@@ -94,9 +96,9 @@ func dragSeconds(_ distance: CGFloat) -> Double {
     min(1.8, max(0.5, Double(distance) / 600))
 }
 
-func click(at point: CGPoint, count: Int = 1, right: Bool = false, seconds: Double? = nil) {
+func click(at point: CGPoint, count: Int = 1, right: Bool = false, seconds: Double? = nil, rest: Double = 0.12) {
     glide(to: point, seconds: seconds)
-    usleep(120_000)
+    if rest > 0 { usleep(useconds_t(rest * 1_000_000)) }
     for n in 1...count {
         post(right ? .rightMouseDown : .leftMouseDown, at: point, button: right ? .right : .left, clicks: Int64(n))
         usleep(70_000)
@@ -315,7 +317,8 @@ case "now":
 case "move":
     glide(to: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil)
 case "click":
-    click(at: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil)
+    click(at: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil,
+          rest: arguments.count > 5 ? number(5) : 0.12)
 case "double-click":
     click(at: CGPoint(x: number(2), y: number(3)), count: 2)
 case "right-click":
