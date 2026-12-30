@@ -53,8 +53,9 @@ struct DemoClockTests {
     }
 
     /// The demo's lines count back from 9:41 today: #vela's newest is at
-    /// 9:39, nothing anywhere is after 9:41 or on another day, and read
-    /// positions and Activity's mentions follow.
+    /// 9:39, nothing anywhere is after 9:41 or on another day (but #ergo's
+    /// history from last night, on the day before), and read positions and
+    /// Activity's mentions follow.
     @Test func contentCountsBackFromTheClock() throws {
         let time = try #require(DemoClock.TimeOfDay(hour: 9, minute: 41))
         DemoClock.start(at: time)
@@ -74,12 +75,18 @@ struct DemoClockTests {
         #expect(calendar.component(.minute, from: newest) == 39)
 
         let later = DemoClock.now
+        let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: now))
         var lines = 0
+        var lastNight = 0
         for session in app.sessions {
             for buffer in session.allBuffers {
                 for line in buffer.lines {
                     lines += 1
                     #expect(line.time <= later, "\(buffer.name): \(line.text)")
+                    if buffer.name == "#ergo", calendar.isDate(line.time, inSameDayAs: yesterday) {
+                        lastNight += 1
+                        continue
+                    }
                     #expect(calendar.isDate(line.time, inSameDayAs: now), "\(buffer.name): \(line.text)")
                 }
                 if let read = buffer.lastReadAt {
@@ -88,6 +95,7 @@ struct DemoClockTests {
             }
         }
         #expect(lines > 50)
+        #expect(lastNight > 0)
         // The consoles too: "Connected as doug" is at 9:41.
         let console = try #require(app.sessions.first?.serverBuffer.lines.first)
         #expect(calendar.component(.minute, from: console.time) == 41)

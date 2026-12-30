@@ -165,6 +165,18 @@ enum DemoContent {
         DemoClock.now.addingTimeInterval(-minutesAgo * 60)
     }
 
+    /// Minutes back from the demo's clock to `hour`:`minute` on the day
+    /// before its today, whatever the time: for history from last night,
+    /// under its own date line.
+    static func minutesAgo(yesterdayAt hour: Int, _ minute: Int) -> Double {
+        let calendar = Calendar.current
+        let now = DemoClock.now
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: now)),
+              let then = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: yesterday)
+        else { return 24 * 60 }
+        return now.timeIntervalSince(then) / 60
+    }
+
     /// A line in the network's console, at the demo's time.
     static func console(_ session: NetworkSession, _ text: String, kind: ChatLineKind = .info) {
         session.add(ChatLine(time: DemoClock.now, kind: kind, text: text), to: session.serverBuffer)
@@ -372,18 +384,18 @@ enum DemoContent {
         let ergo = session.ensureBuffer(name: "#ergo", kind: .channel, persist: false)
         ergo.topic = "Ergo IRCd · IRCv3 testing ground"
         members([("@", "slingamn"), ("", "doug"), ("", "kenji"), ("", "lukas"), ("", "tester")], in: ergo, session: session)
-        // The regulars' morning before tester came by, all read: a question
-        // about multiline that slingamn answers later, with a reply, and
-        // kenji's bot trying reactions. Activity: "Vela" is a highlight word
-        // here (read), and slingamn's answer to you replies to your question
+        // History from last night, under its own date line (chathistory),
+        // all read: kenji's bot trying reactions, and lukas asking about
+        // multiline, which slingamn answers this morning in a reply, before
+        // tester's first time. Activity: "Vela" is a highlight word here
+        // (read), and slingamn's answer to you replies to your question
         // (unread).
         ergo.insertSorted([
-            say("lukas", "morning. is draft/multiline on here? long pastes still come through as separate lines for me", 158,
-                msgid: "demo-ergo-multiline"),
-            say("kenji", "my bot can read reactions now. somebody react to this?", 131, msgid: "demo-ergo-bot"),
-            say("kenji", "got both, with the msgid they point at", 130),
-            say("slingamn", "it is, your client has to ask for the cap first", 123, replyTo: "demo-ergo-multiline"),
-            say("lukas", "that was it, thanks", 121),
+            say("kenji", "my bot can read reactions now. somebody react to this?", minutesAgo(yesterdayAt: 21, 47), msgid: "demo-ergo-bot"),
+            say("kenji", "got both, with the msgid they point at", minutesAgo(yesterdayAt: 21, 48)),
+            say("lukas", "is draft/multiline on here? long pastes still come through as separate lines for me",
+                minutesAgo(yesterdayAt: 22, 4), msgid: "demo-ergo-multiline"),
+            say("slingamn", "it is, your client has to ask for the cap first", 149, replyTo: "demo-ergo-multiline"),
             say("tester", "first time on the testnet with Vela, and chathistory just works", 95, msgid: "demo-ergo-word", highlight: true),
             say("tester", "testing \u{02}bold\u{02}, \u{1D}italic\u{1D}, \u{1F}underline\u{1F} and \u{03}04red\u{03} \u{03}09,01green on black\u{03} formatting", 50),
             say("tester", "\u{11}monospace code()\u{11} and \u{1E}strikethrough\u{1E}", 49),

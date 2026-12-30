@@ -65,11 +65,19 @@ struct DemoStartTests {
 
     /// #ergo, in the Mac App Store's "Reactions, Replies and History":
     /// the six lines it always had come last, as they were, and the
-    /// regulars' lines before them fill the list. Those are read, mention
-    /// neither you nor Vela, and have one reply and one message with two
-    /// reactions; tester, there for the first time, says nothing in them.
+    /// regulars' lines before them fill the list, from last night (under
+    /// its date line) and this morning. Those are read, mention neither you
+    /// nor Vela, and have one reply and one message with two reactions;
+    /// tester, there for the first time today, says nothing in them.
+    ///
+    /// At 9:41, as the pictures are taken: the clock goes back before this
+    /// returns, with no `await` between (as in `DemoClockTests`).
     @Test func ergoHasItsRegularsAboveItsLines() throws {
+        DemoClock.start(at: try #require(DemoClock.TimeOfDay(hour: 9, minute: 41)))
+        defer { DemoClock.reset() }
         let app = AppModel.demo()
+        let calendar = Calendar.current
+        let today = DemoClock.now
         let session = try #require(app.sessions.first { $0.displayName == "Ergo Testnet" })
         let ergo = try #require(session.buffer(named: "#ergo"))
         let ours = Array(ergo.lines.suffix(6))
@@ -94,9 +102,19 @@ struct DemoStartTests {
         }
         let replies = earlier.filter { $0.replyTo != nil }
         #expect(replies.count == 1)
-        let parent = try #require(replies.first?.replyTo)
-        #expect(earlier.contains { $0.msgid == parent })
+        // The reply comes after what it answers.
+        let parent = try #require(earlier.firstIndex { $0.msgid == replies.first?.replyTo })
+        let reply = try #require(earlier.firstIndex { $0.replyTo != nil })
+        #expect(parent < reply)
         #expect(earlier.count { ergo.reactions(for: $0.msgid).count == 2 } == 1)
         #expect(ergo.unreadCount == 1 && ergo.highlightCount == 1)
+
+        // Last night's history first, then the morning's; tester's lines
+        // are all today's.
+        let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: today))
+        let lastNight = earlier.prefix { calendar.isDate($0.time, inSameDayAs: yesterday) }
+        #expect((2...4).contains(lastNight.count))
+        #expect(earlier.dropFirst(lastNight.count).allSatisfy { calendar.isDate($0.time, inSameDayAs: today) })
+        #expect(ours.allSatisfy { calendar.isDate($0.time, inSameDayAs: today) })
     }
 }
