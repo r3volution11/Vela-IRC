@@ -47,6 +47,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The scroll benchmark's `restyle` switches the message layout** six times at the newest line and six up the channel, and reports each switch's longest stall, when asked for by name (`-- --bench-scenarios restyle`). ([#182]; issue [#54]; `VelaUI/Foundation/ScrollBenchmark.swift`)
 - **The scroll benchmark's sweep-a11y measures SwiftUI's accessibility,** turning it on as a client does, and comparisons leave out what another app changed. ([#121]; issue [#120]; `VelaUI/Foundation/ScrollBenchmark.swift`, `scripts/benchmark-scroll.sh`, `scripts/lib/benchmark-scroll.py`)
 - **CI runs a failed iOS audit test once more.** ([#154]; `.github/workflows/ci.yml`)
+- **VelaCoreTests ride out a stalled run.** On CI's iOS Simulator the whole run once stopped for more than a minute while its output went unread, and `BackgroundConnectionTests`' wall-clock time limit failed all ten of its tests. Its waits count only running time now, its checks that nothing more happens use `RunningDeadline.holds` instead of sleeps, and `SenderStatusTests` stamps its lines an hour ahead, not a minute, so none are taken for playback. ([#239]; issue [#238]; `Tests/VelaCoreTests/BackgroundConnectionTests.swift`, `Tests/VelaCoreTests/SenderStatusTests.swift`, `Tests/VelaTestKit/RunningDeadline.swift`)
 - **CI emails the maintainer about stars and forks,** by a comment on the Stars and forks issue; on `main`. ([#176]; issue [#178]; `.github/workflows/stars-and-forks.yml`)
 - **Every hint that names a command runs as written.** `CommandHintTests` shows each hint by the real path, types its command and checks it works. ([#87]; issues [#75], [#80]; `VelaUI/Input/InputBar.swift`: `Availability`)
 - **A sideways swipe on something that scrolls never opens an iPhone panel,** in UI tests on the busy demo's tabs, the tile divider and the pickers. ([#102]; issue [#78])
@@ -170,6 +171,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#207]: https://github.com/r3volution11/Vela-IRC/issues/207
 [#210]: https://github.com/r3volution11/Vela-IRC/pull/210
 [#214]: https://github.com/r3volution11/Vela-IRC/pull/214
+[#238]: https://github.com/r3volution11/Vela-IRC/issues/238
+[#239]: https://github.com/r3volution11/Vela-IRC/pull/239
 
 ## 2.6 - 2026-12-24
 
