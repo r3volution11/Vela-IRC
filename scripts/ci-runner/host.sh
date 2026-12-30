@@ -236,8 +236,9 @@ waiting_workers() {
 # can_start: is there room for another CI VM?
 can_start() {
   integer mine=${#workers} ours others
-  (( mine < ci_max_vms )) || return 1
   read -r ours others <<< "$(ci_running_counts)"
+  (( ours > mine )) && mine=ours
+  (( mine < ci_max_vms )) || return 1
   (( mine + others < ci_vm_limit )) || return 1
   (( mine == 0 || others == 0 ))
 }
@@ -279,7 +280,8 @@ scan_queue() {
 spawn() {
   local name="${ci_prefix}${host_tag}-$(strftime %Y%m%d-%H%M%S $EPOCHSECONDS)-$(( ++spawned ))"
   "$script" --vm "$name" 3>&1 >> "$ci_logs/jobs/$name.log" 2>&1 &
-  workers[$name]=$!
+  # Quoted: zsh stores an unquoted $! in an array element as the text "$!".
+  workers[$name]="$!"
   ci_log "$name: starting, for $queued_trusted queued job(s)"
 }
 

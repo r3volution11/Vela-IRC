@@ -44,6 +44,17 @@ app="$ci_support/app"
 
 loaded() { launchctl print "$domain/$ci_agent" > /dev/null 2>&1; }
 
+# Stops the agent and waits until it's gone: it deletes any job VM as it stops.
+unload() {
+  loaded || return 0
+  launchctl bootout "$domain/$ci_agent" 2> /dev/null || true
+  integer waited=0
+  while loaded && (( waited < 150 )); do
+    sleep 1
+    waited+=1
+  done
+}
+
 agent_pid() { launchctl print "$domain/$ci_agent" 2> /dev/null | awk '$1 == "pid" { print $3; exit }'; }
 
 need_tools() {
@@ -139,7 +150,7 @@ cmd_install() {
   install -m 755 ci-runner/host.sh "$app/ci-runner/host.sh"
   install -m 644 lib/ci-runner.zsh "$app/lib/ci-runner.zsh"
   write_settings
-  if loaded; then launchctl bootout "$domain/$ci_agent" 2> /dev/null || true; fi
+  unload
   write_plist
   start_agent
   print -r -- "Installed and started. Local CI is on; the log: scripts/ci-runner/ctl.sh logs"
@@ -159,7 +170,7 @@ cmd_off() {
   ci_set_var LOCAL_CI off
   print -r -- "LOCAL_CI is off: new runs' Mac jobs go to GitHub's runners."
   if loaded; then
-    launchctl bootout "$domain/$ci_agent" 2> /dev/null || true
+    unload
     print -r -- "Stopped the agent; it won't start at login until: scripts/ci-runner/ctl.sh on"
   fi
   launchctl disable "$domain/$ci_agent"

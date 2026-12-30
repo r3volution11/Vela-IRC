@@ -96,12 +96,15 @@ ci_runners() {
 }
 
 # ci_job_of_runner <runner name>: the job a runner took, as
-# "<run id> <head repository> <job id> <job name>", or nothing yet.
+# "<run id> <head repository> <job id> <job name>", or nothing yet. A run
+# whose other jobs are still queued is "queued" itself, so both are looked at.
 ci_job_of_runner() {
-  local run repo
-  while read -r run repo; do
-    ci_gh "repos/$ci_repo/actions/runs/$run/jobs?filter=latest&per_page=100" \
-      --jq ".jobs[] | select(.runner_name == \"$1\") | \"$run $repo \(.id) \(.name)\"" 2> /dev/null || true
-  done < <(ci_gh "repos/$ci_repo/actions/runs?status=in_progress&per_page=50" \
-    --jq '.workflow_runs[] | "\(.id) \(.head_repository.full_name // "")"' 2> /dev/null)
+  local run repo run_status
+  for run_status in in_progress queued; do
+    while read -r run repo; do
+      ci_gh "repos/$ci_repo/actions/runs/$run/jobs?filter=latest&per_page=100" \
+        --jq ".jobs[] | select(.runner_name == \"$1\") | \"$run $repo \(.id) \(.name)\"" 2> /dev/null || true
+    done < <(ci_gh "repos/$ci_repo/actions/runs?status=$run_status&per_page=50" \
+      --jq '.workflow_runs[] | "\(.id) \(.head_repository.full_name // "")"' 2> /dev/null)
+  done
 }
