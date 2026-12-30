@@ -240,13 +240,13 @@ extension LinkSelectionTests {
             func stills(_ prefix: String) -> Set<String> {
                 Set(GIFMediaStandIn.loads.withLock { $0 }.map { $0.path() }.filter { $0.hasPrefix("/still/\(prefix)") })
             }
-            #expect(try await hosted.wait(5) { !stills("trending-all-1-").isEmpty }, "no trending previews loaded")
+            #expect(try await hosted.wait { !stills("trending-all-1-").isEmpty }, "no trending previews loaded")
             try await Task.sleep(for: .milliseconds(300))
             let inView = stills("trending-all-1-").count
             try await hosted.typeInPicker("owls")
             try await waitForResults(hosted, prefix: "Owls 100")
             // Each cell in view loads its owl, with nothing scrolled.
-            #expect(try await hosted.wait(5) { stills("search-owls-1-").count >= inView },
+            #expect(try await hosted.wait { stills("search-owls-1-").count >= inView },
                     "\(stills("search-owls-1-").count) owl previews loaded for \(inView) cells in view")
         }
 
@@ -310,7 +310,7 @@ extension LinkSelectionTests {
             }
             // The previews in view load as the cells appear: within a frame or
             // two here, later on a busy CI machine.
-            #expect(try await hosted.wait(5) { !animationLoads().isEmpty }, "no previews loaded")
+            #expect(try await hosted.wait { !animationLoads().isEmpty }, "no previews loaded")
             // Then a moment for any that shouldn't load to show up.
             try await Task.sleep(for: .milliseconds(600))
             // No prefetching: one page until the grid is scrolled.
@@ -338,7 +338,7 @@ extension LinkSelectionTests {
             GIFMediaStandIn.loads.withLock { $0.removeAll() }
             try await hosted.openPicker()
             try await waitForResults(hosted, prefix: "Trending 100")
-            #expect(try await hosted.wait(5) { GIFMediaStandIn.loads.withLock { $0 }.contains { $0.path().hasPrefix("/still/") } }, "no stills loaded")
+            #expect(try await hosted.wait { GIFMediaStandIn.loads.withLock { $0 }.contains { $0.path().hasPrefix("/still/") } }, "no stills loaded")
             // Then a moment for any animation that shouldn't load to show up.
             try await Task.sleep(for: .milliseconds(600))
             #expect(!GIFMediaStandIn.loads.withLock { $0 }.contains { $0.path().hasPrefix("/animation/") })
