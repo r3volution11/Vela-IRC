@@ -15,14 +15,15 @@ import VelaTheme
 
 extension LinkSelectionTests {
     /// A menu whose label has more than one piece (words and a chevron, a
-    /// glyph and words) is one menu button to VoiceOver, named by its whole
-    /// label: Recap's Where and When, and a translation's caption
+    /// glyph and words) is one menu button, the size of its label and named
+    /// by it: Recap's Where and When, and a translation's caption
     /// (`menuLabelIsOneElement()`, #215).
     ///
     /// SwiftUI makes each element in the label of a menu it draws
     /// (`.menuStyle(.button)` with a plain or custom button style) a menu
-    /// button of its own, all with the menu's name: VoiceOver stopped three
-    /// times on "Where: #vela ⌄" on macOS 26. The tree these tests read
+    /// button of its own, all with the menu's name: on macOS 26 an app that
+    /// reads the window's elements found three in "Where: #vela ⌄", and
+    /// VoiceOver's cursor sat on the chevron. The tree these tests read
     /// splits the same way on 26 and 27, so they fail on either without
     /// the fix. They run on the host and in the vela-26 VM (macOS 26.6.2).
     ///

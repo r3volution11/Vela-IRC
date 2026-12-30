@@ -65,9 +65,10 @@ extension View {
     /// chevron, a glyph and words.
     ///
     /// SwiftUI makes each element in such a label a menu button of its own,
-    /// each with the menu's name and actions: "Where: #vela ⌄" was three,
-    /// and VoiceOver stopped on each, on macOS 26 (#215). Nothing it draws
-    /// changes. iPhone and iPad are left as they were.
+    /// each with the menu's name and actions: on macOS 26 "Where: #vela ⌄"
+    /// was three to an app that reads the window's elements, and VoiceOver
+    /// put its cursor around the 8-by-5-point chevron alone (#215). Nothing
+    /// it draws changes. iPhone and iPad are left as they were.
     @ViewBuilder
     func menuLabelIsOneElement() -> some View {
         #if os(macOS)
