@@ -31,7 +31,7 @@ extension AppModel {
     /// Compiles ``hiddenWords`` again if the setting changed since it was
     /// last compiled. Cheap otherwise: one comparison of the setting's value.
     func refreshHiddenWords() {
-        let source = settings.values[SettingKey<[String]>.chatHiddenWords.key]
+        let source = settings.value(forKey: SettingKey<[String]>.chatHiddenWords.key)
         if let known = hiddenWordsSource, known == source { return }
         let isFirst = hiddenWordsSource == nil
         hiddenWordsSource = .some(source)
@@ -47,7 +47,7 @@ extension AppModel {
     /// settings file, iCloud sync.
     func observeHiddenWords() {
         withObservationTracking {
-            _ = settings.values[SettingKey<[String]>.chatHiddenWords.key]
+            _ = settings.value(forKey: SettingKey<[String]>.chatHiddenWords.key)
         } onChange: { [weak self] in
             // Runs before the change lands; act on it right after.
             Task { @MainActor in

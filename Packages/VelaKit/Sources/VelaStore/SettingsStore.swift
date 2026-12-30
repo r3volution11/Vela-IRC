@@ -32,10 +32,16 @@ import VelaFoundation
 /// - The settings editor's JSON view reads and writes the text itself with
 ///   ``fileText()`` and ``saveFileText(_:)``, and watches ``fileRevision``
 ///   to notice changes on disk.
+/// - Observation goes by setting: what reads one (the subscript,
+///   ``isSet(_:)``, ``value(forKey:)``) is told when that one changes, not
+///   when any does, so a keystroke in a text field updates the views that
+///   show that setting. ``values`` itself is observed whole.
 @MainActor
 @Observable
 public final class SettingsStore {
-    /// Explicitly set values, keyed by dotted setting name.
+    /// Explicitly set values, keyed by dotted setting name. Observed whole:
+    /// what reads it is told of every change. Read one setting through the
+    /// subscript or ``value(forKey:)`` to be told of that one's.
     public private(set) var values: [String: JSONValue] = [:]
     /// Why the file could not be read or written, if it couldn't.
     public private(set) var lastError: String?
@@ -64,6 +70,12 @@ public final class SettingsStore {
     /// minimal edits didn't produce the expected values (a safety net that
     /// should never be needed). For tests.
     @ObservationIgnored private(set) var lastWriteRewroteFile = false
+    /// One observable cell for each setting read so far. Reading a setting
+    /// watches its cell rather than ``values``, and a change bumps the
+    /// cells of the keys it changes, just before ``values`` changes (#217:
+    /// a keystroke in the format editor ran every view that read any
+    /// setting).
+    @ObservationIgnored private var keyCells: [String: KeyCell] = [:]
 
     /// Loads `fileURL` and, if `watchForChanges` is true, starts watching it.
     public init(fileURL: URL, watchForChanges: Bool = true) {
@@ -82,13 +94,13 @@ public final class SettingsStore {
     // MARK: Typed access
 
     public subscript<Value>(_ key: SettingKey<Value>) -> Value {
-        get { key.value(from: values[key.key]) }
+        get { key.value(from: watched(key.key)) }
         set { setValue(key.jsonValue(for: newValue), forKey: key.key) }
     }
 
     /// Whether the user explicitly set `key` (as opposed to using its default).
     public func isSet<Value>(_ key: SettingKey<Value>) -> Bool {
-        values[key.key] != nil
+        watched(key.key) != nil
     }
 
     /// Removes an explicit value so the setting reverts to its default.
@@ -99,12 +111,39 @@ public final class SettingsStore {
     // MARK: Untyped access
 
     public func value(forKey key: String) -> JSONValue? {
-        values[key]
+        watched(key)
+    }
+
+    /// `key`'s explicit value, read so that the reader (a view's body, or
+    /// `withObservationTracking`) watches that key alone.
+    private func watched(_ key: String) -> JSONValue? {
+        let cell: KeyCell
+        if let known = keyCells[key] {
+            cell = known
+        } else {
+            cell = KeyCell()
+            keyCells[key] = cell
+        }
+        _ = cell.revision
+        return _values[key]
+    }
+
+    /// Tells what reads `keys` that they're changing: before the change
+    /// lands, as Observation tells of any change, and as ``values`` told
+    /// of every setting's. Told after it, a text field writing its binding
+    /// took the change as a new value and put it in its editor again,
+    /// which left the typing's Undo nothing to take back (the format
+    /// editor's, after a Nick width step).
+    private func changing(_ keys: some Sequence<String>) {
+        for key in keys {
+            keyCells[key]?.bump()
+        }
     }
 
     /// Sets (or, with `nil`, removes) a raw value and schedules a save.
     public func setValue(_ value: JSONValue?, forKey key: String) {
-        guard values[key] != value else { return }
+        guard _values[key] != value else { return }
+        changing(CollectionOfOne(key))
         if let value {
             values[key] = value
             pending[key] = .set(value)
@@ -120,7 +159,8 @@ public final class SettingsStore {
     /// and one save is scheduled. Keys whose value doesn't change are left
     /// alone.
     public func setValues(_ changes: [String: JSONValue?]) {
-        var updated = values
+        var updated = _values
+        var keys: [String] = []
         for (key, value) in changes where updated[key] != value {
             if let value {
                 updated[key] = value
@@ -129,8 +169,10 @@ public final class SettingsStore {
                 updated.removeValue(forKey: key)
                 pending[key] = .remove
             }
+            keys.append(key)
         }
-        guard updated != values else { return }
+        guard !keys.isEmpty else { return }
+        changing(keys)
         values = updated
         scheduleSave()
     }
@@ -142,7 +184,7 @@ public final class SettingsStore {
     /// Idempotent, so it is safe to call on every launch. Returns the changes made.
     @discardableResult
     public func applyMigrations(_ rules: [SettingsMigration.Rule] = SettingsMigration.rules) -> [SettingsChange] {
-        let changes = SettingsMigration.changes(for: values, rules: rules)
+        let changes = SettingsMigration.changes(for: _values, rules: rules)
         guard !changes.isEmpty else { return [] }
         for change in changes {
             setValue(change.value, forKey: change.key)
@@ -170,7 +212,7 @@ public final class SettingsStore {
                 noteContents(data)
             }
             pending.removeAll()
-            lastError = nil
+            clearError()
         } catch {
             lastError = "Could not save settings.json: \(error.localizedDescription)"
         }
@@ -275,19 +317,25 @@ public final class SettingsStore {
 
         guard let data else {
             fileIsInvalid = false
-            lastError = nil
+            clearError()
             apply(fileValues: [:])
             return
         }
         switch Self.parse(data) {
         case .success(let object):
             fileIsInvalid = false
-            lastError = nil
+            clearError()
             apply(fileValues: object)
         case .failure(let problem):
             fileIsInvalid = true
             lastError = "settings.json is invalid; keeping previous values. \(problem.message)"
         }
+    }
+
+    /// Clears ``lastError``, telling its readers only when there was one:
+    /// setting it at all tells them, and every save would.
+    private func clearError() {
+        if _lastError != nil { lastError = nil }
     }
 
     /// Records the file's contents, bumping ``fileRevision`` when they changed.
@@ -328,9 +376,9 @@ public final class SettingsStore {
             case .remove: merged.removeValue(forKey: key)
             }
         }
-        if merged != values {
-            values = merged
-        }
+        guard merged != _values else { return }
+        changing(Set(_values.keys).union(merged.keys).filter { _values[$0] != merged[$0] })
+        values = merged
     }
 
     private func startWatching() {
@@ -350,5 +398,20 @@ public final class SettingsStore {
         if !pending.isEmpty, !fileIsInvalid, saveTask == nil {
             scheduleSave()
         }
+    }
+}
+
+/// A setting's observable cell in ``SettingsStore``: its revision goes up
+/// when the setting changes.
+@MainActor
+@Observable
+private final class KeyCell {
+    private(set) var revision = 0
+
+    /// Tells what read ``revision`` that it changed, without reading it,
+    /// so a change made while something is being tracked doesn't have it
+    /// watch the setting.
+    func bump() {
+        revision = _revision &+ 1
     }
 }
