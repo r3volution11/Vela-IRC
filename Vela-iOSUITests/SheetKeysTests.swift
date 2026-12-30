@@ -53,7 +53,10 @@ final class SheetKeysTests: XCTestCase {
     /// The image viewer, opened with the keys in the message box: ⌘= and
     /// ⌘0 zoom it, ⌘. closes it, and nothing typed meanwhile goes in behind
     /// it. Before, they all went to the message box, and the viewer stayed
-    /// open (#206).
+    /// open (#206). Tab stays in the viewer too: on iPad, UIKit's Tab focus
+    /// moved the keys behind it, to the nick suggestion (iPadOS 26) or a
+    /// message's text (iPadOS 27), then the message box, where Tab
+    /// completed the nick and the letter after it went in ("nadia: q").
     func testTheImageViewerTakesTheKeysAndGivesThemBack() {
         launch()
         let before = typeTheStartOfANick()
@@ -79,7 +82,9 @@ final class SheetKeysTests: XCTestCase {
         gif.tap()
         let close = app.buttons["Close"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 5), "the viewer")
-        app.typeKey(.tab, modifierFlags: [])
+        // Three: from the suggestion behind the viewer, iPadOS 26 took two
+        // more to reach the message box.
+        for _ in 0..<3 { app.typeKey(.tab, modifierFlags: []) }
         app.typeKey("q", modifierFlags: [])
         // ⌘= and ⌘0: the iOS 27.2 Simulator passes ⌘+ and ⌘− on to the app
         // only now and then.

@@ -544,6 +544,27 @@ final class ViewerKeyResponderView: UIView {
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
+    /// Tab and ⇧Tab, kept here. UIKit presents the viewer over the window
+    /// (`.overFullScreen`), not in place of what's behind it, and on iPad
+    /// the system's Tab focus didn't stay in it: Tab moved the keys behind
+    /// it, to whatever there could take them, such as the nick suggestion
+    /// over the message box (iPadOS 26) or a message's selectable text
+    /// (iPadOS 27). The viewer's Esc and zoom keys stopped working, and
+    /// from the suggestion another Tab or two reached the message box,
+    /// completed the nick, and put what was typed next in behind the
+    /// viewer. The viewer has nothing for Tab to move to: its buttons are
+    /// for touch, VoiceOver, Switch Control and Full Keyboard Access, which
+    /// keep to it (`isModal`). Sheets keep Tab in themselves already.
+    override var keyCommands: [UIKeyCommand]? { Self.tabCommands }
+
+    private static let tabCommands: [UIKeyCommand] = ([[], .shift] as [UIKeyModifierFlags]).map { modifiers in
+        let command = UIKeyCommand(input: "\t", modifierFlags: modifiers, action: #selector(keepTab))
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+
+    @objc private func keepTab() {}
+
     override func didMoveToWindow() {
         super.didMoveToWindow()
         guard window != nil else { return }
