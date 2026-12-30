@@ -201,7 +201,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ui == 'true'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v5
 
@@ -248,8 +248,10 @@ jobs:
       # Dec 26 the runner couldn't quit the app between two tests ("Failed
       # to terminate") before the next one could start, and the rerun
       # passed. An audit finding fails both times, so it still fails here.
+      # The limit is for a hang: 65 audits took 48 minutes on Dec 30, with
+      # two of them run again, and the old 50 cut the job off as it ended.
       - name: Accessibility audit on iPhone
-        timeout-minutes: 50
+        timeout-minutes: 70
         run: |
           xcodebuild test-without-building \
             -project Vela.xcodeproj \
