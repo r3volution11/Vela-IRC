@@ -23,9 +23,14 @@
 // it loads only near the screen, and with Reduce Motion it shows its poster
 // until Play is pressed. `alt`, `alt-ipad` and `alt-iphone` then describe the
 // clip on those devices; a device without a clip shows its picture.
-import { computed } from 'vue'
+//
+// Pictures open large (Lightbox.vue), and a theme in the mosaic opens with
+// the others a step away. Clips don't: they play in place.
+import { computed, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
 import VideoClip from './VideoClip.vue'
+import ZoomTrigger from './ZoomTrigger.vue'
+import { LightboxDialog, type LightboxGallery } from '../lightbox'
 import { imageSize } from '../imageSizes'
 import { clipFiles, clipName, type Device } from '../deviceRules'
 import themeNames from '../../../_generated/theme-names.json'
@@ -91,6 +96,41 @@ const mosaic = computed(() =>
     .map((id) => ({ id, src: `/screenshots/theme-${id}.webp` })),
 )
 const themeName = (id: string) => (themeNames as Record<string, string>)[id] ?? id
+
+// ── Large (Lightbox.vue) ───────────────────────────────────────────────
+
+const lightbox = shallowRef<LightboxGallery | null>(null)
+const lightboxTitle = computed(() => props.eyebrow ?? props.title)
+
+function openShot(shot: Shot, opener: HTMLElement) {
+  const src = shot.src!
+  const size = imageSize(src)
+  lightbox.value = {
+    title: lightboxTitle.value,
+    groups: [],
+    get: () => ({}),
+    set: () => {},
+    picture: () => ({ src, light: shot.light, alt: shot.alt ?? '', width: size?.width ?? 1600, height: size?.height ?? 1000 }),
+    opener,
+  }
+}
+
+const mosaicPick = shallowRef('')
+function openMosaic(id: string, opener: HTMLElement) {
+  mosaicPick.value = id
+  lightbox.value = {
+    title: lightboxTitle.value,
+    groups: [{ id: 'theme', title: 'Theme', options: mosaic.value.map((item) => ({ id: item.id, label: themeName(item.id) })) }],
+    get: () => ({ theme: mosaicPick.value }),
+    set: (_, option) => (mosaicPick.value = option),
+    picture: (v) => {
+      const src = `/screenshots/theme-${v.theme}.webp`
+      const size = imageSize(src)
+      return { src, alt: `Vela in the ${themeName(v.theme)} theme`, width: size?.width ?? 1200, height: size?.height ?? 750 }
+    },
+    opener,
+  }
+}
 </script>
 
 <template>
@@ -113,6 +153,7 @@ const themeName = (id: string) => (themeNames as Record<string, string>)[id] ?? 
             decoding="async"
           />
           <figcaption>{{ themeName(item.id) }}</figcaption>
+          <ZoomTrigger :label="`${themeName(item.id)} Theme`" @open="(opener) => openMosaic(item.id, opener)" />
         </figure>
       </div>
       <template v-else>
@@ -153,8 +194,10 @@ const themeName = (id: string) => (themeNames as Record<string, string>)[id] ?? 
             decoding="async"
             class="light-only"
           />
+          <ZoomTrigger v-if="!shot.clip && shot.src" :label="lightboxTitle" @open="(opener) => openShot(shot, opener)" />
         </figure>
       </template>
     </div>
+    <LightboxDialog v-if="lightbox" :gallery="lightbox" @close="lightbox = null" />
   </section>
 </template>

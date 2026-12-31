@@ -1572,6 +1572,676 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   color: var(--vp-c-brand-1);
 }
 
+/* ── Pictures that open large (ZoomTrigger.vue, Lightbox.vue) ────────── */
+
+/* The button over a picture covers it, with a badge in its corner on hover
+   and keyboard focus, and always on touch screens. */
+.vela-shot--showcase,
+.theme-mosaic__item {
+  position: relative;
+}
+
+.zoom-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Inside the edge where the picture clips what's outside it (FadeImage),
+   just outside it elsewhere. */
+.zoom-trigger:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -3px;
+}
+
+.vela-shot--showcase > .zoom-trigger:focus-visible,
+.theme-mosaic__item > .zoom-trigger:focus-visible {
+  border-radius: 12px;
+  outline-offset: 3px;
+}
+
+.zoom-trigger__badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--vp-c-bg-elv) 84%, transparent);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  color: var(--vela-heading);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.theme-mosaic__item .zoom-trigger__badge {
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.zoom-trigger__badge svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.zoom-trigger:hover .zoom-trigger__badge,
+.zoom-trigger:focus-visible .zoom-trigger__badge {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .zoom-trigger__badge {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The lightbox: a modal dialog over the whole window. The page under it
+   doesn't scroll. */
+html.vela-lightbox-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.vela-lightbox {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--vp-c-bg) 94%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  color: var(--vp-c-text-1);
+  font-family: var(--vp-font-family-base);
+}
+
+.vela-lightbox::backdrop {
+  background: transparent;
+}
+
+.vela-lightbox[open] {
+  animation: vela-lightbox-in 0.2s ease-out;
+}
+
+@keyframes vela-lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vela-lightbox-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.vela-lightbox__window {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 768px) {
+  .vela-lightbox__window {
+    gap: 14px;
+    padding: 16px 24px 20px;
+  }
+}
+
+.vela-lightbox__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.vela-lightbox__title {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--vela-heading);
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+@media (min-width: 768px) {
+  .vela-lightbox__title {
+    flex: 0 1 auto;
+  }
+
+  .vela-lightbox__keys {
+    flex: 1 1 auto;
+  }
+}
+
+.vela-lightbox__keys {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: var(--vp-c-text-3);
+  font-size: 12px;
+}
+
+@media (hover: hover) and (min-width: 768px) {
+  .vela-lightbox__keys {
+    display: inline-flex;
+  }
+}
+
+.vela-lightbox__dot {
+  margin: 0 6px;
+}
+
+.vela-lightbox kbd {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--vp-c-bg);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider), 0 1px 0 var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  font: 600 11px/1 var(--vp-font-family-base);
+}
+
+.vela-lightbox__close,
+.vela-lightbox__flip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  background: var(--vp-c-bg-soft);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.vela-lightbox__close {
+  margin-left: auto;
+}
+
+.vela-lightbox__close:hover,
+.vela-lightbox__flip:hover {
+  background: color-mix(in srgb, var(--vp-c-text-1) 8%, var(--vp-c-bg-soft));
+  color: var(--vela-heading);
+}
+
+.vela-lightbox__close svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.vela-lightbox__flip {
+  min-height: 32px;
+  padding: 0 6px 0 14px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+
+@media (hover: none) {
+  .vela-lightbox__flip {
+    padding-right: 14px;
+  }
+
+  .vela-lightbox__flip kbd {
+    display: none;
+  }
+}
+
+.vela-lightbox button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+/* The picture: as big as the room left allows, up to half as big again as
+   the window it shows (--largest), in its own shape (--ratio). */
+.vela-lightbox__stage {
+  position: relative;
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+
+@media (min-width: 768px) {
+  .vela-lightbox__stage {
+    padding-inline: 60px;
+  }
+}
+
+.vela-lightbox__frame {
+  width: min(100cqw, 100cqh * var(--ratio), var(--largest));
+  touch-action: pan-y pinch-zoom;
+  animation: vela-lightbox-zoom 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vela-lightbox__frame .fade-image {
+  border-radius: 10px;
+}
+
+.vela-lightbox__step {
+  position: absolute;
+  top: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--vp-c-bg-elv) 84%, transparent);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  color: var(--vela-heading);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.vela-lightbox__step:hover {
+  background: var(--vp-c-bg-elv);
+  color: var(--vp-c-brand-1);
+}
+
+.vela-lightbox__step--previous {
+  left: 6px;
+}
+
+.vela-lightbox__step--next {
+  right: 6px;
+}
+
+@media (min-width: 768px) {
+  .vela-lightbox__step {
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+  }
+
+  .vela-lightbox__step--previous {
+    left: 0;
+  }
+
+  .vela-lightbox__step--next {
+    right: 0;
+  }
+}
+
+.vela-lightbox__step svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Under the picture: what it shows, as a caption for a plain picture, or
+   the options to step through. */
+.vela-lightbox__footer {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  justify-items: center;
+  max-height: 45%;
+  overflow-y: auto;
+}
+
+.vela-lightbox__caption {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* The options say it already; VoiceOver still reads it with the dialog. */
+.vela-lightbox--scrim .vela-lightbox__caption--options {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.vela-lightbox__groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 26px;
+}
+
+.vela-lightbox__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.vela-lightbox__legend {
+  color: var(--vp-c-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 5px;
+}
+
+/* The setting the arrow keys step: underlined as well as colored. */
+.vela-lightbox__group--active .vela-lightbox__legend {
+  color: var(--vp-c-brand-1);
+  text-decoration-color: currentColor;
+}
+
+.vela-lightbox__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vela-lightbox__chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: var(--vp-c-bg-soft);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.vela-lightbox__chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vela-lightbox__chip:hover {
+  color: var(--vp-c-text-1);
+}
+
+/* The chosen one: a ring as well as its color. */
+.vela-lightbox__chip:has(input:checked) {
+  background: var(--vp-c-brand-soft);
+  box-shadow: inset 0 0 0 2px var(--vp-c-brand-1);
+  color: var(--vela-heading);
+}
+
+.vela-lightbox__chip:has(input:focus-visible) {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.vela-lightbox__chip .theme-palette {
+  gap: 2px;
+}
+
+.vela-lightbox__chip .theme-palette span {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+/* On a phone the picture takes the width, and the options the room left
+   under it, scrolling when they need more. */
+@media (max-width: 767px) {
+  .vela-lightbox__stage {
+    flex: none;
+    container-type: inline-size;
+  }
+
+  .vela-lightbox__frame {
+    width: min(100cqw, (100dvh - 200px) * var(--ratio), var(--largest));
+  }
+
+  .vela-lightbox__footer {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: none;
+    justify-items: stretch;
+  }
+
+  .vela-lightbox__groups {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .vela-lightbox__group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .vela-lightbox__caption {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .vela-lightbox__flip {
+    align-self: flex-start;
+  }
+}
+
+/* The panel look (?lightbox=panel): a glass panel over the page, with the
+   options in a column beside the picture where there's room. */
+.vela-lightbox--panel {
+  background: var(--vp-backdrop-bg-color);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.vela-lightbox--panel .vela-lightbox__window {
+  position: absolute;
+  inset: 0;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  margin: auto;
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--vp-c-bg-elv) 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider), var(--vela-shot-shadow);
+  -webkit-backdrop-filter: blur(28px) saturate(1.5);
+  backdrop-filter: blur(28px) saturate(1.5);
+  animation: vela-lightbox-zoom 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vela-lightbox--panel .vela-lightbox__frame {
+  animation: none;
+}
+
+@media (min-width: 960px) {
+  .vela-lightbox--panel .vela-lightbox__window {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-areas: 'stage header' 'stage footer';
+    gap: 18px 24px;
+    width: min(1560px, 100% - 40px);
+    height: min(980px, 100% - 40px);
+    padding: 20px;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__header {
+    grid-area: header;
+    align-items: flex-start;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__title {
+    flex: 1 1 0;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__keys {
+    order: 3;
+    flex-wrap: wrap;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__stage {
+    grid-area: stage;
+    padding-inline: 0;
+  }
+
+  /* Over the picture's edges, while the pointer or the focus is on it. */
+  .vela-lightbox--panel .vela-lightbox__step {
+    opacity: 0;
+    transition: opacity 0.15s, background-color 0.15s, color 0.15s;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__stage:hover .vela-lightbox__step,
+  .vela-lightbox--panel .vela-lightbox__step:focus-visible {
+    opacity: 1;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__step--previous {
+    left: 12px;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__step--next {
+    right: 12px;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__footer {
+    grid-area: footer;
+    align-content: start;
+    justify-items: start;
+    max-height: none;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__caption {
+    color: var(--vela-heading);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__groups {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .vela-lightbox--panel .vela-lightbox__group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Reduce Motion: it's there at once, with nothing zooming or fading in. */
+@media (prefers-reduced-motion: reduce) {
+  .zoom-trigger__badge {
+    transform: none;
+    transition: none;
+  }
+
+  .vela-lightbox[open],
+  .vela-lightbox__frame,
+  .vela-lightbox--panel .vela-lightbox__window {
+    animation: none;
+  }
+}
+
+/* Reduce Transparency: solid, with nothing blurred through. */
+@media (prefers-reduced-transparency: reduce) {
+  .zoom-trigger__badge,
+  .vela-lightbox__step {
+    background: var(--vp-c-bg-elv);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .vela-lightbox {
+    background: var(--vp-c-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .vela-lightbox--panel {
+    background: var(--vp-c-bg-alt);
+  }
+
+  .vela-lightbox--panel .vela-lightbox__window {
+    background: var(--vp-c-bg-elv);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Increase Contrast: firmer edges. */
+@media (prefers-contrast: more) {
+  .zoom-trigger__badge,
+  .vela-lightbox__step,
+  .vela-lightbox__close,
+  .vela-lightbox__flip,
+  .vela-lightbox__chip {
+    box-shadow: inset 0 0 0 1px var(--vp-c-text-2);
+  }
+
+  .vela-lightbox__chip:has(input:checked) {
+    box-shadow: inset 0 0 0 2px var(--vp-c-text-1);
+  }
+}
+
 .home-cta {
   margin: 24px 0 48px;
   padding: 48px 24px;
