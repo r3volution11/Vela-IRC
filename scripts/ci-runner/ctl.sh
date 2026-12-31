@@ -7,12 +7,20 @@
 # says what it's doing.
 #
 #   scripts/ci-runner/ctl.sh install    # install the launchd agent and start it (local CI on)
+#   scripts/ci-runner/ctl.sh install --repo <owner>/<name>   # for that repository, such as your fork
 #   scripts/ci-runner/ctl.sh on         # start it again after `off`
 #   scripts/ci-runner/ctl.sh off        # pull requests' Mac jobs go back to GitHub's runners
-#   scripts/ci-runner/ctl.sh status     # the switch, the heartbeat, the VMs and the local jobs
+#   scripts/ci-runner/ctl.sh status     # the repository, the switch, the heartbeat, the VMs and the local jobs
 #   scripts/ci-runner/ctl.sh logs       # follow the host's log (Control-C to stop)
 #   scripts/ci-runner/ctl.sh logs last  # the newest job's log (or logs <VM name>)
-#   scripts/ci-runner/ctl.sh uninstall  # off, and remove the agent and its copy of the scripts
+#   scripts/ci-runner/ctl.sh uninstall  # off, and remove the agent, its copy of the scripts and the record
+#
+# The repository is the one whose pull requests run here: Vela's on the
+# maintainer's Mac, your own fork on yours. install takes --repo, or else the
+# one it recorded before, or else this checkout's origin; checks that gh's
+# account is an admin of it; and records it in ~/Library/Application
+# Support/vela-ci/repo, which every command here and the agent read. (An
+# install from before the record existed served this checkout's origin.)
 #
 # install copies host.sh and scripts/lib/ci-runner.zsh to ~/Library/Application
 # Support/vela-ci/app, so the agent keeps running whatever branch this
@@ -41,6 +49,13 @@ fail() { print -u2 -r -- "error: $1"; exit 1; }
 
 domain="gui/$UID"
 app="$ci_support/app"
+
+# The repository: what install recorded, else this checkout's origin.
+if [[ -z $ci_repo ]]; then ci_repo=$(ci_origin_repo) || ci_repo=""; fi
+
+need_repo() {
+  [[ -n $ci_repo ]] || fail "which repository? scripts/ci-runner/ctl.sh install --repo <owner>/<name>"
+}
 
 loaded() { launchctl print "$domain/$ci_agent" > /dev/null 2>&1; }
 
@@ -142,18 +157,48 @@ local_jobs() {
   done
 }
 
+# A note when CI's workflow isn't on in the repository. GitHub leaves a
+# fork's workflows off until its owner turns them on in its Actions tab, and
+# lists none of them until then.
+note_workflow() {
+  local state
+  state=$(ci_gh "repos/$ci_repo/actions/workflows?per_page=100" \
+    --jq '[.workflows[] | select(.path == ".github/workflows/ci.yml") | .state] | first // "missing"' 2> /dev/null) || return 0
+  case $state in
+    active) ;;
+    missing) print -r -- "Note: GitHub lists no CI workflow in $ci_repo, as in a fork whose workflows are off. Turn them on in https://github.com/$ci_repo/actions, or no run reaches this Mac." ;;
+    *) print -r -- "Note: CI's workflow is $state in $ci_repo. Turn it on in https://github.com/$ci_repo/actions, or no run reaches this Mac." ;;
+  esac
+}
+
 cmd_install() {
+  local repo=$ci_repo
+  while (( $# )); do
+    case "$1" in
+      --repo)
+        [[ -n ${2:-} ]] || { print -u2 -r -- "--repo needs <owner>/<name>"; exit 2; }
+        repo=$2
+        shift 2 ;;
+      *) print -u2 -r -- "unknown option: $1 (see --help)"; exit 2 ;;
+    esac
+  done
   need_tools
+  [[ -n $repo ]] || fail "this checkout's origin isn't on GitHub: scripts/ci-runner/ctl.sh install --repo <owner>/<name>"
+  repo=$(ci_repo_check "$repo") || exit 1
   tart get "$ci_base" > /dev/null 2>&1 \
     || fail "there's no base image \"$ci_base\" yet: build it with scripts/ci-runner/build-image.sh"
+  # Stopped first, an agent switches off the repository it was serving.
+  unload
   mkdir -p "$app/ci-runner" "$app/lib" "$ci_logs/jobs" "$ci_support/state"
+  print -r -- "$repo" > "$ci_support/repo"
+  ci_repo=$repo
   install -m 755 ci-runner/host.sh "$app/ci-runner/host.sh"
   install -m 644 lib/ci-runner.zsh "$app/lib/ci-runner.zsh"
   write_settings
-  unload
   write_plist
   start_agent
-  print -r -- "Installed and started. Local CI is on; the log: scripts/ci-runner/ctl.sh logs"
+  print -r -- "Installed and started for $ci_repo. Local CI is on there; the log: scripts/ci-runner/ctl.sh logs"
+  note_workflow
 }
 
 cmd_on() {
@@ -161,14 +206,16 @@ cmd_on() {
   if ! cmp -s ci-runner/host.sh "$app/ci-runner/host.sh" || ! cmp -s lib/ci-runner.zsh "$app/lib/ci-runner.zsh"; then
     print -r -- "Note: the installed scripts differ from this checkout's; ctl.sh install updates them."
   fi
+  need_repo
   start_agent
   ci_set_var LOCAL_CI on
-  print -r -- "Local CI is on: same-repository pull requests' Mac jobs run here."
+  print -r -- "Local CI is on for $ci_repo: its own pull requests' Mac jobs run here."
 }
 
 cmd_off() {
+  need_repo
   ci_set_var LOCAL_CI off
-  print -r -- "LOCAL_CI is off: new runs' Mac jobs go to GitHub's runners."
+  print -r -- "LOCAL_CI is off in $ci_repo: new runs' Mac jobs go to GitHub's runners."
   if loaded; then
     unload
     print -r -- "Stopped the agent; it won't start at login until: scripts/ci-runner/ctl.sh on"
@@ -191,8 +238,10 @@ cmd_off() {
 
 cmd_status() {
   local value beat pid
+  need_repo
   value=$(ci_get_var LOCAL_CI)
   beat=$(ci_get_var LOCAL_CI_HEARTBEAT)
+  print -r -- "Repository: $ci_repo$([[ -f $ci_support/repo ]] || print " (this checkout's origin; install records it)")"
   print -r -- "LOCAL_CI:   ${value:-not set} (repository variable)"
   if [[ $beat == <-> ]]; then
     integer age=$(( EPOCHSECONDS - beat ))
@@ -246,13 +295,13 @@ cmd_logs() {
 cmd_uninstall() {
   cmd_off
   rm -f "$ci_plist"
-  rm -rf "$app" "$ci_support/state"
+  rm -rf "$app" "$ci_support/state" "$ci_support/repo"
   launchctl enable "$domain/$ci_agent" 2> /dev/null || true
   print -r -- "Uninstalled. Kept: the base image (tart delete $ci_base), the logs ($ci_logs) and the settings ($ci_support/settings.zsh)."
 }
 
 case "${1:-}" in
-  install) cmd_install ;;
+  install) shift; cmd_install "$@" ;;
   on) cmd_on ;;
   off) cmd_off ;;
   status) cmd_status ;;

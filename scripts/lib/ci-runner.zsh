@@ -9,9 +9,13 @@
 # Every GitHub call goes through gh, which reads its own token from the
 # keychain each time: nothing here holds, prints or saves a token.
 
+# The repository whose pull requests run here: Vela's own on the maintainer's
+# Mac, a contributor's fork on theirs. ctl.sh install records it in
+# $ci_support/repo (read below) once gh's account is an admin of it.
+typeset -g ci_repo=""
+
 # Settings. ~/Library/Application Support/vela-ci/settings.zsh may set any
 # of these (ctl.sh install writes it with the defaults, commented out).
-typeset -g ci_repo=r3volution11/Vela-IRC
 typeset -g ci_base=vela-ci             # the image each job's VM is cloned from
 typeset -g ci_label=vela-tart          # the runs-on label the workflows ask for
 typeset -gi ci_max_vms=1               # CI VMs at once (1 or 2); a second only while no other VM runs
@@ -32,6 +36,11 @@ typeset -g ci_logs="$HOME/Library/Logs/vela-ci"
 typeset -g ci_plist="$HOME/Library/LaunchAgents/$ci_agent.plist"
 typeset -gi ci_vm_limit=2              # Apple's limit: macOS VMs running at once on one Mac
 
+# ci_valid_repo <name>: is it an owner/name, and nothing else?
+ci_valid_repo() { [[ $1 =~ '^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$' ]]; }
+
+[[ -r "$ci_support/repo" ]] && ci_repo=$(< "$ci_support/repo")
+ci_valid_repo "$ci_repo" || ci_repo=""
 [[ -r "$ci_support/settings.zsh" ]] && source "$ci_support/settings.zsh"
 
 ci_log() { print -r -- "$(date '+%Y-%m-%d %H:%M:%S') $*"; }
@@ -43,6 +52,33 @@ ci_set_var() { gh variable set "$1" --repo "$ci_repo" --body "$2" > /dev/null; }
 
 # ci_get_var <name>: prints a repository variable, or nothing.
 ci_get_var() { gh variable get "$1" --repo "$ci_repo" 2> /dev/null || true; }
+
+# ci_origin_repo: the owner/name of this checkout's origin on GitHub, from
+# its URL (git@github.com:…, https://github.com/…, ssh://git@github.com/…).
+ci_origin_repo() {
+  local url
+  url=$(git remote get-url origin 2> /dev/null) || return 1
+  url=${${url%/}%.git}
+  [[ $url =~ '^(https://|ssh://)?([^@/]+@)?github\.com[:/]([^/]+/[^/]+)$' ]] || return 1
+  ci_valid_repo "${match[3]}" || return 1
+  print -r -- "${match[3]}"
+}
+
+# ci_repo_check <owner/name>: prints the repository's name as GitHub spells
+# it, which is what the runs it lists say, when gh's account is an admin of
+# it (registering runners and setting its variables take that); otherwise
+# says why and fails.
+ci_repo_check() {
+  local name="" admin=""
+  ci_valid_repo "$1" || { print -u2 -r -- "error: \"$1\" isn't a repository's owner/name"; return 1; }
+  IFS=$'\t' read -r name admin < <(ci_gh "repos/$1" --jq '[.full_name, (.permissions.admin // false)] | @tsv' 2> /dev/null) || true
+  [[ -n $name ]] || { print -u2 -r -- "error: GitHub has no repository $1 that gh's account can see"; return 1; }
+  if [[ $admin != true ]]; then
+    print -u2 -r -- "error: gh's account isn't an admin of $name, and the runner needs that. For your own fork: ctl.sh install --repo <you>/<fork>"
+    return 1
+  fi
+  print -r -- "$name"
+}
 
 # ci_vms: every VM Tart has, one per line: "<name> <running|stopped>".
 ci_vms() {
