@@ -2186,9 +2186,11 @@ html:not(.dark) .VPNavBar.home.top {
   outline-offset: 3px;
 }
 
+/* In the corner; on an iPhone's or iPad's screenshot, just below its status
+   bar (ZoomTrigger.vue sets --zoom-badge-top from statusBars.ts). */
 .zoom-trigger__badge {
   position: absolute;
-  top: 10px;
+  top: var(--zoom-badge-top, 10px);
   right: 10px;
   display: grid;
   place-items: center;

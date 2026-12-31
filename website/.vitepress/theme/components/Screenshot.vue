@@ -36,6 +36,7 @@ import { imageSize } from '../imageSizes'
 import { DEVICES, deviceLabel, isTouchShot, pageCoverage, parseDevices, screenshotVariants, type Device, type ShotVariant } from '../deviceRules'
 import ZoomTrigger from './ZoomTrigger.vue'
 import { LightboxDialog, docsGallery, headingFor, opensLarge, type LightboxGallery, type ShotKind } from '../lightbox'
+import { statusBarShare } from '../statusBars'
 
 const props = defineProps<{
   src: string
@@ -157,7 +158,7 @@ async function open(opener: HTMLElement) {
           decoding="async"
           class="light-only"
         />
-        <ZoomTrigger v-if="zooms(shot)" :label="name" @open="open" />
+        <ZoomTrigger v-if="zooms(shot)" :label="name" :status-bar="statusBarShare(kind(shot), imageSize(shot.src))" @open="open" />
       </div>
       <figcaption v-if="captionFor(shot)">{{ captionFor(shot) }}</figcaption>
     </figure>

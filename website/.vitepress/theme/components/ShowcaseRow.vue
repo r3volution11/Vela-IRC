@@ -30,6 +30,7 @@ import { computed, shallowRef } from 'vue'
 import { withBase } from 'vitepress'
 import VideoClip from './VideoClip.vue'
 import ZoomTrigger from './ZoomTrigger.vue'
+import { statusBarShare } from '../statusBars'
 import { LightboxDialog, type LightboxGallery } from '../lightbox'
 import { imageSize } from '../imageSizes'
 import { clipFiles, clipName, type Device } from '../deviceRules'
@@ -194,7 +195,12 @@ function openMosaic(id: string, opener: HTMLElement) {
             decoding="async"
             class="light-only"
           />
-          <ZoomTrigger v-if="!shot.clip && shot.src" :label="lightboxTitle" @open="(opener) => openShot(shot, opener)" />
+          <ZoomTrigger
+            v-if="!shot.clip && shot.src"
+            :label="lightboxTitle"
+            :status-bar="shot.frame && statusBarShare(shot.frame, imageSize(shot.src))"
+            @open="(opener) => openShot(shot, opener)"
+          />
         </figure>
       </template>
     </div>
