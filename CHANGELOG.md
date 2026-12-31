@@ -84,6 +84,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **Every hint that names a command runs as written.** `CommandHintTests` shows each hint by the real path, types its command and checks it works. ([#87]; issues [#75], [#80]; `VelaUI/Input/InputBar.swift`: `Availability`)
 - **A sideways swipe on something that scrolls never opens an iPhone panel,** in UI tests on the busy demo's tabs, the tile divider and the pickers. ([#102]; issue [#78])
 - **Demo: `--columns-samples`** adds a long nick and a join to the demo, for the pictures of Columns on small screens. ([#117]; `VelaCore/DemoContent.swift`)
+- **Demo: #ergo is full from the top.** Its six lines left the top half of the list empty in the Mac App Store's "Reactions, Replies and History". Above them now are the testnet regulars' lines from the night before, under a Yesterday line: kenji's bot trying reactions, with two, and lukas asking about multiline, which slingamn answers in the morning in a reply. ([#267]; `VelaCore/DemoContent.swift`)
 - **The scripted server welcomes only after NICK, USER and CAP END.** ([#135]; issues [#131], [#133])
 - **The rejoin-with-key check looks at the last JOIN, not the last line.** ([#138]; issues [#131], [#137])
 - **Only the unanswered page gets the short time limit.** ([#141]; issues [#131], [#139])
@@ -266,6 +267,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#264]: https://github.com/r3volution11/Vela-IRC/issues/264
 [#265]: https://github.com/r3volution11/Vela-IRC/pull/265
 [#266]: https://github.com/r3volution11/Vela-IRC/pull/266
+[#267]: https://github.com/r3volution11/Vela-IRC/pull/267
 
 ## 2.6 - 2026-12-24
 
