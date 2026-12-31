@@ -24,5 +24,11 @@ export const MAC_APP_STORE_READY = true
 // Only the website uses them: the Vela app has no analytics at all.
 export const GOOGLE_TAG_ID = 'GTM-NW39HSC7'
 export const GA_MEASUREMENT_ID = 'G-5N9PPPQBPR'
-/** The only hosts that load the tag; local previews and forks never do. */
+/**
+ * velairc.app's token for Cloudflare Web Analytics, from its snippet in the
+ * Cloudflare dashboard (it isn't a secret). While it's empty, nothing of
+ * Cloudflare's loads.
+ */
+export const CLOUDFLARE_BEACON_TOKEN = 'cf78cf38b3234955a95a478fb3976c1d'
+/** The only hosts that load analytics; local previews and forks never do. */
 export const ANALYTICS_HOSTS = ['velairc.app', 'www.velairc.app']

@@ -6,6 +6,7 @@ import {
   APP_STORE_ID,
   PLACEMENTS,
   asksForConsent,
+  cloudflareMayLoad,
   codeLanguage,
   decide,
   eventForLink,
@@ -265,4 +266,13 @@ test('the join page has its own placement', () => {
   assert.equal(PLACEMENTS[index][1], 'join_page')
   // Before the doc content's catch-all, which would claim it first.
   assert.ok(index < PLACEMENTS.findIndex(([selector]) => selector === '.vp-doc'))
+})
+
+test('Cloudflare never sees a channel link', () => {
+  const link = 'https://velairc.app/join/?server=irc.libera.chat&channel=%23vela'
+  assert.equal(cloudflareMayLoad(BASE, ''), true)
+  assert.equal(cloudflareMayLoad(BASE, 'https://mastodon.social/'), true)
+  assert.equal(cloudflareMayLoad(link, ''), false)
+  assert.equal(cloudflareMayLoad('https://velairc.app/join#x', ''), false)
+  assert.equal(cloudflareMayLoad(BASE, link), false)
 })
