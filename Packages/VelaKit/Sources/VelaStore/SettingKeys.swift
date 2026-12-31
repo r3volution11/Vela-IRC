@@ -753,6 +753,9 @@ extension SettingKey where Value == Bool {
     public static var inputSendTypingIndicators: SettingKey<Bool> {
         .init("input.sendTypingIndicators", default: true, summary: "Let others see when you are typing (+typing).")
     }
+    public static var inputShowTypingIndicators: SettingKey<Bool> {
+        .init("input.showTypingIndicators", default: true, summary: "Show when others are typing, above the message box.")
+    }
     public static var inputSpellCheck: SettingKey<Bool> {
         .init("input.spellCheck", default: true, summary: "Check spelling while typing.")
     }
@@ -1171,6 +1174,7 @@ public enum SettingsCatalog {
             SettingKey.activityKeepUnread.descriptor,
             SettingKey.inputShowSendButton.descriptor,
             SettingKey.inputSendTypingIndicators.descriptor,
+            SettingKey.inputShowTypingIndicators.descriptor,
             SettingKey.inputSpellCheck.descriptor,
             SettingKey.inputGrammarCheck.descriptor,
             SettingKey.inputAutocorrect.descriptor,

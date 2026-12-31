@@ -316,6 +316,11 @@ struct MessagesPane: View {
                 detail: "Let others see when you're typing, on servers that support it.",
                 isOn: $settings[.inputSendTypingIndicators]
             )
+            SettingsToggle(
+                "Show typing indicators",
+                detail: "See when others are typing, above the message box.",
+                isOn: $settings[.inputShowTypingIndicators]
+            )
         }
     }
 

@@ -77,6 +77,9 @@ public struct ChatStyle: Equatable {
     /// changed them (`applyingWindowSize(_:)`); nil when it shows their own.
     public var ownShape: MessageShape?
 
+    /// "wren is typing…" above the message box.
+    public var showsTypingIndicators = true
+
     // Navigation
     public var navigationStyle: NavigationStyle = .sidebar
     public var tabPlacement: TabStackPlacement = .top
@@ -164,6 +167,7 @@ public struct ChatStyle: Equatable {
         monospace = settings[.chatMonospace]
         openAt = settings[.chatOpenAt]
         showUnreadMarker = settings[.chatShowUnreadMarker]
+        showsTypingIndicators = settings[.inputShowTypingIndicators]
         navigationStyle = settings[.navigationStyle]
         tabPlacement = settings[.tabsPlacement]
         tabRoundness = settings[.tabsRoundness]
