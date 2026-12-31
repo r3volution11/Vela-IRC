@@ -717,7 +717,15 @@ public final class AppModel: SessionHost {
     /// ⌃⌘[ / ⌃⌘]: the previous or next network, in the order of the
     /// sidebar and the network tabs, wrapping around, on the buffer you
     /// were last on there.
+    /// Whether `session` is a soju bouncer whose networks are listed beside
+    /// it: one login for them all, with only a console of its own, so the
+    /// tabs and Next Network pass it by.
+    public func listsItsNetworks(_ session: NetworkSession) -> Bool {
+        session.isBouncerControl && sessions.contains { $0.config.parentNetworkID == session.id }
+    }
+
     public func selectAdjacentNetwork(forward: Bool) {
+        let sessions = sessions.filter { $0.id == selectedBufferID?.networkID || !listsItsNetworks($0) }
         guard !sessions.isEmpty else { return }
         guard let current = selectedSession, let index = sessions.firstIndex(where: { $0.id == current.id }) else {
             select(lastSelectedBuffer(in: sessions[forward ? 0 : sessions.count - 1]))
