@@ -1,6 +1,8 @@
 # Where a workflow's Mac jobs run: on GitHub's runners (xcode-27), or on the
-# maintainer's Mac, each job in a throwaway Tart VM (scripts/ci-runner).
-# They run on the Mac only when all of these hold:
+# repository's own local runner, each job in a throwaway Tart VM
+# (scripts/ci-runner): the maintainer's Mac for Vela's repository, or a
+# contributor's own Mac for their fork. Each repository's variables are its
+# own. They run on the Mac only when all of these hold:
 #
 # - local CI is switched on: the LOCAL_CI repository variable is "on";
 # - the Mac was heard from in the last 15 minutes: its runner writes the time
@@ -16,7 +18,7 @@
 # which reads LOCAL_CI again, so a job re-run after local CI is switched off
 # goes to GitHub.
 name: Where the Mac jobs run
-description: Says whether this run's Mac jobs go to GitHub's runners or to the maintainer's Mac.
+description: Says whether this run's Mac jobs go to GitHub's runners or to the repository's own Mac.
 inputs:
   local-ci:
     description: The LOCAL_CI repository variable (vars.LOCAL_CI).
@@ -28,7 +30,7 @@ inputs:
     default: ''
 outputs:
   mac:
-    description: '"local" for the maintainer''s Mac, "github" for GitHub''s runners.'
+    description: '"local" for the repository''s own Mac, "github" for GitHub''s runners.'
     value: ${{ steps.where.outputs.mac }}
 runs:
   using: composite
@@ -56,7 +58,7 @@ runs:
         fi
         echo "mac=$mac" >> "$GITHUB_OUTPUT"
         if [[ $mac == local ]]; then
-          summary="The Mac jobs run on the maintainer's Mac, each in a throwaway VM."
+          summary="The Mac jobs run on this repository's own Mac, each in a throwaway VM (scripts/ci-runner)."
         else
           summary="The Mac jobs run on GitHub's runners: $why."
         fi
