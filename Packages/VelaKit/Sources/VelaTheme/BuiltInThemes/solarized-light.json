@@ -15,6 +15,7 @@
     "titleBar.background": "#EEE8D5",
     "titleBar.foreground": "#073642",
     "titleBar.secondaryForeground": "#657B83",
+    "titleBar.topicLink": "#156CAB",
     "titleBar.border": "#DDD6C1",
 
     // Sidebar
