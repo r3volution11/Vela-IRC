@@ -1,0 +1,26 @@
+{
+  // go.velairc.app and links.velairc.app. README.md has the setup.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vela-links",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // No other address may reach the Worker, and it keeps no request logs.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "routes": [
+    { "pattern": "go.velairc.app", "custom_domain": true },
+    { "pattern": "links.velairc.app", "custom_domain": true }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vela-links",
+      // `wrangler d1 create vela-links` prints the real one (README.md).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Only for `npm run dev`: who Cloudflare Access would say is signed in.
+  "access": { "dev": { "aud": "local", "identity": { "email": "dev@example.com" } } }
+}

@@ -200,6 +200,14 @@ velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics*
 
 The site's search runs in your browser; only the words you search for are counted, as above. GitHub may log visits as described in the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Download** buttons for the Mac link to Vela's releases on GitHub, and the App Store badges to Vela's page on Apple's App Store, where [Apple's privacy policy](https://www.apple.com/legal/privacy/) applies.
 
+### Short Links {#short-links}
+
+Links in Vela's posts on social networks start with `https://go.velairc.app/` and send you on to this site, the App Store, TestFlight or GitHub.
+
+- **Each click adds one to a total** for that link and that day. That's all that's kept: not your IP address, your browser, where you are or when you clicked. There are no cookies. Your browser's name is looked at once, to leave out bots, and isn't kept.
+- **The link says where it was posted.** When it leads to this site, tags such as `utm_source=mastodon` are added to the address, and Google Analytics reads them if it's on for you.
+- **Cloudflare runs these links,** so it handles your request, IP address included, as any web host does. See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
+
 ### Channel Links {#channel-links}
 
 A channel link, such as `https://velairc.app/join/?server=irc.libera.chat&channel=%23vela`, names a server and a channel. When it opens Vela directly, nothing loads from this site. Otherwise, without Vela or in a browser that opens it itself, it opens the [join page](/join/):

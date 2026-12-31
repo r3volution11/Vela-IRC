@@ -341,6 +341,10 @@ velairc.app uses Google Analytics. **The app has none, and must never get any:**
 - **Try it:** add `?analytics=debug` to any URL. It works locally too. Events are logged to the console instead of sent, for as long as the tab stays open.
 - **When you change what's measured,** update the Privacy page's "This website" section to match.
 
+### Short Links
+
+The links in Vela's posts, such as `https://go.velairc.app/hi-x`, are a small Cloudflare Worker in [`links/`](links/README.md). It keeps **one total per link per day** and a second one for bots, and nothing about who clicked: no address, browser, country, time or cookie. Keep it that way. They're for posts only: the app and the site's own pages link straight to where they're going.
+
 ## Writing for Mac, iPhone and iPad
 
 velairc.app has one guide for all three devices, a little like a site in several languages: one page per topic, and each visitor sees the steps, screenshots and clips for their own device. It's picked from their browser the first time, remembered from page to page in that browser, and changed with **Showing Steps For** (Mac · iPhone · iPad) at the top of a page. A link can choose it too: `https://velairc.app/guide/tab-stacks?device=ipad` (the page remembers it and takes it out of the address). Write each page once and set apart only what differs:
