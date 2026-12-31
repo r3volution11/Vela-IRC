@@ -26,4 +26,5 @@ velairc.app's DNS has to be on Cloudflare, with the site's own records set to **
 3. `npx wrangler d1 create vela-links`, and put the ID it prints in `wrangler.jsonc`. The ID isn't a secret.
 4. `npx wrangler d1 migrations apply vela-links --remote`
 5. `npm run deploy`
-6. In a private window, check that `links.velairc.app` asks for a sign-in and `go.velairc.app` opens velairc.app.
+6. In velairc.app's **Security** rules, add a rate limit: URI Path starts with `/`, 30 requests in 10 seconds from one IP address, then block for 10 seconds. It keeps a flood from using up the free plan's requests. Only these two addresses go through Cloudflare's proxy, so it never touches velairc.app. Leave Bot Fight Mode off: it could block the bots that make link previews.
+7. In a private window, check that `links.velairc.app` asks for a sign-in and `go.velairc.app` opens velairc.app.
