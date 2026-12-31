@@ -1182,6 +1182,19 @@ public actor IRCClient {
             try await transport.send(prepared.serialized)
             emit(.sent(Self.redacted(prepared)))
         } catch {
+            guard gen == generation else { return }
+            // While logging in, a server that turns the login down by
+            // hanging up fails what's being sent too, and what it said is
+            // still to be read: how the reading ends says which it was
+            // (`connectionEnded`). The wait is for a reader that never ends.
+            if sasl != nil, !saslDone, !quitting {
+                let reason = Self.describe(error)
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(2))
+                    await self?.teardown(gen, reason: reason)
+                }
+                return
+            }
             await teardown(gen, reason: Self.describe(error))
         }
     }

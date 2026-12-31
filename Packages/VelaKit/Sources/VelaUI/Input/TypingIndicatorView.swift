@@ -8,10 +8,9 @@ import VelaTheme
 
 /// "alice is typing…" at the bottom of the message list, from IRCv3 `+typing`.
 ///
-/// It floats over the list rather than taking a row of its own, so nobody
-/// typing costs no space. `MessageListView` keeps it mounted, fades it in
-/// and out with `isShown` and makes room under the last message while it
-/// shows (see `ListEndSpacing`). `onActiveChange` reports when someone
+/// It floats over the list rather than taking a row of its own.
+/// `MessageListView` keeps it mounted, fades it in and out with `isShown`
+/// and keeps room for it under the last message (`Room`). `onActiveChange` reports when someone
 /// starts typing or everyone stops (`animated` is false for the first
 /// report); the list owns `isShown` so the line, the room for it and the
 /// scroll position move in one animation. The last names stay up while the
@@ -85,7 +84,7 @@ struct TypingIndicatorView: View {
         // A blank line keeps the height (which the list measures) the same
         // before anyone has typed.
         let text = (Self.message(for: shownNicks) ?? Text(verbatim: " "))
-            .font(style.font(size: max(9, style.fontSize - 2)))
+            .font(Self.font(in: style))
             .lineLimit(1)
             .truncationMode(.tail)
         if style.layout == .grouped {
@@ -113,6 +112,35 @@ struct TypingIndicatorView: View {
             LinearGradient(colors: [background.opacity(0), background], startPoint: .top, endPoint: .bottom)
                 .frame(height: ListEndSpacing.typingLineTopPadding)
             background
+        }
+    }
+
+    private static func font(in style: ChatStyle) -> Font {
+        style.font(size: max(9, style.fontSize - 2))
+    }
+
+    /// The space after the last message (`ListEndSpacing`). Where the typing
+    /// line's room is kept, a blank line of its text with its padding, so
+    /// it's the line's height the first time it's laid out, with nothing
+    /// measured first. It's higher only for a card in the corner, or names
+    /// in a taller script.
+    struct Room: View {
+        let isKept: Bool
+        /// The line's measured height, while it shows.
+        let shownLineHeight: CGFloat?
+        let noticeRoom: CGFloat
+        @Environment(\.chatStyle) private var style
+
+        var body: some View {
+            Text(verbatim: " ")
+                .font(TypingIndicatorView.font(in: style))
+                .lineLimit(1)
+                .padding(.top, ListEndSpacing.typingLineTopPadding)
+                .padding(.bottom, ListEndSpacing.typingLineBottomPadding)
+                .frame(height: isKept ? nil : ListEndSpacing.height(typingLine: shownLineHeight, noticeRoom: noticeRoom))
+                .frame(minHeight: isKept ? max(ListEndSpacing.height(typingLine: nil, noticeRoom: noticeRoom), shownLineHeight ?? 0) : nil)
+                .frame(maxWidth: .infinity)
+                .hidden()
         }
     }
 
