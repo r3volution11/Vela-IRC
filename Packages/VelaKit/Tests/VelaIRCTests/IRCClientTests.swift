@@ -54,6 +54,42 @@ final class EventRecorder: Sendable {
     }
 }
 
+/// A server that refuses the login by hanging up while NICK is being sent:
+/// that send fails first, and the server's ERROR is read after it.
+private final class HangsUpMidSend: IRCTransport {
+    private let stream: AsyncThrowingStream<String, Error>
+    private let server: AsyncThrowingStream<String, Error>.Continuation
+    private let refused: AsyncStream<Void>
+    private let refuse: AsyncStream<Void>.Continuation
+
+    init() {
+        (stream, server) = AsyncThrowingStream.makeStream()
+        (refused, refuse) = AsyncStream.makeStream()
+    }
+
+    func open() async throws -> AsyncThrowingStream<String, Error> { stream }
+
+    func send(_ line: String) async throws {
+        switch line {
+        case "CAP LS 302": server.yield(":irc.test CAP * LS :sasl")
+        case "CAP REQ sasl": server.yield(":irc.test CAP * ACK sasl")
+        case "AUTHENTICATE PLAIN": server.yield("AUTHENTICATE +")
+        case let line where line.hasPrefix("AUTHENTICATE "): refuse.finish()
+        case let line where line.hasPrefix("NICK "):
+            for await _ in refused {}
+            Task { [server] in
+                try? await Task.sleep(for: .milliseconds(100))
+                server.yield("ERROR :Closing Link: SASL authentication failed")
+                server.finish()
+            }
+            throw IRCTransportError.notConnected
+        default: throw IRCTransportError.notConnected
+        }
+    }
+
+    func close() async { server.finish() }
+}
+
 private struct Harness {
     let client: IRCClient
     let mock: MockTransport
@@ -263,6 +299,21 @@ private func config(
         #expect(reason == "Closing Link: SASL authentication failed", "after the failed login")
         let finished = events.all.filter { if case .saslFinished = $0 { true } else { false } }
         #expect(finished.count == 1)
+    }
+
+    /// The server hangs up on a wrong password while Vela is still sending
+    /// (the login starts before the first lines are all out): the send fails
+    /// before the server's ERROR is read, and it's a failed login all the
+    /// same, not a dropped connection to try again.
+    @Test func aSendThatFailsAsTheServerHangsUpIsStillAFailedLogin() async {
+        let transport = HangsUpMidSend()
+        let client = IRCClient(config: config(sasl: .plain(account: "vela", password: "wrong"))) { _ in transport }
+        let events = EventRecorder(client.events)
+        await client.connect()
+        let reason = await events.next { if case .disconnected(let reason) = $0 { reason } else { nil } }
+        #expect(reason == "Closing Link: SASL authentication failed")
+        let failed = events.all.filter { if case .saslFinished(success: false, _, _) = $0 { true } else { false } }
+        #expect(failed.count == 1)
     }
 
     /// A connection lost while logging in (an error, not the server

@@ -838,6 +838,22 @@ extension LinkSelectionTests {
             try await RunningDeadline.wait(timeout: timeout, until: condition)
         }
 
+        /// A selected row SwiftUI scrolled away from (macOS 26) is found
+        /// again by the rows in view: as many average rows from them as it's
+        /// away, never past an end.
+        @Test func aRowScrolledAwayFromIsFoundByTheRowsInView() {
+            let metrics = ScrollMetrics(visibleMinY: 2000, visibleMaxY: 2500, contentHeight: 3000, containerHeight: 500)
+            func offset(_ row: Int, _ inView: [Int], _ metrics: ScrollMetrics) -> CGFloat? {
+                KeyboardPaging.offset(toRow: row, rowsInView: inView, rows: 100, metrics: metrics)
+            }
+            #expect(offset(50, [70, 71, 72], metrics) == 1400)
+            #expect(offset(75, [70, 71, 72], metrics) == 2090)
+            #expect(offset(0, [70, 71, 72], metrics) == 0, "the top")
+            #expect(offset(99, [70, 71, 72], metrics) == 2500, "the bottom")
+            #expect(offset(71, [70, 71, 72], metrics) == nil, "in view")
+            #expect(offset(50, [], metrics) == nil, "nothing to go by")
+        }
+
         /// Page Up and back down from the bottom: a page each way, measured
         /// where the list is shown. On macOS 26, with other list tests
         /// running, SwiftUI reported the list 74 pt short of the bottom the

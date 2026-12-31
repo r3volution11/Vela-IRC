@@ -30,7 +30,8 @@ import VelaTheme
 /// reports it (`ClipViewSync`).
 ///
 /// The typing line floats over the bottom of the list; the space under the
-/// last row grows to fit it only while someone is typing (`ListEndSpacing`).
+/// last row always fits it where others' typing can arrive, so nothing
+/// moves as it comes and goes (`ListEndSpacing`).
 ///
 /// The keyboard: the messages take the focus with ⌥⌘2 or F6, and a
 /// message can then be picked and acted on (`MessageKeyboard`). The
@@ -220,8 +221,10 @@ struct MessageListView: View {
             // scrolling here lays out the real last rows rather than
             // estimated space. Where it ends is where the list ends
             // (`ListEnd`).
-            Color.clear
-                .frame(height: ListEndSpacing.height(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
+            // As high as the typing line where its room is kept, from the
+            // first layout on, with nothing moving a pass later, once the
+            // line had been measured.
+            TypingIndicatorView.Room(isKept: keepsTypingRoom, shownLineHeight: shownTypingLineHeight, noticeRoom: noticeRoom)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.contentSpace)) }) { frame in
                     controller.end.laidOut(at: frame)
                     endChanged()
@@ -381,7 +384,7 @@ struct MessageListView: View {
             // it never overlaps the last row on the way.
             TypingIndicatorView(buffer: buffer, isShown: typingShown, onActiveChange: typingChanged)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { typingLineHeight = $0 }
-                .offset(y: typingShown || reduceMotion ? 0 : ListEndSpacing.typingRise(typingLine: typingLineHeight))
+                .offset(y: typingShown || keepsTypingRoom || reduceMotion ? 0 : ListEndSpacing.typingRise(typingLine: typingLineHeight))
                 .clipped()
                 // At the bottom the tile shows while a divider is dragged.
                 .tileDragShift(.listBottom(buffer.id, centered: false))
@@ -429,6 +432,11 @@ struct MessageListView: View {
 
     // MARK: Typing line
 
+    /// The room for the typing line stays while nobody's typing.
+    private var keepsTypingRoom: Bool {
+        buffer.kind != .server && style.showsTypingIndicators && session.receivesTyping
+    }
+
     private var shownTypingLineHeight: CGFloat? {
         typingShown ? typingLineHeight : nil
     }
@@ -442,7 +450,7 @@ struct MessageListView: View {
     private func typingChanged(_ active: Bool, animated: Bool) {
         guard typingShown != active else { return }
         let animation = animated && !reduceMotion && controller.tileMotion.animates ? ListEndSpacing.typingAnimation : nil
-        if animation != nil, controller.isPinnedToBottom, controller.scrollDriver == .idle {
+        if animation != nil, !keepsTypingRoom, controller.isPinnedToBottom, controller.scrollDriver == .idle {
             controller.beginProgrammaticScroll(for: ListEndSpacing.typingAnimationSettle) { follow in
                 if follow { scrollToBottom() } else { checkClipView() }
             }
@@ -492,6 +500,9 @@ struct MessageListView: View {
         position.scrollTo(id: DisplayItemID.end, anchor: .bottom)
     }
 
+    /// This near the top, scrolling up, older history loads.
+    private static let historyDistance: CGFloat = 600
+
     private func scrollMetricsChanged(from old: ScrollMetrics, to new: ScrollMetrics) {
         var new = new
         // Against the width this list last saw, not `old`'s: SwiftUI can
@@ -520,7 +531,7 @@ struct MessageListView: View {
         positionChanged(new)
 
         // Near the top and still scrolling up: fetch older history.
-        if new.visibleMinY < 600, new.visibleMinY < old.visibleMinY, new.contentHeight > new.containerHeight,
+        if new.visibleMinY < Self.historyDistance, new.visibleMinY < old.visibleMinY, new.contentHeight > new.containerHeight,
            buffer.hasMoreHistory, !buffer.isLoadingHistory, !controller.holdsAnchorForHistory {
             loadOlderHistory()
         }
@@ -1016,6 +1027,16 @@ struct MessageListView: View {
     /// there again and changes nothing, and the list showed only empty
     /// space. Stuck like that for two tries, it scrolls back to where the
     /// space was last laid out.
+    ///
+    /// The bottom only counts once the space after the last row has been
+    /// laid out (`ListEnd.isKnown`): until then, the bottom is the stack's
+    /// estimate. On macOS 26, a conversation of 1,200 lines opened at the
+    /// bottom of an estimate 97,000 pt too tall, with nothing laid out, and
+    /// was taken as there: the list stayed blank. Scrolling to the space
+    /// changes nothing there either, and there's no frame to go back to.
+    /// Stuck like that, the list goes up to its first rows, short of where
+    /// older history loads (`historyDistance`), and to the bottom from
+    /// there, where SwiftUI estimates it anew.
     private func settleAtBottom(firstAnchor: CGFloat) async {
         var settle = BottomSettle(firstAnchor: firstAnchor)
         var lastCheck = Date()
@@ -1033,15 +1054,18 @@ struct MessageListView: View {
             let step = settle.check(
                 waited: now.timeIntervalSince(lastCheck),
                 otherScrollUnderWay: controller.scrollDriver == .programmatic,
-                atBottom: controller.metrics.map(ScrollPinning.isAtBottom) ?? false
+                atBottom: controller.metrics.map { ScrollPinning.isAtBottom($0) && controller.end.isKnown } ?? false
             )
             lastCheck = now
             switch step {
             case .wait:
                 continue
             case .scroll(let anchor):
-                let pastTheEnd = stuck.check(controller.metrics, showsNoRows: controller.showsNoRows, endIsOutOfDate: controller.end.isOutOfDate)
-                if !scrollBackFromPastTheEnd(evenIfOutOfDate: pastTheEnd) {
+                let pastTheEnd = stuck.check(controller.metrics, showsNoRows: controller.showsNoRows, endIsOutOfDate: controller.end.isOutOfDate || !controller.end.isKnown)
+                if pastTheEnd, !controller.end.isKnown {
+                    // The next try goes to the bottom from there.
+                    position.scrollTo(y: Self.historyDistance + 200)
+                } else if !scrollBackFromPastTheEnd(evenIfOutOfDate: pastTheEnd) {
                     position.scrollTo(id: DisplayItemID.end, anchor: UnitPoint(x: 0.5, y: anchor))
                 }
             case .done(let settleBack):
@@ -1568,19 +1592,29 @@ struct MessageListView: View {
     /// been estimates.
     private func reveal(_ id: DisplayItemID, from edge: VerticalEdge) {
         let inView = controller.visibleIDs.contains(id)
+        // A row in view, but cut off, with the list following the newest
+        // line: the list follows until the first correction.
+        var wasFollowing = inView && followsNewest
         if !inView { scrollNear(id, at: edge) }
         Task {
             var corrections = 0
-            for attempt in 1...12 {
+            for attempt in 1...24 {
                 try? await Task.sleep(for: .milliseconds(inView ? 20 : 40))
-                guard controller.selection?.id == id, !controller.isUserScrolling, !followsNewest else { return }
+                if !followsNewest { wasFollowing = false }
+                guard controller.selection?.id == id, !controller.isUserScrolling, wasFollowing || !followsNewest else { return }
                 guard let distance = controller.selectedRowScrollDistance() else {
-                    // Still not laid out where the first scroll left it.
-                    if attempt == 5 { scrollNear(id, at: edge) }
+                    // Still not laid out where the first scroll left it:
+                    // once more by its id, then nearer by offset.
+                    if attempt == 3 {
+                        scrollNear(id, at: edge)
+                    } else if attempt > 3 {
+                        scrollTowards(id, at: edge)
+                    }
                     continue
                 }
                 guard abs(distance) > 0.5, corrections < 3 else { return }
                 corrections += 1
+                wasFollowing = false
                 scrollSelection(by: distance)
             }
         }
@@ -1613,6 +1647,37 @@ struct MessageListView: View {
         position = moved
     }
 
+    /// Scrolls the selected row `id` to about where it is, by offset: as far
+    /// from the rows in view as the rows between are high on average.
+    /// SwiftUI on macOS 26 now and then takes a row scrolled to by its id
+    /// thousands of points from where it is, and leaves the list there
+    /// however often it's asked: the selection was gone from view, and
+    /// stayed gone. Each try starts from the rows the last one brought into
+    /// view, so it closes in on the row. Once no offset gets nearer, by its
+    /// id again: SwiftUI's estimate of the rows above can be so short that
+    /// the list's top, offset 0, is still below the row, and from there it
+    /// gets the row right. (By its id any sooner, it can go astray again.)
+    private func scrollTowards(_ id: DisplayItemID, at edge: VerticalEdge) {
+        let items = controller.displayCache.items
+        guard let metrics = controller.shownMetrics, !items.isEmpty,
+              let target = MessageSelection.index(of: id, in: items),
+              let offset = KeyboardPaging.offset(
+                  toRow: target,
+                  rowsInView: controller.visibleIDs.compactMap { MessageSelection.index(of: $0, in: items) },
+                  rows: items.count,
+                  metrics: metrics
+              ), abs(offset - metrics.visibleMinY) > 1 else {
+            scrollNear(id, at: edge)
+            return
+        }
+        if offset < metrics.visibleMinY { controller.unpin() }
+        controller.beginProgrammaticScroll(for: 0.3, followsNearBottom: false) { follow in
+            if follow { scrollToBottom() }
+            updatePill()
+        }
+        position.scrollTo(y: offset)
+    }
+
     /// Moves the list `distance` points (down when positive) to show the
     /// selected row whole. Up from the bottom, the list stops following
     /// the newest line, unless it ends right at it: following from just
@@ -1638,6 +1703,16 @@ nonisolated enum KeyboardPaging {
 
     static func distance(containerHeight: CGFloat) -> CGFloat {
         max(containerHeight - overlap, containerHeight / 2)
+    }
+
+    /// Where the list has to be to show row `target` of `rows`, going by the
+    /// rows in view and the average height of a row; nil when none are in
+    /// view, or the row is one of them.
+    static func offset(toRow target: Int, rowsInView: [Int], rows: Int, metrics: ScrollMetrics) -> CGFloat? {
+        guard rows > 0, let first = rowsInView.min(), let last = rowsInView.max(), target < first || target > last else { return nil }
+        let between = target < first ? target - first : target - last
+        let offset = metrics.visibleMinY + CGFloat(between) * metrics.contentHeight / CGFloat(rows)
+        return min(max(0, offset), max(0, metrics.contentHeight - metrics.containerHeight))
     }
 }
 

@@ -235,6 +235,39 @@ struct SessionTests {
         #expect(buffer.typingNicks.isEmpty)
     }
 
+    /// Whether typing can reach us settles once the server has said what it
+    /// refuses, and stays while there's no connection.
+    @Test func whetherTypingArrivesFollowsTheConnection() async throws {
+        let (session, _) = makeSession()
+        session.connectionState = .connected
+        #expect(!session.receivesTyping)
+        session.handle(.capabilitiesChanged(["message-tags"]))
+        #expect(!session.receivesTyping, "before the server has said which tags it refuses")
+        try await waitUntil { session.receivesTyping }
+
+        // Everything refused but typing, as some networks have it.
+        session.handle(.isupportChanged(ISupport(tokens: ["CLIENTTAGDENY=*,-typing"])))
+        session.handle(.capabilitiesChanged(["message-tags"]))
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(session.receivesTyping)
+
+        session.handle(.isupportChanged(ISupport(tokens: ["CLIENTTAGDENY=typing"])))
+        try await waitUntil { !session.receivesTyping }
+        session.handle(.isupportChanged(ISupport()))
+        try await waitUntil { session.receivesTyping }
+
+        // A bouncer that doesn't pass tags on.
+        session.handle(.capabilitiesChanged(["server-time"]))
+        try await waitUntil { !session.receivesTyping }
+        session.handle(.capabilitiesChanged(["message-tags"]))
+        try await waitUntil { session.receivesTyping }
+
+        session.connectionState = .disconnected
+        session.handle(.capabilitiesChanged([]))
+        try await Task.sleep(for: .milliseconds(1500))
+        #expect(session.receivesTyping, "the last connection's answer stays")
+    }
+
     @Test func redactionMarksLine() {
         let (session, _) = makeSession()
         feed(session, ":doug!d@host JOIN #vela", "@msgid=m9 :alice!a@host PRIVMSG #vela :oops", ":alice!a@host REDACT #vela m9")

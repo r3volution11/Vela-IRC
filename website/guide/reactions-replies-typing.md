@@ -58,7 +58,7 @@ When someone replies to one of your messages, it counts as a mention, even if it
 
 ## Typing Indicators
 
-When someone is typing in the current channel or conversation, you'll see "**wren is typing…**" just above the message field ("Several people are typing…" when it's busy). The line only takes up room while someone's typing: the conversation slides up gently to make space, and stays put if you've scrolled up to read. To hide it, turn off **Show typing indicators** in **Settings → Messages → Typing**.
+When someone is typing in the current channel or conversation, you'll see "**wren is typing…**" just above the message field ("Several people are typing…" when it's busy). Vela keeps room for the line under the newest message, so nothing moves as people start and stop typing. Where typing can't arrive, because the network or your bouncer doesn't pass it on ([When Do These Work?](#when-do-these-work)), there's no extra room. To hide the line, and close its room, turn off **Show typing indicators** in **Settings → Messages → Typing**.
 
 Vela tells others when you're typing, too. It doesn't when you're typing a command, or while [Writing Tools](/guide/sending-messages#writing-tools) is working on your message, and you can turn it off with **Send typing indicators**, in the same place. The two are separate: you can see others without being seen, or the other way around.
 
@@ -86,7 +86,7 @@ They need the server to support **IRCv3 message tags** (and, for deletion, `draf
 | --- | --- | --- |
 | Reactions | `message-tags`, `+draft/react` allowed | No reaction <Device mac>buttons</Device><Device touch>row</Device>; others' reactions can't arrive |
 | Replies | `message-tags`, `+draft/reply` allowed | **Reply** puts `nick: ` in the message field, and your message is sent as a normal one |
-| Typing | `message-tags`, `+typing` allowed | No typing line |
+| Typing | `message-tags`, `+typing` allowed | No typing line, and no room kept for it |
 | Delete | `draft/message-redaction` | No **Delete Message** item |
 
 Support varies by network and server software: [Ergo](https://ergo.chat) supports all of them, and many older networks don't yet.

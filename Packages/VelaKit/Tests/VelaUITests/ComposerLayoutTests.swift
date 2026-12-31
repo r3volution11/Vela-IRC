@@ -138,6 +138,8 @@ struct ComposerLayoutTests {
         // serve: never fetched. The players keep their size without them.
         app.settings[.mediaSiteRules] = ["ytimg.com": .string("block")]
         let session = try #require(app.sessions.first)
+        // No room kept for the typing line: a gap known to the point.
+        session.receivesTyping = false
         let buffer = session.ensureBuffer(name: "##composer", kind: .channel, persist: false)
         Self.fill(buffer, lines: setup.busy ? 600 : 120, busy: setup.busy)
         app.select(buffer)
@@ -360,6 +362,41 @@ struct ComposerLayoutTests {
         try await waitForRoom(false)
         hosted.app.settings[.inputShowTypingIndicators] = true
         try await waitForRoom(true)
+    }
+
+    /// Where typing can arrive, its line's room is always there: the newest
+    /// line stays put as someone starts and stops. Off, or on a connection
+    /// that doesn't pass typing on, the room closes.
+    @Test func theTypingLinesRoomIsKeptWhereTypingArrives() async throws {
+        let hosted = try host(Setup(preset: "modern"))
+        defer { hosted.close() }
+        let resting = try await openedGap(hosted)
+        func expectRoom(_ kept: Bool, _ step: String) async throws -> CGFloat {
+            let layout = try await settled(hosted, within: 30) { layout in
+                guard let gap = layout.gapBelowNewestLine else { return false }
+                return kept ? gap > ListEndSpacing.resting + 5 : abs(gap - resting) <= 1
+            }
+            let gap = try #require(layout.gapBelowNewestLine, "\(step): \(layout)")
+            #expect(kept ? gap > ListEndSpacing.resting + 5 : abs(gap - resting) <= 1, "\(step): \(layout)")
+            return gap
+        }
+        hosted.session.receivesTyping = true
+        let kept = try await expectRoom(true, "typing can arrive")
+        for nicks in [["zed"], [], ["zed", "amy"], []] {
+            hosted.buffer.typingNicks = nicks
+            var deadline = RunningDeadline(.milliseconds(600))
+            while deadline.hasTimeLeft() {
+                let gap = try #require(try layout(hosted).gapBelowNewestLine)
+                #expect(abs(gap - kept) <= 0.5, "the conversation moved with \(nicks) typing")
+                try await Task.sleep(for: .milliseconds(30))
+            }
+        }
+        hosted.app.settings[.inputShowTypingIndicators] = false
+        _ = try await expectRoom(false, "typing line off")
+        hosted.app.settings[.inputShowTypingIndicators] = true
+        _ = try await expectRoom(true, "typing line on")
+        hosted.session.receivesTyping = false
+        _ = try await expectRoom(false, "typing can't arrive")
     }
 
     /// The window getting taller, then shorter, and tabs moving to the
