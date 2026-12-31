@@ -1,7 +1,7 @@
-// Google Analytics for velairc.app, and only for velairc.app: the Vela app
+// Google Analytics and Cloudflare Web Analytics for velairc.app, and only for velairc.app: the Vela app
 // itself has no analytics of any kind (see /help/privacy).
 //
-// The Google tag loads only on the live site, and only once it's allowed:
+// Both load only on the live site, and only once they're allowed:
 // visitors in the EU, EEA, UK and Switzerland are asked first (judged by time
 // zone, see analyticsRules.ts), a browser sending Global Privacy Control
 // counts as a "no", and everyone can change their choice on the Privacy page.
@@ -22,15 +22,19 @@
 // through pageLocation(), and JoinChannel.vue keeps Google's own click
 // measurement off its links to the server. See analyticsRules.ts.
 //
+// Cloudflare's counter follows pages by itself, without cookies or storage,
+// and gets no events. It never loads on a channel link's page.
+//
 // Add ?analytics=debug to any URL to log events to the console (and
 // window.__velaAnalytics) instead of sending them; it lasts for the tab.
 
 import { nextTick, ref } from 'vue'
 import type { Router } from 'vitepress'
-import { ANALYTICS_HOSTS, GA_MEASUREMENT_ID, GOOGLE_TAG_ID } from './constants'
+import { ANALYTICS_HOSTS, CLOUDFLARE_BEACON_TOKEN, GA_MEASUREMENT_ID, GOOGLE_TAG_ID } from './constants'
 import {
   CONSENT_REGIONS,
   PLACEMENTS,
+  cloudflareMayLoad,
   codeLanguage,
   decide,
   eventForLink,
@@ -115,6 +119,17 @@ function loadTag(): void {
   const script = document.createElement('script')
   script.async = true
   script.src = `https://www.googletagmanager.com/gtm.js?id=${GOOGLE_TAG_ID}`
+  document.head.appendChild(script)
+  loadCloudflare()
+}
+
+/** Cloudflare's snippet. Once loaded it can't be stopped until the next page load. */
+function loadCloudflare(): void {
+  if (!CLOUDFLARE_BEACON_TOKEN || !cloudflareMayLoad(location.href, document.referrer)) return
+  const script = document.createElement('script')
+  script.type = 'module'
+  script.src = 'https://static.cloudflareinsights.com/beacon.min.js'
+  script.dataset.cfBeacon = JSON.stringify({ token: CLOUDFLARE_BEACON_TOKEN })
   document.head.appendChild(script)
 }
 

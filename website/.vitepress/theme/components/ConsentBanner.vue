@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Asks visitors in the EU, EEA, UK and Switzerland before the site uses
-// Google Analytics (analytics.ts decides who is asked). Nothing loads until
+// Google Analytics and Cloudflare Web Analytics (analytics.ts decides who is asked). Nothing loads until
 // they answer; the choice can be changed later on the Privacy page.
 import { onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
@@ -17,7 +17,7 @@ onMounted(() => {
 <template>
   <div v-if="mounted && bannerOpen" class="consent-banner" role="region" aria-label="Analytics on this website">
     <p class="consent-banner__text">
-      May this website use Google Analytics to count visits and downloads? Nothing is measured unless you allow it,
+      May this website use Google and Cloudflare analytics to count visits and downloads? Nothing is measured unless you allow it,
       and the Vela app itself never collects anything.
       <a :href="withBase('/help/privacy#this-website')">Privacy</a>
     </p>

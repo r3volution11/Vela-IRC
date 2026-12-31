@@ -65,6 +65,21 @@ export function pageLocation(href: string): string {
 }
 
 /**
+ * Whether Cloudflare's counter may load here. It reads the page's address and
+ * referrer by itself, so unlike Google's tag it can't be given a bare one: it
+ * stays away when either is a private page's.
+ */
+export function cloudflareMayLoad(href: string, referrer: string): boolean {
+  return [href, referrer].every((address) => {
+    try {
+      return !PRIVATE_PATHS.test(new URL(address).pathname)
+    } catch {
+      return true
+    }
+  })
+}
+
+/**
  * Where on the page a link sits, from the classes of its ancestors; the
  * first match wins. The home page's downloads (HomeDownloads.vue) keep the
  * placements its buttons had before, `hero` and `home_cta`, so they compare

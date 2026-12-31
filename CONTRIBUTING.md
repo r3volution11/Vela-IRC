@@ -321,14 +321,15 @@ The Alfred workflow and the Raycast extension live in their own repositories, [v
 
 ## Website analytics
 
-velairc.app uses Google Analytics. **The app has none, and must never get any:** no analytics, usage tracking or anything else that phones home. The one request Vela makes on its own is the daily update check (Sparkle), which sends only Vela's version, never a system profile, and can be turned off; keep it that way (see [Privacy](https://velairc.app/help/privacy#updates)).
+velairc.app uses Google Analytics, and Cloudflare Web Analytics beside it for page counts without cookies. **The app has none, and must never get any:** no analytics, usage tracking or anything else that phones home. The one request Vela makes on its own is the daily update check (Sparkle), which sends only Vela's version, never a system profile, and can be turned off; keep it that way (see [Privacy](https://velairc.app/help/privacy#updates)).
 
 - **Where it lives:** `website/.vitepress/theme/analytics.ts` (loading, consent and events) and `analyticsRules.ts` (the rules, tested by `npm test` in `website/`). It runs only on velairc.app, never on a local preview.
 - **Consent:**
-  - Visitors whose time zone is in Europe get a banner, and Google's tag doesn't load until they choose **Allow**.
+  - Visitors whose time zone is in Europe get a banner, and neither loads until they choose **Allow**.
   - Global Privacy Control counts as a no.
   - Anyone can change their choice on the [Privacy page](https://velairc.app/help/privacy#this-website).
-  - `npm run docs:check` fails if a page loads Google's tag directly.
+  - `npm run docs:check` fails if a page loads either one directly.
+  - Cloudflare's counter reads the page's address itself, so it never loads on `/join/`, whose address names a server and a channel (`cloudflareMayLoad`).
 - **Events:** Google's tag counts the first page view, scrolling and outbound clicks itself. `analytics.ts` adds:
   - `page_view` for each page after the first;
   - `vela_download` for a Vela.dmg link (`file_name`, `edition: direct`, `placement`) or a link to Vela's App Store page (`edition: app_store`, `placement`);
