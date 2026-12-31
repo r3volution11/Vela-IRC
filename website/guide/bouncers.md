@@ -93,7 +93,7 @@ soju uses **one connection for all your networks**. Add it once:
 **Through a Bouncer** asks for the same in its short form, with **soju** already chosen: see [Adding One on iPhone and iPad](#adding-one-on-iphone-and-ipad).
 :::
 
-Vela connects, asks soju for your networks, and adds each one under the bouncer in the sidebar, with its own channels and history. Networks you add or remove on soju (for example with `/msg BouncerServ network create`) appear and disappear in Vela automatically. The bouncer entry itself only shows its server console.
+Vela connects, asks soju for your networks, and adds each one under the bouncer in the sidebar, with its own channels and history. Networks you add or remove on soju (for example with `/msg BouncerServ network create`) appear and disappear in Vela automatically. The bouncer entry itself only shows its server console. With [tab stacks](/guide/tab-stacks#the-network-row), it has no tab beside its networks', and **Next Network** and **Previous Network** pass it by.
 
 The bouncer's networks always stay under it.
 
