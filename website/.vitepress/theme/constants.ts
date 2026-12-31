@@ -29,6 +29,6 @@ export const GA_MEASUREMENT_ID = 'G-5N9PPPQBPR'
  * Cloudflare dashboard (it isn't a secret). While it's empty, nothing of
  * Cloudflare's loads.
  */
-export const CLOUDFLARE_BEACON_TOKEN = ''
+export const CLOUDFLARE_BEACON_TOKEN = 'cf78cf38b3234955a95a478fb3976c1d'
 /** The only hosts that load analytics; local previews and forks never do. */
 export const ANALYTICS_HOSTS = ['velairc.app', 'www.velairc.app']
