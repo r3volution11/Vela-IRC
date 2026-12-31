@@ -5,9 +5,6 @@ import { readFileSync } from 'node:fs'
 import { checkPageDevices, DEVICE_HEAD_SCRIPT, deviceBlocks, pageDeviceHead, withDeviceBadges } from './devices.mts'
 import { checkPageCovers } from '../scripts/features.mjs'
 
-// The ?bg= proposal's script (vela.css, after Vela Night's colours).
-const BG_PROPOSAL_SCRIPT = `(() => { try { const asked = new URLSearchParams(location.search).get('bg'); if (asked) sessionStorage.setItem('vela-bg', asked); const bg = sessionStorage.getItem('vela-bg'); if (bg === 'deeper' || bg === 'scene') document.documentElement.dataset.velaBg = bg; } catch {} })()`
-
 // One sidebar for the whole site, grouped by what a page is for. seo.mts
 // walks it for each page's breadcrumbs and takes the first entry that links
 // a page, so list each page once (Keyboard shortcuts lives in Reference).
@@ -143,10 +140,6 @@ export default defineConfig({
   head: [
     // Which device's steps to show, set before the page paints (devices.mts).
     ['script', {}, DEVICE_HEAD_SCRIPT],
-    // A proposal, until Doug C. Hardester picks (#271): ?bg=deeper or
-    // ?bg=scene tries a darker page in dark mode, and ?bg=current goes back.
-    // It's kept for the visit (sessionStorage), so the site's links keep it.
-    ['script', {}, BG_PROPOSAL_SCRIPT],
     // The favicon is Glint's V and star with no tile (scripts/export-icon.sh).
     // The SVG switches between deep blue and cyan with the browser's light or
     // dark mode, so it comes first; the PNGs and ICO are one mid blue for
@@ -160,7 +153,9 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' }],
     ['link', { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32 48x48', href: '/favicon.ico' }],
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }],
-    ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#292D3E' }],
+    // In dark mode the browser's bar takes the page's colour (vela.css),
+    // the night scene's ground.
+    ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#10121A' }],
     ['meta', { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#FAFAFA' }],
     ['meta', { name: 'author', content: 'Doug C. Hardester' }],
     ['meta', { property: 'og:site_name', content: 'Vela' }],

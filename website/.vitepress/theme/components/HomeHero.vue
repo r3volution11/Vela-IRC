@@ -12,10 +12,11 @@
 // through the land: the sky, with Vela's stars and the moon, falls behind
 // and moves up slowly, and the land rises past it, the near banks and the
 // stargazer's hill most and the far ridge least, so the mountains close up
-// and flatten toward the horizon. Then the scene fades into the page.
-// Only transforms move, by CSS scroll-driven animations where the browser
-// has them (vela.css, Home Hero) and a passive scroll listener where it
-// doesn't. With Reduce Motion, nothing moves.
+// and flatten toward the horizon, softly, so it's felt more than seen.
+// Then the scene fades into the page. Only transforms move, by CSS
+// scroll-driven animations where the browser has them (vela.css, Home
+// Hero) and a passive scroll listener where it doesn't. With Reduce Motion,
+// nothing moves.
 //
 // Everything is in the page for everyone; CSS shows the theme's pictures
 // and the visitor's ways to get Vela (data-vela-for), so nothing changes
@@ -26,13 +27,6 @@ import HomeRequirements from './HomeRequirements.vue'
 import HolidaySnow from './HolidaySnow.vue'
 
 const hero = ref<HTMLElement>()
-
-// How strong the move is (vela.css): soft, the default (Doug C. Hardester's
-// pick: felt more than seen), deep or off. ?parallax= picks one, and
-// ?shade=stay keeps the night shade behind the text rather than on the
-// ridge, for comparing them while the look is decided.
-const parallax = ref('soft')
-const shade = ref('drift')
 
 const mac = {
   alt: 'Vela on a Mac: #ergo on the Ergo IRCv3 testnet, with last night’s messages under Yesterday and this morning’s under Today, reactions, a reply and formatted text, beside the sidebar of networks and channels',
@@ -54,11 +48,6 @@ let stop: (() => void) | undefined
 onMounted(() => {
   const el = hero.value
   if (!el) return
-  const query = new URLSearchParams(location.search)
-  const asked = query.get('parallax')
-  if (asked === 'soft' || asked === 'off' || asked === 'deep') parallax.value = asked
-  const shadeAsked = query.get('shade')
-  if (shadeAsked === 'drift' || shadeAsked === 'stay') shade.value = shadeAsked
   // Browsers without scroll-driven animations get the same move from a
   // passive scroll listener: the scroll, once a frame at most, and only
   // while it changes, which it stops doing a screen down.
@@ -91,7 +80,7 @@ onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
-  <section ref="hero" class="vela-hero" :data-parallax="parallax" :data-shade="shade" aria-labelledby="vela-hero-title">
+  <section ref="hero" class="vela-hero" aria-labelledby="vela-hero-title">
     <!-- The welcome scene, back to front. Decorative: its pictures are CSS
          backgrounds, so only the theme's load. -->
     <div class="vela-hero__scene" aria-hidden="true">

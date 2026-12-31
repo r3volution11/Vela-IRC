@@ -90,20 +90,27 @@
 
 /* ── Vela Night (dark) ───────────────────────────────────────────────── */
 
+/* The surfaces (the page, sidebar, popovers, embeds, borders, code and the
+   secondary buttons) are Vela Night's, moved down together to the night
+   scene's ground at the foot of the home page's hero, #10121a, so the hero
+   bleeds into the page with no seam (Doug C. Hardester's pick, 2026-12-31,
+   #271). Each keeps its step from the page in OKLab lightness, and takes
+   the scene's hue. The text and accent colours are Vela Night's own, and
+   each has more contrast on the darker surfaces. */
 .dark {
-  --vp-c-bg: #282e3f; /* window.background */
-  --vp-c-bg-alt: #222634; /* sidebar.background */
-  --vp-c-bg-elv: #2d3348; /* popover.background */
-  --vp-c-bg-soft: #2e3548; /* embed.background */
+  --vp-c-bg: #10121a; /* window.background, darkened */
+  --vp-c-bg-alt: #0b0b10; /* sidebar.background, darkened */
+  --vp-c-bg-elv: #141622; /* popover.background, darkened */
+  --vp-c-bg-soft: #151822; /* embed.background, darkened */
 
   --vp-c-text-1: #bec4d6; /* chat.foreground */
   --vp-c-text-2: #a5afce; /* sidebar.foreground */
   --vp-c-text-3: #8993b5; /* chat.secondaryForeground */
   --vela-heading: #eeffff; /* sidebar.unreadForeground */
 
-  --vp-c-border: #394159; /* embed.border */
-  --vp-c-divider: #353b51; /* chat.dayDivider */
-  --vp-c-gutter: #1f2332; /* pane.divider */
+  --vp-c-border: #1f2331; /* embed.border, darkened */
+  --vp-c-divider: #1c1e2a; /* chat.dayDivider, darkened */
+  --vp-c-gutter: #08090f; /* pane.divider, darkened */
 
   --vp-c-brand-1: #1ac3ff; /* accentText */
   --vp-c-brand-2: #1ac3ff; /* chat.mention */
@@ -119,9 +126,9 @@
   --vp-button-brand-active-border: transparent;
   --vp-button-brand-active-text: #07151e;
   --vp-button-brand-active-bg: #16a8db;
-  --vp-button-alt-bg: #353c52; /* button.secondaryBackground */
+  --vp-button-alt-bg: #1c1f2b; /* button.secondaryBackground, darkened */
   --vp-button-alt-text: #d4deef; /* button.secondaryForeground */
-  --vp-button-alt-hover-bg: #42495f;
+  --vp-button-alt-hover-bg: #282a37;
   --vp-button-alt-hover-text: #eeffff;
 
   --vp-c-tip-1: #1ac3ff;
@@ -140,16 +147,16 @@
   --vp-c-danger-soft: rgba(255, 83, 112, 0.13);
 
   --vp-code-color: #c3e88d; /* chat.codeForeground */
-  --vp-code-bg: #202431; /* chat.codeBackground */
-  --vp-code-block-bg: #202431; /* chat.codeBackground */
-  --vp-code-block-divider-color: #1f2332;
-  --vp-code-copy-code-bg: #2d3348;
-  --vp-code-tab-bg: #202431;
+  --vp-code-bg: #09090e; /* chat.codeBackground, darkened */
+  --vp-code-block-bg: #09090e; /* chat.codeBackground, darkened */
+  --vp-code-block-divider-color: #08090f;
+  --vp-code-copy-code-bg: #141622;
+  --vp-code-tab-bg: #09090e;
 
-  --vp-sidebar-bg-color: #222634;
-  --vp-nav-bg-color: #282e3f;
-  --vp-local-search-bg: #282e3f;
-  --vp-local-search-result-bg: #2d3348;
+  --vp-sidebar-bg-color: #0b0b10;
+  --vp-nav-bg-color: #10121a;
+  --vp-local-search-bg: #10121a;
+  --vp-local-search-result-bg: #141622;
 
   /* The app icon's V: its glint to cyan to blue, as in the dark favicon. */
   --vp-home-hero-name-background: linear-gradient(120deg, #b4faf4 0%, #66e6ee 35%, #34c6e6 65%, #2296da 100%);
@@ -159,55 +166,6 @@
   --vela-selection: rgba(111, 128, 182, 0.4); /* chat.selectionBackground */
   --vela-shot-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 48px -12px rgba(0, 0, 0, 0.6);
   --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(26, 195, 255, 0.22), transparent 70%);
-}
-
-/* A proposal, until Doug C. Hardester picks (#271): a darker page in dark
-   mode, tried with ?bg= (the head script in config.mts). "deeper" is the
-   whole background family a step darker (OKLab lightness 0.04, hue and
-   chroma kept); "scene" is the night scene's ground at the hero's foot,
-   #10121a, so the hero's gradient bleeds into the page with no seam, and
-   the rest keep their steps from it. Light mode doesn't change. The text
-   colours stay, and each passes more on the darker surfaces. */
-html.dark[data-vela-bg='deeper'] {
-  --vp-c-bg: #1e2435;
-  --vp-c-bg-alt: #191c2a;
-  --vp-c-bg-elv: #23293d;
-  --vp-c-bg-soft: #242b3d;
-  --vp-c-border: #2f374e;
-  --vp-c-divider: #2b3146;
-  --vp-c-gutter: #161a28;
-  --vp-button-alt-bg: #2b3247;
-  --vp-button-alt-hover-bg: #383e54;
-  --vp-code-bg: #171b27;
-  --vp-code-block-bg: #171b27;
-  --vp-code-block-divider-color: #161a28;
-  --vp-code-copy-code-bg: #23293d;
-  --vp-code-tab-bg: #171b27;
-  --vp-sidebar-bg-color: #191c2a;
-  --vp-nav-bg-color: #1e2435;
-  --vp-local-search-bg: #1e2435;
-  --vp-local-search-result-bg: #23293d;
-}
-
-html.dark[data-vela-bg='scene'] {
-  --vp-c-bg: #10121a;
-  --vp-c-bg-alt: #0b0b10;
-  --vp-c-bg-elv: #141622;
-  --vp-c-bg-soft: #151822;
-  --vp-c-border: #1f2331;
-  --vp-c-divider: #1c1e2a;
-  --vp-c-gutter: #08090f;
-  --vp-button-alt-bg: #1c1f2b;
-  --vp-button-alt-hover-bg: #282a37;
-  --vp-code-bg: #09090e;
-  --vp-code-block-bg: #09090e;
-  --vp-code-block-divider-color: #08090f;
-  --vp-code-copy-code-bg: #141622;
-  --vp-code-tab-bg: #09090e;
-  --vp-sidebar-bg-color: #0b0b10;
-  --vp-nav-bg-color: #10121a;
-  --vp-local-search-bg: #10121a;
-  --vp-local-search-result-bg: #141622;
 }
 
 ::selection {
@@ -881,9 +839,8 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   /* How far each layer falls behind the page as it scrolls, as a share of
      the scroll: the sky most, the near banks not at all, so the land rises
      past the sky as the intro's camera does (HomeHero.vue). Soft, so it's
-     felt more than seen (Doug C. Hardester's pick, 2026-12-31); ?parallax=
-     deep doubles it. The shade behind the buttons by night moves with the
-     far ridge, at soft's pace in both. */
+     felt more than seen (Doug C. Hardester's pick, 2026-12-31). The shade
+     behind the buttons by night moves with the far ridge. */
   --vela-hero-lag-sky: 0.31;
   --vela-hero-lag-far: 0.21;
   --vela-hero-lag-shade: 0.21;
@@ -916,13 +873,6 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   --vela-hero-phone-shadow: 0 calc(6.42 * var(--u)) calc(19.26 * var(--u)) rgba(2, 4, 12, 0.682),
     0 calc(1.284 * var(--u)) calc(3.424 * var(--u)) rgba(0, 0, 0, 0.4);
   --vela-hero-scan: 0.045;
-}
-
-.vela-hero[data-parallax='deep'] {
-  --vela-hero-lag-sky: 0.62;
-  --vela-hero-lag-far: 0.42;
-  --vela-hero-lag-masses: 0.28;
-  --vela-hero-lag-valley: 0.14;
 }
 
 @media (min-width: 640px) {
@@ -1109,7 +1059,7 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    .vela-hero:not([data-parallax='off']) :is(.vela-hero__sky, .vela-hero__far, .vela-hero__masses, .vela-hero__valley) {
+    .vela-hero :is(.vela-hero__sky, .vela-hero__far, .vela-hero__masses, .vela-hero__valley) {
       animation: vela-hero-crane linear both;
       animation-timeline: scroll(root block);
       animation-range: 0 100vh;
@@ -1117,7 +1067,7 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
     }
   }
 
-  .vela-hero--scripted:not([data-parallax='off']) :is(.vela-hero__sky, .vela-hero__far, .vela-hero__masses, .vela-hero__valley) {
+  .vela-hero--scripted :is(.vela-hero__sky, .vela-hero__far, .vela-hero__masses, .vela-hero__valley) {
     translate: 0 calc(var(--lag) * var(--vela-hero-scroll, 0px));
     will-change: translate;
   }
@@ -1214,9 +1164,8 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
    text is up, and the requirements drop under 4.5:1 on the ridge before
    they've gone under the nav bar; at the ridge's pace every line keeps
    4.5:1 at every scroll while it's on the screen (measured at 1920, 1440,
-   1280, 1024 and 390 wide). ?shade=stay keeps it behind the text, as at
-   rest. The script's fallback (HomeHero.vue) does the same from
-   --vela-hero-scroll. */
+   1280, 1024 and 390 wide). The script's fallback (HomeHero.vue) does the
+   same from --vela-hero-scroll. */
 @keyframes vela-hero-shade {
   from {
     translate: 0 0;
@@ -1229,7 +1178,7 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll()) {
-    .dark .vela-hero:not([data-parallax='off'], [data-shade='stay']) .home-requirements::before {
+    .dark .vela-hero .home-requirements::before {
       animation: vela-hero-shade linear both;
       animation-timeline: scroll(root block);
       animation-range: 0 100vh;
@@ -1237,7 +1186,7 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
     }
   }
 
-  .dark .vela-hero--scripted:not([data-parallax='off'], [data-shade='stay']) .home-requirements::before {
+  .dark .vela-hero--scripted .home-requirements::before {
     translate: 0 calc(var(--vela-hero-lag-shade) * var(--vela-hero-scroll, 0px));
     will-change: translate;
   }
