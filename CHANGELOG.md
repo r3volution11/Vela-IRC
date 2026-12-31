@@ -251,8 +251,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#255]: https://github.com/r3volution11/Vela-IRC/issues/255
 [#256]: https://github.com/r3volution11/Vela-IRC/pull/256
 [#259]: https://github.com/r3volution11/Vela-IRC/issues/259
-[#261]: https://github.com/r3volution11/Vela-IRC/pull/261
 [#260]: https://github.com/r3volution11/Vela-IRC/issues/260
+[#261]: https://github.com/r3volution11/Vela-IRC/pull/261
 [#262]: https://github.com/r3volution11/Vela-IRC/pull/262
 [#263]: https://github.com/r3volution11/Vela-IRC/pull/263
 [#264]: https://github.com/r3volution11/Vela-IRC/issues/264
