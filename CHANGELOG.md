@@ -45,6 +45,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **On iPad, the menu bar's File → Close Tab says Close Image while the image viewer is open.** It named what **⌘W** did to the tab behind the viewer, such as **Remove Channel…**, though **⌘W** closes the viewer alone. It goes back to the tab's action once the viewer closes. ([#235]; issue [#231]; `VelaUI/Commands/VelaCommandCatalog.swift`, `VelaUI/Embeds/TouchImageViewer.swift`)
 - **VoiceOver reads the network editor's Presets menu as "Network presets" on the Mac, and the format editor's Color and Add Provider by their names too.** Once Vela's window had been in the background, VoiceOver called it "Presets, menu button" on macOS 26 and 27, and on macOS 27 the menu was described as "List", after its icon: SwiftUI gave AppKit's menu button the label's words as its title, which VoiceOver reads first, and the icon's own description, whatever the menu's name. The message format editor's **Color** menu read "Color, menu button" the same way on macOS 26, rather than "Insert a theme color", and **Add Provider** in **Settings → AI Providers** was described as "add" on macOS 27. Nothing looks different. ([#232]; issue [#220]; `VelaUI/Foundation/NamedMenuLabel.swift`)
 - **Coming back to a conversation doesn't flash its videos' controls on the Mac.** Going to another conversation and back showed the controls of each video player in it for a few seconds, as if you'd pointed at it, and the player built its controls again each time. Vela took a player out of the window as its conversation went away and put it back on the way in, and macOS's player shows its controls whenever it joins a window. Now a player waits in its window, hidden, while its conversation is away, and its row takes it back from there: a video comes back as you left it, paused where it was, and its controls show when you point at it or play it, as in a browser. VoiceOver, the keyboard and **Expand** work as before. iPhone and iPad, whose players never flashed, keep theirs in the window too. ([#249]; issue [#246]; `VelaUI/Embeds/EmbedPlayerStore.swift`: `EmbedPlayerParkingView`, `EmbedPlayerStore.hostWillLeaveWindow(_:for:)`, `EmbedPlayerContainerView`)
+- **A video file plays full screen on iPhone and iPad.** Tapping the player's **Enter Full Screen** closed the video as it filled the screen, and its thumbnail came back. AVKit's full screen covers the window's content, and Vela took the content going away for the window closing, which stops every video. Now a video in its own full screen keeps playing there, and its **×** puts it back in the conversation, as it was; the window really closing (its scene going away on iPhone and iPad) still stops every video. ([#251]; issue [#250]; `VelaUI/Embeds/EmbedPlayerStore.swift`: `EmbedPlayerStore.windowContentDisappeared()`, `noteHostWindow(_:)`, `VelaUI/Window/MainWindowSupport.swift`)
 
 ### For Contributors
 
@@ -233,6 +234,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#246]: https://github.com/r3volution11/Vela-IRC/issues/246
 [#247]: https://github.com/r3volution11/Vela-IRC/pull/247
 [#249]: https://github.com/r3volution11/Vela-IRC/pull/249
+[#250]: https://github.com/r3volution11/Vela-IRC/issues/250
+[#251]: https://github.com/r3volution11/Vela-IRC/pull/251
 
 ## 2.6 - 2026-12-24
 

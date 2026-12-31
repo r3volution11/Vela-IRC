@@ -64,8 +64,10 @@ private struct MainWindowSupport: ViewModifier {
             .onChange(of: app.settings[.intelligenceCatchUp]) { _, isOn in
                 if !isOn { intelligence.catchUp.closeAll() }
             }
+            // The window closing stops every video; a video's own full
+            // screen covering it on iPhone and iPad doesn't (#250).
             .onDisappear {
-                EmbedPlayerStore.shared.stopAll()
+                EmbedPlayerStore.shared.windowContentDisappeared()
             }
             .background { ChannelConfirmationDialog() }
             // Offers and lasting app status, as cards; on iPhone and iPad
