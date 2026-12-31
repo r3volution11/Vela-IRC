@@ -5,11 +5,13 @@
 # Vela never takes the focus) with scripts/demo-screenshot.sh, then are
 # downscaled with sips and encoded as WebP.
 #
-# The home page's pictures open large in a lightbox (Lightbox.vue): those
-# shots, and every shot of the layout showcase, also keep a large copy in
+# The site's pictures open large in a lightbox (Lightbox.vue): the home
+# page's shots, every shot of the layout showcase, and every documentation
+# shot that opens large (a window, at least 1.15 times as wide as it's
+# tall: lightbox.ts, opensLarge) also keep a large copy in
 # screenshots/large/, from the same capture, up to 2560 px wide, as AVIF
-# (about a third smaller than WebP at that size). The page loads one only
-# when its lightbox opens.
+# (about a third smaller than WebP at that size). A page loads one only
+# when its lightbox opens. screenshots-ios.sh does the same for the iPad's.
 #
 #   website/scripts/screenshots.sh                  # build Release, then shoot everything
 #   website/scripts/screenshots.sh build/Vela.app   # use an existing build
@@ -69,10 +71,21 @@ clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off --demo-moo
 
 # The home page's shots that open large, besides the layout showcase's
 # (website/index.md: the Inline Media, Apple Intelligence, Integrations and
-# Privacy rows, and the theme mosaic).
+# Privacy rows, and the theme mosaic), whatever their shape.
 large_shots=(home-night home-day media-compact ai-catch-up settings-integrations
   theme-dracula theme-nord theme-catppuccin-latte theme-tokyo-night theme-vela-paper theme-gruvbox-dark)
 large_width=2560
+
+# opens_large <capture.png> <name>: whether a shot needs a large copy: the
+# home page's (large_shots), and any other at least 1.15 times as wide as
+# it's tall, as the documentation's pictures that open large are
+# (lightbox.ts, opensLarge). A Settings pane or a sheet taller than that
+# is shown across the page at about its own size, so it doesn't open.
+opens_large() {
+  (( ${large_shots[(Ie)$2]} )) && return 0
+  local size=($(sips -g pixelWidth -g pixelHeight "$1" | awk '/pixel(Width|Height)/ { print $2 }'))
+  (( size[1] * 100 >= size[2] * 115 ))
+}
 
 # large_copy <capture.png> <name>: screenshots/large/<name>.avif, the capture
 # itself (a window at 2x), narrowed to large_width if it's wider, never
@@ -101,10 +114,14 @@ shot() {
   (( ${argv[(Ie)--select]} || ${argv[(Ie)--no-networks]} || ${argv[(Ie)--no-selection]} )) && select=()
   "$root/scripts/demo-screenshot.sh" "$app" "$work/$name.png" \
     --size "$size" --snapshot-delay 8 "${clock[@]}" "${select[@]}" "$@" >/dev/null
-  (( ${large_shots[(Ie)$name]} )) && large_copy "$work/$name.png" "$name"
+  local large=
+  if opens_large "$work/$name.png" "$name"; then
+    large_copy "$work/$name.png" "$name"
+    large=", large $(du -h "$out/large/$name.avif" | cut -f1)"
+  fi
   sips -Z "$width" "$work/$name.png" >/dev/null
   cwebp -quiet -q 82 -m 6 -sharp_yuv "$work/$name.png" -o "$out/$name.webp"
-  printf '%-28s %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)"
+  printf '%-28s %s%s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)" "$large"
 }
 
 # Home page: the Inline Media row, in the default dark and light themes.
