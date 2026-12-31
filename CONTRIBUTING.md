@@ -143,6 +143,8 @@ What's different on the Mac's VM:
 
 The VMs count against Apple's limit of two macOS VMs running at once on a Mac. A job's VM is named `vela-ci-job-…`; `scripts/ci-runner/ctl.sh status` shows what's running. Never stop or delete one: wait for it.
 
+Three more workflows run on their own: [Deploy Website](.github/workflows/deploy-site.yml) publishes velairc.app when a push to `main` changes it, [Media sites](.github/workflows/media-sites.yml) checks the media sites against the real ones ([Where the live checks run](#where-the-live-checks-run)), and [Stars and forks](.github/workflows/stars-and-forks.yml), on Linux, tells the maintainer about stars and forks, which GitHub sends no notifications for: it comments on the "Stars and forks" issue and mentions the maintainer, whom GitHub then emails.
+
 ## Running on iPhone and iPad
 
 The iPhone and iPad app, coming in Vela 2.0, is the `Vela-iOS` scheme. Like the Mac's Debug builds, it's **Vela Dev**, a separate app from the App Store's Vela. `scripts/run-ios.sh` builds and runs it without opening Xcode:
