@@ -161,6 +161,55 @@
   --vela-glow: radial-gradient(60% 60% at 50% 40%, rgba(26, 195, 255, 0.22), transparent 70%);
 }
 
+/* A proposal, until Doug C. Hardester picks (#271): a darker page in dark
+   mode, tried with ?bg= (the head script in config.mts). "deeper" is the
+   whole background family a step darker (OKLab lightness 0.04, hue and
+   chroma kept); "scene" is the night scene's ground at the hero's foot,
+   #10121a, so the hero's gradient bleeds into the page with no seam, and
+   the rest keep their steps from it. Light mode doesn't change. The text
+   colours stay, and each passes more on the darker surfaces. */
+html.dark[data-vela-bg='deeper'] {
+  --vp-c-bg: #1e2435;
+  --vp-c-bg-alt: #191c2a;
+  --vp-c-bg-elv: #23293d;
+  --vp-c-bg-soft: #242b3d;
+  --vp-c-border: #2f374e;
+  --vp-c-divider: #2b3146;
+  --vp-c-gutter: #161a28;
+  --vp-button-alt-bg: #2b3247;
+  --vp-button-alt-hover-bg: #383e54;
+  --vp-code-bg: #171b27;
+  --vp-code-block-bg: #171b27;
+  --vp-code-block-divider-color: #161a28;
+  --vp-code-copy-code-bg: #23293d;
+  --vp-code-tab-bg: #171b27;
+  --vp-sidebar-bg-color: #191c2a;
+  --vp-nav-bg-color: #1e2435;
+  --vp-local-search-bg: #1e2435;
+  --vp-local-search-result-bg: #23293d;
+}
+
+html.dark[data-vela-bg='scene'] {
+  --vp-c-bg: #10121a;
+  --vp-c-bg-alt: #0b0b10;
+  --vp-c-bg-elv: #141622;
+  --vp-c-bg-soft: #151822;
+  --vp-c-border: #1f2331;
+  --vp-c-divider: #1c1e2a;
+  --vp-c-gutter: #08090f;
+  --vp-button-alt-bg: #1c1f2b;
+  --vp-button-alt-hover-bg: #282a37;
+  --vp-code-bg: #09090e;
+  --vp-code-block-bg: #09090e;
+  --vp-code-block-divider-color: #08090f;
+  --vp-code-copy-code-bg: #141622;
+  --vp-code-tab-bg: #09090e;
+  --vp-sidebar-bg-color: #0b0b10;
+  --vp-nav-bg-color: #10121a;
+  --vp-local-search-bg: #10121a;
+  --vp-local-search-result-bg: #141622;
+}
+
 ::selection {
   background: var(--vela-selection);
 }
