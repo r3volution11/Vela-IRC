@@ -27,9 +27,12 @@ import HolidaySnow from './HolidaySnow.vue'
 
 const hero = ref<HTMLElement>()
 
-// How strong the move is (vela.css): deep, the default, or soft, or off.
-// ?parallax= picks one, for comparing them while the look is decided.
-const parallax = ref('deep')
+// How strong the move is (vela.css): soft, the default (Doug C. Hardester's
+// pick: felt more than seen), deep or off. ?parallax= picks one, and
+// ?shade=stay keeps the night shade behind the text rather than on the
+// ridge, for comparing them while the look is decided.
+const parallax = ref('soft')
+const shade = ref('drift')
 
 const mac = {
   alt: 'Vela on a Mac: #ergo on the Ergo IRCv3 testnet, with last night’s messages under Yesterday and this morning’s under Today, reactions, a reply and formatted text, beside the sidebar of networks and channels',
@@ -51,21 +54,29 @@ let stop: (() => void) | undefined
 onMounted(() => {
   const el = hero.value
   if (!el) return
-  const asked = new URLSearchParams(location.search).get('parallax')
+  const query = new URLSearchParams(location.search)
+  const asked = query.get('parallax')
   if (asked === 'soft' || asked === 'off' || asked === 'deep') parallax.value = asked
+  const shadeAsked = query.get('shade')
+  if (shadeAsked === 'drift' || shadeAsked === 'stay') shade.value = shadeAsked
   // Browsers without scroll-driven animations get the same move from a
-  // passive scroll listener: one custom property, once a frame at most,
-  // and only while the hero can be seen.
+  // passive scroll listener: the scroll, once a frame at most, and only
+  // while it changes, which it stops doing a screen down.
   if (CSS.supports('animation-timeline: scroll()')) return
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   if (motion.matches) return
   el.classList.add('vela-hero--scripted')
-  // On the stage, which holds the layers, so a frame restyles only the scene.
-  const stage = el.querySelector<HTMLElement>('.vela-hero__stage') ?? el
+  // On the stage, which holds the layers, and the text, which holds the
+  // night shade, so a frame restyles only those.
+  const targets = [el.querySelector<HTMLElement>('.vela-hero__stage'), el.querySelector<HTMLElement>('.vela-hero__text')]
+    .filter((target): target is HTMLElement => !!target)
+  let last = -1
   const apply = () => {
     frame = 0
     const y = Math.min(Math.max(window.scrollY, 0), window.innerHeight)
-    stage.style.setProperty('--vela-hero-scroll', `${y}px`)
+    if (y === last) return
+    last = y
+    for (const target of targets) target.style.setProperty('--vela-hero-scroll', `${y}px`)
   }
   const onScroll = () => { if (!frame) frame = requestAnimationFrame(apply) }
   window.addEventListener('scroll', onScroll, { passive: true })
@@ -80,7 +91,7 @@ onBeforeUnmount(() => stop?.())
 </script>
 
 <template>
-  <section ref="hero" class="vela-hero" :data-parallax="parallax" aria-labelledby="vela-hero-title">
+  <section ref="hero" class="vela-hero" :data-parallax="parallax" :data-shade="shade" aria-labelledby="vela-hero-title">
     <!-- The welcome scene, back to front. Decorative: its pictures are CSS
          backgrounds, so only the theme's load. -->
     <div class="vela-hero__scene" aria-hidden="true">

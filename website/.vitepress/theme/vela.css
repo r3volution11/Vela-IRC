@@ -814,13 +814,14 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
      Day) and by night (Vela Night). By day the line, the link and the
      requirements are darker than the intro's (#4a5871, #0077a1 and
      #5c748f), hue and chroma kept, so they meet WCAG AA's 4.5:1 on the
-     pale sky at every width; by night a shade behind the buttons does it
-     (below). */
+     pale sky at every width and at every scroll while they're on the
+     screen, where they rise over the sky's deeper blue; by night a shade
+     behind the buttons does it (below). */
   --vela-hero-sky: #6fa9d2;
   --vela-hero-ink: #162133;
-  --vela-hero-sub: #39465f;
-  --vela-hero-meta: #3e556f;
-  --vela-hero-link: #005780;
+  --vela-hero-sub: #34415a;
+  --vela-hero-meta: #39506a;
+  --vela-hero-link: #00527b;
   --vela-hero-edge: rgba(30, 45, 60, 0.12);
   --vela-hero-shadow: 0 calc(25.8 * var(--u)) calc(77.4 * var(--u)) rgba(40, 60, 80, 0.22),
     0 calc(5.16 * var(--u)) calc(13.76 * var(--u)) rgba(40, 60, 80, 0.14);
@@ -830,11 +831,15 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
 
   /* How far each layer falls behind the page as it scrolls, as a share of
      the scroll: the sky most, the near banks not at all, so the land rises
-     past the sky as the intro's camera does (HomeHero.vue). */
-  --vela-hero-lag-sky: 0.62;
-  --vela-hero-lag-far: 0.42;
-  --vela-hero-lag-masses: 0.28;
-  --vela-hero-lag-valley: 0.14;
+     past the sky as the intro's camera does (HomeHero.vue). Soft, so it's
+     felt more than seen (Doug C. Hardester's pick, 2026-12-31); ?parallax=
+     deep doubles it. The shade behind the buttons by night moves with the
+     far ridge, at soft's pace in both. */
+  --vela-hero-lag-sky: 0.31;
+  --vela-hero-lag-far: 0.21;
+  --vela-hero-lag-shade: 0.21;
+  --vela-hero-lag-masses: 0.14;
+  --vela-hero-lag-valley: 0.07;
 
   /* One pixel of the 1440-wide picture. */
   --u: calc(100cqw / 1440);
@@ -864,11 +869,11 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   --vela-hero-scan: 0.045;
 }
 
-.vela-hero[data-parallax='soft'] {
-  --vela-hero-lag-sky: 0.31;
-  --vela-hero-lag-far: 0.21;
-  --vela-hero-lag-masses: 0.14;
-  --vela-hero-lag-valley: 0.07;
+.vela-hero[data-parallax='deep'] {
+  --vela-hero-lag-sky: 0.62;
+  --vela-hero-lag-far: 0.42;
+  --vela-hero-lag-masses: 0.28;
+  --vela-hero-lag-valley: 0.14;
 }
 
 @media (min-width: 640px) {
@@ -1139,7 +1144,8 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
 /* By night the buttons and the requirements sit on the far ridge, which is
    lighter than the sky: a soft shade of the night sky behind them, in the
    text's own units, darkens the ridge there just enough for 4.5:1 (it
-   can't be seen against the sky itself), and scrolls away with the text. */
+   can't be seen against the sky itself). As the page scrolls it's part of
+   the parallax (below). */
 .dark .vela-hero .home-requirements::before {
   content: '';
   position: absolute;
@@ -1150,6 +1156,42 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   height: 17.7em;
   background: radial-gradient(closest-side, rgb(4 6 12 / 0.72), rgb(4 6 12 / 0.64) 50%, rgb(4 6 12 / 0.3) 78%, rgb(4 6 12 / 0));
   pointer-events: none;
+}
+
+/* The shade in the parallax: it lies on the far ridge, so it moves with
+   the ridge (--vela-hero-lag-shade, the ridge's own share of the scroll),
+   and as the page scrolls the text rises out of it while it stays part of
+   the land, and leaves the view with it. Any faster, or fading while the
+   text is up, and the requirements drop under 4.5:1 on the ridge before
+   they've gone under the nav bar; at the ridge's pace every line keeps
+   4.5:1 at every scroll while it's on the screen (measured at 1920, 1440,
+   1280, 1024 and 390 wide). ?shade=stay keeps it behind the text, as at
+   rest. The script's fallback (HomeHero.vue) does the same from
+   --vela-hero-scroll. */
+@keyframes vela-hero-shade {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 0 calc(var(--vela-hero-lag-shade) * 100vh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .dark .vela-hero:not([data-parallax='off'], [data-shade='stay']) .home-requirements::before {
+      animation: vela-hero-shade linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
+      will-change: translate;
+    }
+  }
+
+  .dark .vela-hero--scripted:not([data-parallax='off'], [data-shade='stay']) .home-requirements::before {
+    translate: 0 calc(var(--vela-hero-lag-shade) * var(--vela-hero-scroll, 0px));
+    will-change: translate;
+  }
 }
 
 /* With Increase Contrast, the line and the requirements take the lockup's
