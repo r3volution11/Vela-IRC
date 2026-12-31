@@ -1438,8 +1438,20 @@ html:not(.dark) .VPNavBar.home.top {
   margin-top: 72px;
 }
 
+/* The feature cards are drawn by their fill alone (VitePress's border is
+   the fill's colour too), so it keeps them at least 1.11:1 against the
+   page, as on Vela Night's page before it went down to the night scene's:
+   a hair darker than the embeds by day, and a little lighter by night
+   (OKLab lightness -0.005 and +0.022, hue and chroma kept). Set as the
+   card's own --vp-c-bg-soft, so its border follows and its hover keeps
+   the accent. */
 .VPFeature {
+  --vp-c-bg-soft: #eef0f2;
   background-color: var(--vp-c-bg-soft) !important;
+}
+
+.dark .VPFeature {
+  --vp-c-bg-soft: #1a1d27;
 }
 
 .VPFeature .title {
