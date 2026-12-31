@@ -8,7 +8,7 @@
 //   _generated/theme-swatches.json  each built-in theme's name, type and four main colors (the home page's theme menu)
 //   _generated/known-networks.json  the networks Vela knows, so the join page names them as Vela does (KnownNetworks.swift)
 //   _generated/image-sizes.json  the pixel size of each picture and clip in public/, so pages reserve their space
-//   _generated/large-images.json the home page's large copies (public/screenshots/large), for its lightbox
+//   _generated/large-images.json the large copies of the site's pictures (public/screenshots/large), for the lightbox
 //
 // It also checks that the home page's layout showcase
 // (.vitepress/theme/layoutShowcase.json) names real themes and settings,
@@ -504,7 +504,7 @@ for (const row of guideRows) {
 ### ${theme.name} {#${id}}
 
 <figure class="theme-shot">
-  <a href="${shot}"><img src="${shot}" alt="Vela with the ${theme.name} theme" width="1200" height="750" loading="lazy"></a>
+  <a class="zoom-link" href="${shot}" data-zoom-src="${shot}" data-zoom-kind="mac" title="View Larger" aria-haspopup="dialog"><img src="${shot}" alt="Vela with the ${theme.name} theme" width="1200" height="750" loading="lazy"></a>
 </figure>
 <p class="theme-swatches">${swatches}</p>
 <p class="theme-meta"><span>${theme.type === 'dark' ? 'Dark' : 'Light'}</span> · <code>${row.file}</code></p>
@@ -587,13 +587,15 @@ for (const dir of ['', 'screenshots', ...screenshotFolders, 'videos']) {
 }
 writeFileSync(join(out, 'image-sizes.json'), JSON.stringify(imageSizes, null, 2))
 
-// ─── Large copies (the home page's lightbox) ─────────────────────────────
+// ─── Large copies (the lightbox) ─────────────────────────────────────────
 
-// scripts/screenshots.sh keeps a large AVIF copy of the home page's shots in
-// public/screenshots/large/, from the same capture: large/layouts/x.avif for
-// screenshots/layouts/x.webp. The lightbox (theme/lightbox.ts) loads this
-// list only when it first opens, so it never weighs on the page itself, and
-// shows the normal picture wherever there's no large copy yet.
+// scripts/screenshots.sh and screenshots-ios.sh keep a large AVIF copy of
+// each picture that opens large in public/screenshots/large/, from the same
+// capture: large/layouts/x.avif for screenshots/layouts/x.webp, and
+// large/ios/ipad-x.avif for screenshots/ios/ipad-x.webp. The lightbox
+// (theme/lightbox.ts) loads this list only when it first opens, so it never
+// weighs on a page itself, and shows the normal picture wherever there's no
+// large copy yet. It's written without spaces: it lists hundreds.
 const largeImages = {}
 const largeRoot = join(website, 'public', 'screenshots', 'large')
 const walkLarge = (dir) => {
@@ -610,7 +612,7 @@ const walkLarge = (dir) => {
   }
 }
 if (existsSync(largeRoot)) walkLarge('')
-writeFileSync(join(out, 'large-images.json'), JSON.stringify(largeImages, null, 2))
+writeFileSync(join(out, 'large-images.json'), JSON.stringify(largeImages))
 
 // ─── Known networks (the join page) ──────────────────────────────────────
 

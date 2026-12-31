@@ -7,8 +7,8 @@
 //
 //   <ZoomTrigger :label="`Tab Corners`" @open="(opener) => …" />
 defineProps<{
-  /** What opens, for VoiceOver: "View Larger: <label>". */
-  label: string
+  /** What opens, for VoiceOver: "View Larger: <label>", or just "View Larger". */
+  label?: string
 }>()
 
 const emit = defineEmits<{ open: [opener: HTMLElement] }>()
@@ -18,7 +18,7 @@ const emit = defineEmits<{ open: [opener: HTMLElement] }>()
   <button
     type="button"
     class="zoom-trigger"
-    :aria-label="`View Larger: ${label}`"
+    :aria-label="label ? `View Larger: ${label}` : 'View Larger'"
     title="View Larger"
     aria-haspopup="dialog"
     @click="emit('open', $event.currentTarget as HTMLElement)"

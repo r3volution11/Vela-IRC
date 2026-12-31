@@ -25,10 +25,17 @@
 // shows just that picture, framed, as before. `light` is shown instead of
 // `src` while the site is in light mode. Width and height come from
 // scripts/generate.mjs, so the page doesn't jump while images load.
-import { computed } from 'vue'
+//
+// A picture the page shows smaller than a window could (lightbox.ts,
+// opensLarge) opens large, in the lightbox, which steps through the page's
+// pictures from it. The lightbox and its list of large copies load the
+// first time one opens.
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { imageSize } from '../imageSizes'
 import { DEVICES, deviceLabel, isTouchShot, pageCoverage, parseDevices, screenshotVariants, type Device, type ShotVariant } from '../deviceRules'
+import ZoomTrigger from './ZoomTrigger.vue'
+import { LightboxDialog, docsGallery, headingFor, opensLarge, type LightboxGallery, type ShotKind } from '../lightbox'
 
 const props = defineProps<{
   src: string
@@ -83,10 +90,34 @@ const captionFor = (shot: ShotVariant) => (shot.device === 'iphone' ? props.capt
 const loading = (shot: ShotVariant) => (props.eager && !several.value && !scoped(shot) ? 'eager' : 'lazy')
 /** The drawn iPhone or iPad frame: for those devices' own pictures (a picture already in screenshots/ios/ only with `device`). */
 const frame = (shot: ShotVariant) => (props.device || isTouchShot(props.src) ? props.device : shot.device === 'mac' ? undefined : shot.device)
+
+// ── Large (Lightbox.vue) ───────────────────────────────────────────────
+
+const kind = (shot: ShotVariant): ShotKind => (props.shared ? 'artwork' : (frame(shot) ?? 'mac'))
+const zooms = (shot: ShotVariant) => opensLarge(kind(shot), imageSize(shot.src))
+
+// The button's name is the lightbox's: the section the picture is in.
+const root = ref<HTMLElement>()
+const name = ref('')
+onMounted(() => {
+  if (root.value && shots.value.variants.some(zooms)) name.value = headingFor(root.value)
+})
+
+const lightbox = shallowRef<LightboxGallery | null>(null)
+let opening = false
+async function open(opener: HTMLElement) {
+  if (opening) return
+  opening = true
+  try {
+    lightbox.value = await docsGallery(opener)
+  } finally {
+    opening = false
+  }
+}
 </script>
 
 <template>
-  <div class="vela-shots" :class="{ 'vela-shots--several': several }" :data-missing-media="shots.missing.join(' ') || undefined">
+  <div ref="root" class="vela-shots" :class="{ 'vela-shots--several': several }" :data-missing-media="shots.missing.join(' ') || undefined">
     <figure
       v-for="shot in shots.variants"
       :key="shot.device"
@@ -101,26 +132,35 @@ const frame = (shot: ShotVariant) => (props.device || isTouchShot(props.src) ? p
       <p v-if="labeled(shot)" class="device-label vela-shot__label" :class="{ 'vela-shot__label--always': foreign(shot) }">
         {{ deviceLabel([shot.device]) }}
       </p>
-      <img
-        :src="withBase(shot.src)"
-        :alt="altFor(shot)"
-        :width="imageSize(shot.src)?.width"
-        :height="imageSize(shot.src)?.height"
-        :loading="loading(shot)"
-        decoding="async"
-        :class="{ 'dark-only': shot.light }"
-      />
-      <img
-        v-if="shot.light"
-        :src="withBase(shot.light)"
-        :alt="altFor(shot)"
-        :width="imageSize(shot.light)?.width"
-        :height="imageSize(shot.light)?.height"
-        :loading="loading(shot)"
-        decoding="async"
-        class="light-only"
-      />
+      <div
+        class="vela-shot__picture"
+        :data-zoom-src="zooms(shot) ? shot.src : undefined"
+        :data-zoom-light="zooms(shot) ? shot.light : undefined"
+        :data-zoom-kind="zooms(shot) ? kind(shot) : undefined"
+      >
+        <img
+          :src="withBase(shot.src)"
+          :alt="altFor(shot)"
+          :width="imageSize(shot.src)?.width"
+          :height="imageSize(shot.src)?.height"
+          :loading="loading(shot)"
+          decoding="async"
+          :class="{ 'dark-only': shot.light }"
+        />
+        <img
+          v-if="shot.light"
+          :src="withBase(shot.light)"
+          :alt="altFor(shot)"
+          :width="imageSize(shot.light)?.width"
+          :height="imageSize(shot.light)?.height"
+          :loading="loading(shot)"
+          decoding="async"
+          class="light-only"
+        />
+        <ZoomTrigger v-if="zooms(shot)" :label="name" @open="open" />
+      </div>
       <figcaption v-if="captionFor(shot)">{{ captionFor(shot) }}</figcaption>
     </figure>
+    <LightboxDialog v-if="lightbox" :gallery="lightbox" @close="lightbox = null" />
   </div>
 </template>

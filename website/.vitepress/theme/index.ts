@@ -19,6 +19,7 @@ import Device from './components/Device.vue'
 import DeviceBar from './components/DeviceBar.vue'
 import DeviceVideo from './components/DeviceVideo.vue'
 import HolidayHat from './components/HolidayHat.vue'
+import ZoomLinks from './components/ZoomLinks.vue'
 import { initAnalytics } from './analytics'
 import { installDeviceState } from './deviceState'
 import './vela.css'
@@ -36,7 +37,9 @@ export default {
       // Showing Steps For, above a page's title (devices.mts). Never in the
       // nav bar or its phone-width menu, which stay free for a language menu.
       'doc-before': () => h(DeviceBar),
-      'layout-bottom': () => h(ConsentBanner),
+      // The cookie banner, and the lightbox for pictures written as links
+      // (the built-in themes'), which opens them large.
+      'layout-bottom': () => [h(ConsentBanner), h(ZoomLinks)],
     })
   },
   enhanceApp({ app, router }) {

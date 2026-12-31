@@ -2142,6 +2142,21 @@ html:not(.dark) .VPNavBar.home.top {
   position: relative;
 }
 
+/* A documentation picture (<Screenshot>): the box around its pictures,
+   shaped like them, holds the button. */
+.vela-shot__picture {
+  position: relative;
+  border-radius: 12px;
+}
+
+.vela-shot--iphone .vela-shot__picture {
+  border-radius: 13% / 6%;
+}
+
+.vela-shot--ipad .vela-shot__picture {
+  border-radius: 2.6% / 3.5%;
+}
+
 .zoom-trigger {
   position: absolute;
   inset: 0;
@@ -2216,6 +2231,65 @@ html:not(.dark) .VPNavBar.home.top {
 
 @media (hover: none) {
   .zoom-trigger__badge {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A picture written as a link to its file (ZoomLinks.vue: the built-in
+   themes'): the same badge, drawn by its link, the box under ::before and
+   the icon, a mask of ZoomTrigger.vue's, over it. */
+.vp-doc a.zoom-link {
+  position: relative;
+  display: block;
+  border-radius: 10px;
+  cursor: zoom-in;
+}
+
+.vp-doc a.zoom-link:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 3px;
+}
+
+.vp-doc a.zoom-link::before,
+.vp-doc a.zoom-link::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+  transform: scale(0.9);
+  transition: opacity 0.15s, transform 0.15s;
+  pointer-events: none;
+}
+
+.vp-doc a.zoom-link::before {
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--vp-c-bg-elv) 84%, transparent);
+  box-shadow: inset 0 0 0 1px var(--vp-c-divider);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+}
+
+.vp-doc a.zoom-link::after {
+  background: var(--vela-heading);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9'/%3E%3C/svg%3E") center / 15px no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+
+.vp-doc a.zoom-link:hover::before,
+.vp-doc a.zoom-link:hover::after,
+.vp-doc a.zoom-link:focus-visible::before,
+.vp-doc a.zoom-link:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .vp-doc a.zoom-link::before,
+  .vp-doc a.zoom-link::after {
     opacity: 1;
     transform: none;
   }
@@ -2507,6 +2581,15 @@ html.vela-lightbox-open {
   text-align: center;
 }
 
+/* Which of a page's pictures shows: "3 of 7". */
+.vela-lightbox__count {
+  margin: 0 0 -6px;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
 /* The options say it already; VoiceOver still reads it with the dialog. */
 .vela-lightbox__caption--options {
   position: absolute;
@@ -2654,7 +2737,9 @@ html.vela-lightbox-open {
 
 /* Reduce Motion: it's there at once, with nothing zooming or fading in. */
 @media (prefers-reduced-motion: reduce) {
-  .zoom-trigger__badge {
+  .zoom-trigger__badge,
+  .vp-doc a.zoom-link::before,
+  .vp-doc a.zoom-link::after {
     transform: none;
     transition: none;
   }
@@ -2668,6 +2753,7 @@ html.vela-lightbox-open {
 /* Reduce Transparency: solid, with nothing blurred through. */
 @media (prefers-reduced-transparency: reduce) {
   .zoom-trigger__badge,
+  .vp-doc a.zoom-link::before,
   .vela-lightbox__step {
     background: var(--vp-c-bg-elv);
     -webkit-backdrop-filter: none;
@@ -2684,6 +2770,7 @@ html.vela-lightbox-open {
 /* Increase Contrast: firmer edges. */
 @media (prefers-contrast: more) {
   .zoom-trigger__badge,
+  .vp-doc a.zoom-link::before,
   .vela-lightbox__step,
   .vela-lightbox__close,
   .vela-lightbox__flip,
