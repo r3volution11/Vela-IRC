@@ -156,6 +156,7 @@ enum DemoContent {
         var support = ISupport()
         support.apply(["PREFIX=(qaohv)~&@%+", "CHANTYPES=#", "NETWORK=\(name)", "CASEMAPPING=rfc1459"])
         session.isupport = support
+        session.receivesTyping = session.supportsTyping
         return session
     }
 
