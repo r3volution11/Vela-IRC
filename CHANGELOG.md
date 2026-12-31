@@ -49,6 +49,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 
 ### For Contributors
 
+- **The tests of finding Ollama and LM Studio and of the window size's card hold on a stalled runner.** The loopback test showed that a closed port answers at once by timing it under 15 seconds, and took 39.7 on CI's iOS Simulator, where every test in the run was slow: `findingAServerOnLoopbackForReal` now checks how the port failed, refused (`URLError.cannotConnectToHost`) rather than timed out, through the detector's own request (`LocalModelDetector.ask`, which `probe` now calls, working and costing as before), with the port closed before it's used. `SizeCardHostedTests` timed the size card's fade from the look that first saw each change, so a main thread that stalled before a look made it shorter than the app's (0.21 seconds of 0.3 on CI): its `Turns` now dates each commit and each of the card's changes when the app makes it, as Observation tells of it in the change itself, and still numbers the turns by its looks, so every claim stands. ([#256]; issues [#254], [#255]; `VelaIntelligence/Providers/LocalModelServers.swift`, `Tests/VelaIntelligenceTests/ProviderSetupTests.swift`, `Tests/VelaUITests/SizeCardHostedTests.swift`)
 - **The emoji picker's tests wait for a hang, not for the speed expected.** `PickerHost.wait` gave a condition 3 seconds of running time, and the GIF tab's tests 5, so on a CI runner whose Mac was busy with other work the picker once took longer than that to open, and `arrowsMoveAndEscClosesBackToTheMessageBox` failed. Its waits now have 30 seconds, as AGENTS.md has them; a condition that holds still ends the wait at once, and none of them waits for something not to happen. ([#253]; issue [#252]; `VelaUITests/ComposerPickerTestSupport.swift`, `VelaUITests/ComposerPickerTests.swift`)
 - **Pull requests' Mac jobs can run on the maintainer's Mac,** each in a throwaway Tart VM made to match GitHub's `xcode-27` image, instead of waiting for GitHub's Mac runners. Only while it's switched on and was heard from in the last 15 minutes, and only for pull requests from this repository: pushes and forks keep GitHub's runners. ([#240]; `scripts/ci-runner/`, `.github/actions/mac-runner`, `.github/workflows/ci.yml`, `.github/workflows/media-sites.yml`)
 - **The snow's Core Animation test holds on a busy runner.** Core Animation works out every `presentation()` in a turn of the run loop for one moment, which can be well before the test reads the clock when other tests hold the main thread, so `coreAnimationPutsTheFlakesWhereTheStillDoes` compared the flakes with the still at a time that had passed. It now finds the one snow time, within a second of the clock's, that puts every flake where the still has it. ([#247]; issue [#245]; `VelaUITests/HolidaySnowTests.swift`)
@@ -241,6 +242,9 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#251]: https://github.com/r3volution11/Vela-IRC/pull/251
 [#252]: https://github.com/r3volution11/Vela-IRC/issues/252
 [#253]: https://github.com/r3volution11/Vela-IRC/pull/253
+[#254]: https://github.com/r3volution11/Vela-IRC/issues/254
+[#255]: https://github.com/r3volution11/Vela-IRC/issues/255
+[#256]: https://github.com/r3volution11/Vela-IRC/pull/256
 
 ## 2.6 - 2026-12-24
 

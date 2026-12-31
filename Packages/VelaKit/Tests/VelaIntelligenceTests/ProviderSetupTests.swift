@@ -232,7 +232,7 @@ struct ProviderSetupTests {
 
     /// The real network code against a real server on the loopback
     /// address (what Ollama and LM Studio listen on), and a closed port,
-    /// which is answered at once.
+    /// which is answered at once: refused, never waited out.
     @Test func findingAServerOnLoopbackForReal() async throws {
         let server = try ModelListServer(body: #"{"object":"list","data":[{"id":"gemma3:4b","object":"model"}]}"#)
         let port = try await server.start()
@@ -249,15 +249,17 @@ struct ProviderSetupTests {
             ],
             requestTimeout: 10
         )
-        let started = ContinuousClock.now
         let found = await detector.detect()
         #expect(found[.ollama] == .running(models: [AIModelInfo(id: "gemma3:4b")]))
         #expect(found[.lmStudio] == .notRunning)
-        // A closed port answers at once, so this never waits out the
-        // system's 60-second default. Room for a busy runner: CI's iOS
-        // simulator took nearly 5 seconds.
-        #expect(ContinuousClock.now - started < .seconds(15))
         #expect(server.requestLine.hasPrefix("GET /v1/models HTTP/1.1"))
+        // A closed port answers at once, so the detector never waits out a
+        // timeout for it (the system's 60-second default, nor the app's
+        // second): the connection is refused. How it failed says so however
+        // slow the runner; how long it took didn't (#254: 39.7 seconds on
+        // CI's iOS simulator, where every test was slow).
+        let refused = await #expect(throws: URLError.self) { try await detector.ask(.lmStudio) }
+        #expect(refused?.code == .cannotConnectToHost, "refused, not timed out: \(String(describing: refused?.code))")
     }
 
     /// If Ollama or LM Studio happens to be running on this Mac, it's found
@@ -307,14 +309,20 @@ private final class ModelListServer: Sendable {
         listener.cancel()
     }
 
-    /// A port nothing listens on: bound, then closed.
+    /// A port nothing listens on: bound, then closed, and only once it's
+    /// closed, so a connection to it is refused rather than let in.
     static func closedPort() async throws -> UInt16 {
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .any)
         let listener = try NWListener(using: parameters)
         listener.newConnectionHandler = { $0.cancel() }
         let port = try await ready(listener, queue: DispatchQueue(label: "test.closed-port"))
-        listener.cancel()
+        await withCheckedContinuation { continuation in
+            listener.stateUpdateHandler = { state in
+                if case .cancelled = state { continuation.resume() }
+            }
+            listener.cancel()
+        }
         return port
     }
 

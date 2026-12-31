@@ -231,7 +231,11 @@ extension LinkSelectionTests {
 
         /// What changed at each turn: the sizes' commits (with the style
         /// each left the conversation in), the card shown and the card
-        /// leaving, with when each was first seen.
+        /// leaving. Each is seen at a look, which numbers the turns, and
+        /// dated when the app made it: Observation tells of a change as
+        /// it's made, in its own turn. A main thread that stalls before
+        /// the next look delays the look, not the date, so a gap between
+        /// two changes is the app's, never the test's (#255).
         @MainActor
         private final class Turns {
             private(set) var commits: [(turn: Int, at: ContinuousClock.Instant, style: ChatLayout?)] = []
@@ -243,28 +247,65 @@ extension LinkSelectionTests {
             private var leaving: WindowNotice?
             private let hosted: KeyboardHostedWindow
 
+            private enum Watched: CaseIterable { case commit, shown, leaving }
+            /// When each last changed since the last look, as the app changed it.
+            private var changed: [Watched: ContinuousClock.Instant] = [:]
+
             init(_ hosted: KeyboardHostedWindow) {
                 self.hosted = hosted
                 commitID = hosted.uiState.windowSizes.commitID
                 shown = hosted.app.notices.shown
                 leaving = hosted.app.notices.leaving
+                for watched in Watched.allCases { watch(watched) }
+            }
+
+            /// Dates each change to `watched`: Observation calls `onChange`
+            /// in the change itself (its willSet), on the main thread, and
+            /// it's watched again once that change is done.
+            private func watch(_ watched: Watched) {
+                let sizes = hosted.uiState.windowSizes
+                let notices = hosted.app.notices
+                withObservationTracking {
+                    switch watched {
+                    case .commit: _ = sizes.commitID
+                    case .shown: _ = notices.shown
+                    case .leaving: _ = notices.leaving
+                    }
+                } onChange: { [weak self] in
+                    let at = ContinuousClock.now
+                    MainActor.assumeIsolated {
+                        guard let self else { return }
+                        self.changed[watched] = at
+                        Task { @MainActor [weak self] in self?.watch(watched) }
+                    }
+                }
             }
 
             func look() {
                 turn += 1
                 let now = ContinuousClock.now
+                var dated: [Watched: ContinuousClock.Instant] = [:]
+                for watched in Watched.allCases { dated[watched] = changed.removeValue(forKey: watched) }
+                /// When the change this look sees was made.
+                func date(_ watched: Watched) -> ContinuousClock.Instant {
+                    guard let at = dated[watched] else {
+                        Issue.record("a change to \(watched) Observation didn't tell of")
+                        return now
+                    }
+                    return at
+                }
                 let sizes = hosted.uiState.windowSizes
                 if sizes.commitID != commitID {
                     commitID = sizes.commitID
-                    commits.append((turn, now, sizes.shownLayout(in: hosted.app.activeTileID, settings: hosted.app.settings)))
+                    commits.append((turn, date(.commit), sizes.shownLayout(in: hosted.app.activeTileID, settings: hosted.app.settings)))
                 }
                 if hosted.app.notices.shown != shown {
                     shown = hosted.app.notices.shown
-                    cards.append((turn, now, shown))
+                    cards.append((turn, date(.shown), shown))
                 }
                 if hosted.app.notices.leaving != leaving {
                     leaving = hosted.app.notices.leaving
-                    if leaving != nil { leavings.append((turn, now)) }
+                    if leaving != nil { leavings.append((turn, date(.leaving))) }
                 }
             }
 
