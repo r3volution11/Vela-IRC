@@ -37,18 +37,30 @@ shift
 mkdir -p "${log:h}"
 : > "$log"
 
+zmodload zsh/system
+
 "$@" > "$log" 2>&1 < /dev/null &
-integer pid=$! printed=0 size=0 code=0
+integer pid=$! code=0
 
-# A background job doesn't get the shell's signals: pass them on.
+# A background job doesn't get the shell's signals: pass them on. And if
+# this script ends early, for any reason, the command ends with it, rather
+# than running on with nothing printing it (#269).
 trap 'kill -TERM $pid 2> /dev/null' INT TERM HUP
+trap 'kill -0 $pid 2> /dev/null && kill -TERM $pid 2> /dev/null; true' EXIT
 
-# print_new: prints what the command wrote since the last call.
+# One descriptor reads the log from start to end, so each call carries on
+# where the last stopped, and no byte is skipped or printed twice.
+exec {fd}< "$log"
+
+# print_new: prints what the command wrote since the last call, up to the
+# end of the file as it is now. No pipe here: a pipe that closed before its
+# writer finished (tail into head, as it was) stopped the script (#269).
 print_new() {
-  size=$(stat -f %z "$log")
-  (( size > printed )) || return 0
-  tail -c +$(( printed + 1 )) "$log" | head -c $(( size - printed ))
-  printed=size
+  local chunk
+  while sysread -i $fd -s 65536 chunk; do
+    print -rn -- "$chunk"
+  done
+  return 0
 }
 
 while kill -0 $pid 2> /dev/null; do
