@@ -110,7 +110,10 @@ test('the download components have their placements', () => {
   // The nav's button before the nav bar that holds it.
   assert.ok(index('.nav-download') < index('.VPNavBar'))
   // The home page's downloads keep the placements its buttons had, hero
-  // and home_cta, so HomeDownloads' own comes after them.
+  // and home_cta, so HomeDownloads' own comes after them. The hero is the
+  // theme's own (HomeHero.vue), and its clicks stay `hero`.
+  assert.equal(placement('.vela-hero'), 'hero')
+  assert.ok(index('.vela-hero') < index('.home-downloads'))
   assert.ok(index('.VPHero') < index('.home-downloads'))
   assert.ok(index('.home-cta') < index('.home-downloads'))
   // All of them before the doc content's catch-all.

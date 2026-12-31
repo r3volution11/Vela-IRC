@@ -1,14 +1,15 @@
 // The default VitePress theme, dressed in Vela's own palettes: Vela Night in
-// dark mode and Vela Day in light mode (see vela.css). Without Inter, so text
-// uses the system font, like the app.
+// dark mode and Vela Day in light mode (see vela.css). Without VitePress's
+// Inter, so text uses the system font, like the app; only the home page's
+// hero is set in Inter, as the intro and the App Store pictures are
+// (vela.css, Home Hero).
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import { inBrowser, type Theme } from 'vitepress'
 import { h } from 'vue'
 import Screenshot from './components/Screenshot.vue'
 import ShowcaseRow from './components/ShowcaseRow.vue'
 import LayoutShowcase from './components/LayoutShowcase.vue'
-import HomeHeroShot from './components/HomeHeroShot.vue'
-import HomeRequirements from './components/HomeRequirements.vue'
+import HomeHero from './components/HomeHero.vue'
 import NavDownload from './components/NavDownload.vue'
 import DownloadCard from './components/DownloadCard.vue'
 import ConsentBanner from './components/ConsentBanner.vue'
@@ -17,9 +18,7 @@ import JoinChannel from './components/JoinChannel.vue'
 import Device from './components/Device.vue'
 import DeviceBar from './components/DeviceBar.vue'
 import DeviceVideo from './components/DeviceVideo.vue'
-import HolidaySnow from './components/HolidaySnow.vue'
 import HolidayHat from './components/HolidayHat.vue'
-import HolidayHeroImage from './components/HolidayHeroImage.vue'
 import { initAnalytics } from './analytics'
 import { installDeviceState } from './deviceState'
 import './vela.css'
@@ -28,12 +27,11 @@ export default {
   extends: DefaultTheme,
   Layout() {
     return h(DefaultTheme.Layout, null, {
-      // December's snow and Santa hat (holidays.ts); nothing on other dates.
-      'home-hero-before': () => h(HolidaySnow),
+      // The home page's hero, in place of VitePress's own (index.md has no
+      // `hero`), with December's snow in it (holidays.ts).
+      'home-hero-before': () => h(HomeHero),
+      // December's Santa hat on the nav bar's icon; nothing on other dates.
       'nav-bar-title-before': () => h(HolidayHat),
-      'home-hero-image': () => h(HolidayHeroImage),
-      'home-hero-actions-after': () => h(HomeRequirements),
-      'home-hero-after': () => h(HomeHeroShot),
       'nav-bar-content-after': () => h(NavDownload),
       // Showing Steps For, above a page's title (devices.mts). Never in the
       // nav bar or its phone-width menu, which stay free for a language menu.

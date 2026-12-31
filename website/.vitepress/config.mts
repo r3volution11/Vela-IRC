@@ -153,7 +153,9 @@ export default defineConfig({
     ['link', { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/favicon-16x16.png' }],
     ['link', { rel: 'icon', type: 'image/x-icon', sizes: '16x16 32x32 48x48', href: '/favicon.ico' }],
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }],
-    ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#292D3E' }],
+    // In dark mode the browser's bar takes the page's colour (vela.css),
+    // the night scene's ground.
+    ['meta', { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#10121A' }],
     ['meta', { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#FAFAFA' }],
     ['meta', { name: 'author', content: 'Doug C. Hardester' }],
     ['meta', { property: 'og:site_name', content: 'Vela' }],

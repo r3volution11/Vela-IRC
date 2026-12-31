@@ -4,16 +4,11 @@ title: Vela — A modern IRC client for Mac, iPhone and iPad
 titleTemplate: false
 description: Vela is a free, open-source IRC client for Mac, iPhone and iPad that you can make look and work the way you want, with tiles, 29 themes, inline media, iCloud sync, IRCv3 and bouncer support.
 
-# The ways to get Vela, for the visitor's device, follow the tagline
-# (HomeRequirements.vue, in the hero's actions slot), so there are no
-# `actions` here.
-hero:
-  name: Vela
-  text: A modern IRC client for Mac, iPhone and iPad.
-  tagline: Make it look and work the way you want. Native on all three, with tiles, IRCv3, inline media, on-device Apple Intelligence, iCloud sync and VS Code-style themes.
-  image:
-    src: /vela-icon.webp
-    alt: The Vela app icon, a glowing V with a small star in its notch
+# The hero is the theme's own (HomeHero.vue, in the home-hero-before slot):
+# the welcome scene, the lockup, "A modern IRC client for Mac, iPhone and
+# iPad. Make it look and work the way you want.", the ways to get Vela for
+# the visitor's device, and the app on a Mac and an iPhone. So there's no
+# `hero` here.
 
 features:
   - title: Themes Everywhere
