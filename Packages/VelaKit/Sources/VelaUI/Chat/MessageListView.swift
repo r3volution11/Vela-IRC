@@ -56,6 +56,11 @@ struct MessageListView: View {
     /// lines: left after the last row while it shows. Changes as a card
     /// comes and goes, never per row.
     @Environment(\.noticeRoom) private var noticeRoom
+    /// The topic floating over the top of the list, told when the list
+    /// leaves the newest line and comes back (never read here).
+    @Environment(\.topicBar) private var topicBar
+    /// Room for it above the first row.
+    @Environment(\.topicRoom) private var topicRoom
     let buffer: BufferModel
     let session: NetworkSession
     /// One of several tiles (`TileRole.isTiled`). Given rather than read
@@ -209,6 +214,7 @@ struct MessageListView: View {
         let landingRow = controller.landingRow
         let rows = Group {
             HistoryHeader(buffer: buffer, title: BufferTitle.title(for: buffer, in: session))
+                .padding(.top, topicRoom)
             ForEach(items) { item in
                 displayRow(item, textGeneration: textGeneration, stampRevision: stampRevision, selection: selection)
                     .background {
@@ -319,6 +325,12 @@ struct MessageListView: View {
             find?.linesChanged()
         }
         .modifier(FindHooks(find: find, controller: controller) { revealFindMatch($0) })
+        .onChange(of: selection == nil) { _, _ in updateTopicBar() }
+        // Turned on in Settings, or the tabs moved, with the list open.
+        .onChange(of: topicBar == nil) { _, _ in
+            topicBar?.openURL = controller.openURL(app: app)
+            updateTopicBar()
+        }
         .onChange(of: buffer.isLoadingHistory) { _, loading in
             if !loading { releaseHistoryAnchor() }
         }
@@ -340,11 +352,13 @@ struct MessageListView: View {
         .onAppear {
             controller.isShown = true
             controller.trackLines()
+            topicBar?.openURL = controller.openURL(app: app)
             let handover = uiState.listHandover.appeared(buffer.id, isTiled: isTiled) { [controller] in
                 Self.readingPlace(of: controller)
             }
             handoverToken = handover.token
             listOpened(items, handedOver: handover.place)
+            updateTopicBar()
             linkToken = messageListLink?.register(buffer.id) { scroll in keyboardScroll(scroll) }
             #if os(macOS)
             // Told only while the layouts fit the window: registered for the
@@ -866,6 +880,13 @@ struct MessageListView: View {
         let farFromBottom = controller.metrics.map { $0.distanceFromBottom > $0.containerHeight * 0.5 } ?? false
         let showPill = !controller.isPinnedToBottom && (farFromBottom || controller.unseenCount > 0)
         if controller.showsJumpToPresent != showPill { controller.showsJumpToPresent = showPill }
+        updateTopicBar()
+    }
+
+    /// The topic shows while the list follows the newest line and no
+    /// message is picked with the keyboard (`TopicBarModel`).
+    private func updateTopicBar() {
+        topicBar?.listChanged(isAtNewest: controller.isPinnedToBottom, hasSelection: controller.selection != nil)
     }
 
     private func linesChanged() {

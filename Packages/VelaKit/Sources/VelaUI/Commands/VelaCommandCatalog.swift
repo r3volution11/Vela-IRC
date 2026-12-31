@@ -422,7 +422,7 @@ struct VelaCommandCatalog {
     private static let presetSummaries: [String: String] = [
         PresetChoice.sidebar.qualifiedID: "Lists networks and channels in a sidebar on the left",
         PresetChoice.tabsOnTop.qualifiedID: "Puts channels in browser-style tabs under the channel title",
-        PresetChoice.tabsInTitleBar.qualifiedID: "Puts small tabs in the title bar, the topic behind a button",
+        PresetChoice.tabsInTitleBar.qualifiedID: "Puts small tabs in the title bar, the topic floating under them",
         PresetChoice.focus.qualifiedID: "Shows just the conversation, with no sidebar or tabs",
         PresetChoice.modern.qualifiedID: "Shows the name and time on one line, the message below",
         PresetChoice.classicIRC.qualifiedID: "Shows the time, name and message on one monospaced line",

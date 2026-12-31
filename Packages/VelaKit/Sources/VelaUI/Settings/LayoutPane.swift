@@ -109,7 +109,7 @@ struct LayoutPane: View {
             ) {
                 SettingsSegmentedRow(
                     title: "Placement",
-                    detail: "Title bar puts tabs \(Platform.isMac ? "beside the window buttons" : "in the bar at the top"); the topic moves to a popover. You can also \(DeviceWords.openMenu) the channel title bar to hide it.",
+                    detail: "Title bar puts tabs \(Platform.isMac ? "beside the window buttons" : "in the bar at the top"); the topic floats over the messages. You can also \(DeviceWords.openMenu) the channel title bar to hide it.",
                     selection: $settings[.tabsPlacement],
                     options: [(.top, "Top"), (.titleBar, "Title bar"), (.bottom, "Bottom")]
                 )
@@ -118,6 +118,38 @@ struct LayoutPane: View {
                 // Where tabs in the title bar give way to another layout.
                 TitleBarFallbackPicker()
                     .opacity(settings[.tabsPlacement] == .titleBar ? 1 : 0.6)
+                Group {
+                    SettingsToggle(
+                        "Show the topic over the messages",
+                        detail: "With tabs in the title bar. It slides away while you read older messages. Off, it's behind the ⓘ button.",
+                        isOn: $settings[.tabsShowTopic]
+                    )
+                    // For `--settings-section tabs-topic` (screenshots).
+                    .id("tabs-topic")
+                    SettingsSliderRow(
+                        title: "Topic opacity",
+                        value: $settings[.tabsTopicOpacity],
+                        range: 0...1,
+                        step: 0.05,
+                        minimumLabel: "Clear",
+                        maximumLabel: "Solid",
+                        width: 150,
+                        format: { "\(Int(($0 * 100).rounded()))%" }
+                    )
+                    .opacity(settings[.tabsShowTopic] ? 1 : 0.6)
+                    SettingsSliderRow(
+                        title: "Topic blur",
+                        value: $settings[.tabsTopicBlur],
+                        range: 0...1,
+                        step: 0.05,
+                        minimumLabel: "None",
+                        maximumLabel: "Full",
+                        width: 150,
+                        format: { "\(Int(($0 * 100).rounded()))%" }
+                    )
+                    .opacity(settings[.tabsShowTopic] ? 1 : 0.6)
+                }
+                .opacity(settings[.tabsPlacement] == .titleBar ? 1 : 0.6)
                 VStack(alignment: .leading, spacing: 0) {
                     SettingsSliderRow(
                         title: "Roundness",

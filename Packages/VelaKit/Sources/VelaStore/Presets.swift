@@ -118,7 +118,7 @@ extension PresetChoice {
         axis: .windowLayout,
         id: "tabsInTitleBar",
         name: "Tabs in Title Bar",
-        summary: "Compact tabs; the topic behind an info button.",
+        summary: "Compact tabs in one bar, the topic floating under them.",
         systemImage: "menubar.rectangle",
         values: ["navigation.style": "tabs", "tabs.placement": "titleBar"]
     )

@@ -90,6 +90,16 @@ public enum ThemeRegistry {
         t(ThemeKey.titleBarBorder, "titleBar",
           "Line under the title bar.",
           .ref(ThemeKey.paneDivider)),
+        // The topic floating over the messages, with tabs in the title bar.
+        t(ThemeKey.titleBarTopicBackground, "titleBar",
+          "The topic floating over the messages with tabs in the title bar. Drawn at the opacity set in Settings, over a blur.",
+          .ref(ThemeKey.titleBarBackground)),
+        t(ThemeKey.titleBarTopicForeground, "titleBar",
+          "The floating topic's text.",
+          .ref(ThemeKey.titleBarSecondaryForeground)),
+        t(ThemeKey.titleBarTopicLink, "titleBar",
+          "Links in the floating topic.",
+          .ref(ThemeKey.chatLink)),
         // The search and commands field: the message field's colors, so it
         // reads as a field to type in. Its border while it has the focus
         // is `focusBorder`.

@@ -17,7 +17,7 @@ Turn them on by choosing **Tabs on Top** or **Tabs in Title Bar** in **Settings 
 Put the tab stacks where they suit you, in **Settings → Layout → Placement**<Device mac> or **View → Layout**</Device>:
 
 - **Top** (`top`), just below the channel header. The selected tab merges into the conversation, like a browser tab.
-- **Title bar** (`titleBar`), <Device mac>next to the window buttons</Device><Device touch>at the top, in place of the channel's title</Device>. Your networks become a compact segmented group with the channel tabs beside them, and the topic moves into a popover behind the **ⓘ** button. This saves the most room.
+- **Title bar** (`titleBar`), <Device mac>next to the window buttons</Device><Device touch>at the top, in place of the channel's title</Device>. Your networks become a compact segmented group with the channel tabs beside them, and the topic [floats over the messages](#topic-over-messages). This saves the most room.
 - **Bottom** (`bottom`), just above the message field, with tabs hanging from the conversation. It isn't one of the window layouts in **Settings → Presets**, which says **Customized** while the tabs are at the bottom.
 
 Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the member list button.
@@ -40,9 +40,23 @@ The tabs go back into the title bar once four fit, so a window resized across th
 
 With tabs, Vela keeps your window layout at every [window size](/guide/window-sizes): only **When Tabs Don't Fit** moves the tabs, and it goes by how many fit, not by the size. To choose a window layout for a size yourself, such as **Tabs on Top** in Narrow windows and **Tabs in Title Bar** in the rest, use **By Window Size**, under the **Navigation** cards in **Settings → Layout** ([Choose for Each Size](/guide/window-sizes#by-window-size)). Tabs in the title bar follow **When Tabs Don't Fit** at whichever size you choose them for.
 
+### The Topic Over the Messages {#topic-over-messages}
+
+With tabs in the title bar, a channel's topic floats over the top of the messages in your theme's colors, and the messages show through it, softly blurred. Scroll up to older messages and it slides away under the title bar, so nothing you're reading is behind it; come back to the newest and so does the topic. It also makes way for a message you select with the keyboard, and for [Find in Conversation](/guide/command-palette#find-in-conversation).
+
+Its links work as they do in messages. <Device mac>Click</Device><Device touch>Tap</Device> the rest of it, or the **ⓘ** button, for the whole topic, who set it, and to change it where you may. A long topic shows its first three lines.
+
+In **Settings → Layout → Tabs**:
+
+- **Show the topic over the messages** turns it off, and leaves the topic behind the **ⓘ** button ([`tabs.showTopic`](/reference/settings#tabs.showTopic)).
+- **Topic opacity** goes from **Clear** to **Solid**, 65% by default ([`tabs.topicOpacity`](/reference/settings#tabs.topicOpacity), `0` to `1`).
+- **Topic blur** is how much the messages behind it are blurred, from **None** to **Full**, 50% by default ([`tabs.topicBlur`](/reference/settings#tabs.topicBlur), `0` to `1`).
+
+With Reduce Transparency or Increase Contrast on, the topic is always solid. With Reduce Motion on, it comes and goes without sliding. Themes can color it with [`titleBar.topicBackground`, `titleBar.topicForeground` and `titleBar.topicLink`](/reference/theme-tokens#title-bar).
+
 ### Hide the Channel Title Bar
 
-With tabs at the top or the bottom, the channel title bar shows the channel's name, how many people are in it and the topic. To give that room to the conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> the title bar and choose **Hide Channel Title Bar**. The tabs move up into the title bar<Device mac>, next to the window buttons</Device>, and the topic moves behind the **ⓘ** button.
+With tabs at the top or the bottom, the channel title bar shows the channel's name, how many people are in it and the topic. To give that room to the conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> the title bar and choose **Hide Channel Title Bar**. The tabs move up into the title bar<Device mac>, next to the window buttons</Device>, and the topic [floats over the messages](#topic-over-messages).
 
 To bring it back, <Device mac>right-click</Device><Device touch>touch and hold</Device> an empty part of the title bar, before or after the tabs, and choose **Show Channel Title Bar**. The tabs go back where they were, at the top or the bottom. If they've been in the title bar since you opened Vela, they go to the top. A tab still has its own menu.
 

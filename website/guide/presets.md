@@ -41,7 +41,7 @@ The **View** menu<Device ipad>, in the menu bar with a keyboard,</Device> has th
 | --- | --- |
 | **Sidebar** | Networks and channels in a list on the left, which can fold down to an icon rail (<kbd>⌃⌘S</kbd>). Vela's default. |
 | **Tabs on Top** | Browser-style [tab stacks](/guide/tab-stacks) under the channel title bar: a row of networks over a row of channels. |
-| **Tabs in Title Bar** | Compact tabs in the title bar<Device mac>, beside the window buttons</Device>. The topic moves behind the **ⓘ** button. The most room for the conversation with tabs. |
+| **Tabs in Title Bar** | Compact tabs in the title bar<Device mac>, beside the window buttons</Device>. The topic [floats over the messages](/guide/tab-stacks#topic-over-messages). The most room for the conversation with tabs. |
 | **Focus** | No sidebar and no tabs: just the conversation, with the channel's name and topic above it. |
 
 ::: device iphone

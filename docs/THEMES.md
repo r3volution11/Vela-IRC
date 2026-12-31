@@ -581,6 +581,7 @@ Generated from the token registry by `vela-theme-tool tokens`; don't edit the
 section between the markers by hand.
 
 <!-- BEGIN TOKEN TABLE -->
+
 ### Window
 
 Base colors most other tokens derive from.
@@ -602,6 +603,9 @@ The toolbar area above the conversation.
 | `titleBar.foreground` | Channel name and toolbar icons. | `chat.foreground` | `chat.foreground` |
 | `titleBar.secondaryForeground` | Topic and other secondary title bar text. | `mix(titleBar.foreground, titleBar.background, 40%)` | `mix(titleBar.foreground, titleBar.background, 33%)` |
 | `titleBar.border` | Line under the title bar. | `pane.divider` | `pane.divider` |
+| `titleBar.topicBackground` | The topic floating over the messages with tabs in the title bar. Drawn at the opacity set in Settings, over a blur. | `titleBar.background` | `titleBar.background` |
+| `titleBar.topicForeground` | The floating topic's text. | `titleBar.secondaryForeground` | `titleBar.secondaryForeground` |
+| `titleBar.topicLink` | Links in the floating topic. | `chat.link` | `chat.link` |
 | `titleBar.searchBackground` | The Search or Commands field in the title bar. | `input.background` | `input.background` |
 | `titleBar.searchBorder` | Border of the Search or Commands field, and of its ⇧⌘F key. | `input.border` | `input.border` |
 | `titleBar.searchForeground` | Text typed in the Search or Commands field. | `input.foreground` | `input.foreground` |
@@ -872,4 +876,5 @@ Holiday touches on the welcome scene's picture, the valley behind Pick a Convers
 | 14 | Grey | `#7F7F7F` |
 | 15 | Light Grey | `#D2D2D2` |
 | 16–98 | Extended palette | see [modern.ircdocs.horse](https://modern.ircdocs.horse/formatting.html#colors-16-98) |
+
 <!-- END TOKEN TABLE -->

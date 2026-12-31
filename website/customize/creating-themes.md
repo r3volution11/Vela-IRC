@@ -197,7 +197,7 @@ Each color in a theme belongs to a **token**: a name for one part of the window,
 | Group | Tokens | Colors |
 | --- | --- | --- |
 | [Window](/reference/theme-tokens#window) | 4 | The base background and text colors most other tokens are worked out from, and dividers. |
-| [Title Bar](/reference/theme-tokens#title-bar) | 4 | The bar above the conversation: channel name, topic and buttons. |
+| [Title Bar](/reference/theme-tokens#title-bar) | 11 | The bar above the conversation: channel name, topic and buttons, and the topic floating over the messages. |
 | [Sidebar](/reference/theme-tokens#sidebar) | 15 | The list of networks and channels: selected, unread and mentioned channels, badges, disconnected networks. |
 | [Rail](/reference/theme-tokens#rail) | 8 | The collapsed, icon-only sidebar. |
 | [Tabs](/reference/theme-tokens#tabs) | 16 | Tab stacks, when you use tabs instead of the sidebar. |

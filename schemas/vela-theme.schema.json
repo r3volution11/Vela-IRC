@@ -982,6 +982,27 @@
           "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
           "type" : "string"
         },
+        "titleBar.topicBackground" : {
+          "description" : "The topic floating over the messages with tabs in the title bar. Drawn at the opacity set in Settings, over a blur.\n\nDefault: titleBar.background",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "titleBar.topicForeground" : {
+          "description" : "The floating topic's text.\n\nDefault: titleBar.secondaryForeground",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
+        "titleBar.topicLink" : {
+          "description" : "Links in the floating topic.\n\nDefault: chat.link",
+          "format" : "color-hex",
+          "pattern" : "^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$",
+          "patternErrorMessage" : "Use a hex color: #RGB, #RGBA, #RRGGBB or #RRGGBBAA.",
+          "type" : "string"
+        },
         "typing.foreground" : {
           "description" : "“… is typing” indicator.\n\nDefault: chat.secondaryForeground",
           "format" : "color-hex",

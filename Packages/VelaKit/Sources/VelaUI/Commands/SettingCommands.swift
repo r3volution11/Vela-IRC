@@ -273,6 +273,7 @@ enum SettingCommands {
         "intelligence.recap": "Offer Recap",
         "tabs.showUnreadBadges": "Show Unread Counts on Tabs",
         "tabs.showCloseButtons": "Show Close Buttons on Tabs",
+        "tabs.showTopic": "Show the Topic Over the Messages",
         "navigation.hidePrefixWhenCut": "Hide the # When a Name Doesn't Fit",
     ]
 
@@ -353,6 +354,7 @@ enum SettingCommands {
         "navigation.hidePrefixWhenCut": "Lets a long name take the room of its # in the sidebar and on tabs",
         "tabs.showUnreadBadges": "Shows unread and mention counts on tabs",
         "tabs.showCloseButtons": "Turns a tab's icon into a close button when you point at it",
+        "tabs.showTopic": "Floats the channel's topic over the messages with tabs in the title bar",
         "tabs.titleBarFallback": "Chooses what shows where tabs in the title bar don't fit",
         // Tiling's, listed only while it's on (TileSettings.swift).
         "navigation.activeTile": "Chooses how the tile you're typing into stands out",
