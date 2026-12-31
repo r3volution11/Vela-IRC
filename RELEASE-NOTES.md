@@ -5,6 +5,7 @@ What's new in each release, in short. Every detail, for anyone working on Vela, 
 ## 2.8 - Unreleased
 
 - **The topic floats over the messages** with tabs in the title bar, and slides away as you scroll up. Make it clearer, more solid or turn it off in **Settings → Layout**.
+- **Shorter layout names:** Tabs on Top is now **Tabs**, and Tabs in Title Bar is **Compact Tabs**.
 
 ## 2.7 - Unreleased
 

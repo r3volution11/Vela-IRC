@@ -91,7 +91,8 @@ struct WindowSizeSettingsTests {
         }
         // Choices read as menus write them.
         #expect(SettingsMetadata.enumLabel("automatic") == "Automatic")
-        #expect(SettingsMetadata.enumLabel("tabsOnTop") == "Tabs on top")
+        #expect(SettingsMetadata.enumLabel("tabsOnTop") == "Tabs")
+        #expect(SettingsMetadata.enumLabel("tabsInTitleBar") == "Compact Tabs")
     }
 
     // MARK: Sync

@@ -10,7 +10,7 @@ Instead of a sidebar, Vela can show your networks and channels as **two rows of 
 
 <Screenshot src="/screenshots/preset-tabbed.webp" alt="Tab stacks at the top of the window: a row of networks above a row of channels, with the selected tab merging into the conversation" caption="Tabs at the top." eager />
 
-Turn them on by choosing **Tabs on Top** or **Tabs in Title Bar** in **Settings → Presets**<Device mac> or **View → Layout**</Device> (see [Window Layout](/guide/presets#window-layout)), or the **Tabs** card under **Navigation** in **Settings → Layout**. The settings in its **Tabs** section apply while you use tabs.
+Turn them on by choosing **Tabs** or **Compact Tabs** in **Settings → Presets**<Device mac> or **View → Layout**</Device> (see [Window Layout](/guide/presets#window-layout)), or the **Tabs** card under **Navigation** in **Settings → Layout**. The settings in its **Tabs** section apply while you use tabs.
 
 ## Placement
 
@@ -22,7 +22,7 @@ Put the tab stacks where they suit you, in **Settings → Layout → Placement**
 
 Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the member list button.
 
-<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tabs in the title bar chosen on iPhone, where too few fit beside the networks: the channel title bar shows, with the network and channel tabs under it, as When Tabs Don't Fit's Tabs on Top has them" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
+<Screenshot src="/screenshots/tabs-title-bar.webp" alt="Tab stacks in the title bar: networks in a segmented group beside the window buttons, followed by channel tabs" alt-iphone="Tabs in the title bar chosen on iPhone, where too few fit beside the networks: the channel title bar shows, with the network and channel tabs under it, as When Tabs Don't Fit's Tabs has them" alt-ipad="Tab stacks at the top of the screen on iPad, in place of the channel's title: networks in a segmented group, then channel tabs, with the buttons on the right" caption="In the title bar." />
 
 <Screenshot src="/screenshots/tabs-bottom.webp" alt="Tab stacks at the bottom of the window, just above the message field" caption="At the bottom, above the message field." />
 
@@ -30,15 +30,15 @@ Wherever the tabs are, the [Activity](/guide/activity) bell stays beside the mem
 
 In the title bar, your networks and the title bar's buttons come first, so the channel tabs get what's left. <Device mac>In a narrow window</Device><Device iphone>On an iPhone held upright</Device><Device ipad>In a narrow window, or on an iPad mini held upright</Device>, with several networks or big text, that can be no room at all. **When Tabs Don't Fit**, under **Placement** in **Settings → Layout**, picks what shows instead while fewer than three channel tabs fit beside your networks:
 
-- **Tabs on Top** (`top`, the default): the tabs move under the channel title bar.
+- **Tabs** (`top`, the default): the tabs move under the channel title bar.
 - **Tabs at the Bottom** (`bottom`): above the message box.
 - **Sidebar** (`sidebar`): the sidebar takes the tabs' place.
 - **Focus** (`focus`): just the conversation; <Device mac>⌘P</Device><Device touch>tap its name</Device> to go to another.
-- **Keep Tabs in Title Bar** (`none`): they stay, and the ones that don't fit are in the **»** menu<Device iphone> and **All Conversations**</Device>.
+- **Keep Compact Tabs** (`none`): they stay, and the ones that don't fit are in the **»** menu<Device iphone> and **All Conversations**</Device>.
 
 The tabs go back into the title bar once four fit, so a window resized across the edge doesn't flip back and forth. **Placement** stays **Title bar** the whole time. Each choice is a picture of the layout, as in **Settings → Presets**. In settings.json it's [`tabs.titleBarFallback`](/reference/settings#tabs.titleBarFallback), and like the rest of the layout, each device keeps its own.
 
-With tabs, Vela keeps your window layout at every [window size](/guide/window-sizes): only **When Tabs Don't Fit** moves the tabs, and it goes by how many fit, not by the size. To choose a window layout for a size yourself, such as **Tabs on Top** in Narrow windows and **Tabs in Title Bar** in the rest, use **By Window Size**, under the **Navigation** cards in **Settings → Layout** ([Choose for Each Size](/guide/window-sizes#by-window-size)). Tabs in the title bar follow **When Tabs Don't Fit** at whichever size you choose them for.
+With tabs, Vela keeps your window layout at every [window size](/guide/window-sizes): only **When Tabs Don't Fit** moves the tabs, and it goes by how many fit, not by the size. To choose a window layout for a size yourself, such as **Tabs** in Narrow windows and **Compact Tabs** in the rest, use **By Window Size**, under the **Navigation** cards in **Settings → Layout** ([Choose for Each Size](/guide/window-sizes#by-window-size)). Tabs in the title bar follow **When Tabs Don't Fit** at whichever size you choose them for.
 
 ### The Topic Over the Messages {#topic-over-messages}
 

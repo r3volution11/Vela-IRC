@@ -18,8 +18,8 @@ import VelaStore
 ///
 /// It goes by the layout the window shows (`ShownWindowLayout`). Where
 /// that's one chosen for the window's size (Settings → Layout → By Window
-/// Size), it's that size's choice that changes, between Tabs on Top and
-/// Tabs in Title Bar.
+/// Size), it's that size's choice that changes, between Tabs and
+/// Compact Tabs.
 ///
 /// Offered by right-clicking the title bar (`channelTitleBarMenu()`), the
 /// empty space in the title bar with tabs in it (`titleBarTabStripArea()`),
@@ -101,7 +101,7 @@ enum ChannelTitleBar {
         let keyboardOnTabs = uiState.focusedArea == .navigation
         let shown = shown(settings, uiState: uiState)
         if let size = shown.chosenFor {
-            // The size's own choice: Tabs on Top or Tabs in Title Bar (it
+            // The size's own choice: Tabs or Compact Tabs (it
             // has no tabs at the bottom).
             let choice: WindowLayoutBySize = placement == .titleBar ? .tabsInTitleBar : .tabsOnTop
             if size.isShort, settings[.navigationLayoutBySizeShort] != .automatic {

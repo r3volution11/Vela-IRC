@@ -26,7 +26,7 @@ The cards work from the keyboard: <kbd>Tab</kbd> goes from row to row, <kbd>←<
 
 You can also choose from:
 
-- [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>: **Layout: Tabs on Top**, **Message Style: Columns**, **Density: Compact** and the rest. Type `>layout`, `>message style` or `>density` to list them.
+- [Search or Commands](/guide/command-palette#run-a-command)<Device mac> (<kbd>⇧⌘P</kbd>)</Device>: **Layout: Tabs**, **Message Style: Columns**, **Density: Compact** and the rest. Type `>layout`, `>message style` or `>density` to list them.
 - the **Presets** section at the top of **Settings → Appearance**: a row each for **Window Layout**, **Message Style** and **Density**, with the same pictures, smaller, and **Customized** beside a row when no choice matches.<Device touch> Above the default text size, a name under its picture takes two lines where one doesn't fit, and at the accessibility text sizes each row's choices are a list, every picture with its name beside it, so no name is cut off.</Device> They work from the keyboard like the cards. **All Presets** brings you here.
 
 ::: device mac ipad
@@ -40,8 +40,8 @@ The **View** menu<Device ipad>, in the menu bar with a keyboard,</Device> has th
 | Layout | What you get |
 | --- | --- |
 | **Sidebar** | Networks and channels in a list on the left, which can fold down to an icon rail (<kbd>⌃⌘S</kbd>). Vela's default. |
-| **Tabs on Top** | Browser-style [tab stacks](/guide/tab-stacks) under the channel title bar: a row of networks over a row of channels. |
-| **Tabs in Title Bar** | Compact tabs in the title bar<Device mac>, beside the window buttons</Device>. The topic [floats over the messages](/guide/tab-stacks#topic-over-messages). The most room for the conversation with tabs. |
+| **Tabs** | Browser-style [tab stacks](/guide/tab-stacks) under the channel title bar: a row of networks over a row of channels. |
+| **Compact Tabs** | Compact tabs in the title bar<Device mac>, beside the window buttons</Device>. The topic [floats over the messages](/guide/tab-stacks#topic-over-messages). The most room for the conversation with tabs. |
 | **Focus** | No sidebar and no tabs: just the conversation, with the channel's name and topic above it. |
 
 ::: device iphone
@@ -129,8 +129,8 @@ Vela 1.5 replaced the four one-click presets (Classic IRC, Modern Chat, Tabbed a
 | --- | --- | --- | --- |
 | **Classic IRC** | Sidebar | Classic IRC | Customized (1 and 2 points) |
 | **Modern Chat** | Sidebar | Modern | Standard |
-| **Tabbed** | Tabs on Top | Modern | Customized (2 and 8 points) |
-| **Focus** | Tabs in Title Bar | Columns | Customized (2 and 3 points) |
+| **Tabbed** | Tabs | Modern | Customized (2 and 8 points) |
+| **Focus** | Compact Tabs | Columns | Customized (2 and 3 points) |
 
 The old presets also set things like the font size, media sizes and how unread messages show. Those stay as they were; change them in **Settings → Messages** and **Settings → Media**. If you used the old **Focus** preset, the new **Focus** layout goes further: no tabs at all.
 

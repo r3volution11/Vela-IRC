@@ -54,7 +54,7 @@ struct PresetAxesTests {
         for choice in all {
             #expect(choice.values == expected[choice.qualifiedID], "\(choice.qualifiedID)")
         }
-        #expect(PresetAxis.windowLayout.choices.map(\.name) == ["Sidebar", "Tabs on Top", "Tabs in Title Bar", "Focus"])
+        #expect(PresetAxis.windowLayout.choices.map(\.name) == ["Sidebar", "Tabs", "Compact Tabs", "Focus"])
         #expect(PresetAxis.messageStyle.choices.map(\.name) == ["Modern", "Classic IRC", "Columns", "Custom"])
         #expect(PresetAxis.density.choices.map(\.name) == ["Compact", "Standard", "Comfortable"])
     }

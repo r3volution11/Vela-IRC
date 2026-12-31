@@ -160,7 +160,7 @@ IRC is simple, open and everywhere, but IRC clients on the Mac, iPhone and iPad 
 
 | Choice | Options |
 |---|---|
-| **Window Layout** | **Sidebar**, **Tabs on Top**, **Tabs in Title Bar**, or **Focus** (no navigation at all: switch with ⌘P or ⌘1–⌘9) |
+| **Window Layout** | **Sidebar**, **Tabs**, **Compact Tabs**, or **Focus** (no navigation at all: switch with ⌘P or ⌘1–⌘9) |
 | **Message Style** | **Modern** (grouped under each name), **Classic IRC** (`[time] <nick> message`, monospaced), **Columns** or **Custom** (a format you pick or write) |
 | **Density** | **Compact**, **Standard** or **Comfortable** line and message spacing (never your font size) |
 

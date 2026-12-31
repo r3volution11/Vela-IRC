@@ -80,7 +80,7 @@ In [Search or Commands](#search-or-commands), <kbd>></kbd> first (<kbd>⇧⌘P</
 | **View** | Toggle Sidebar (with the sidebar), Toggle Member List, Show Channel Title Bar (with tabs), Toggle Full Screen |
 | **Tabs** | Move to Bottom, Always Show Server Row (with tabs), Move Channel Left / Right (Up / Down with the sidebar, and Move Conversation for a conversation; not in Focus) |
 | **Tiles** | Split Right, Split Down (Split on iPhone), Close Tile, Previous / Next Tile, Side by Side, Stacked, Grid (not on iPhone), Tile Tab Stack, Untile, Show Tiles (while the tiles are put away); see [Tiles](/guide/tiles) |
-| **Layout** | Sidebar, Tabs on Top, Tabs in Title Bar, Focus (the [window layouts](/guide/presets#window-layout)) |
+| **Layout** | Sidebar, Tabs, Compact Tabs, Focus (the [window layouts](/guide/presets#window-layout)) |
 | **Message Style** | Modern, Classic IRC, Columns, Custom |
 | **Density** | Compact, Standard, Comfortable |
 | **Chat** | Find in Conversation…, Toggle Timestamps, Timestamps on the Left / on the Right / at the Top / at the Bottom (for the layout you're using), Toggle Monospace Font, Toggle Nick Colors, Toggle Nick Colors in Messages, Toggle Avatars, Toggle mIRC Formatting, Show / Collapse / Hide Join/Part Messages, Open Channels at Newest Messages, Show New Line, Save Message History, Delete Saved History…, Save Chat Logs, Show Chat Logs |

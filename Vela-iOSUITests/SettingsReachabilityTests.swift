@@ -23,9 +23,9 @@ final class SettingsReachabilityTests: XCTestCase {
     private static let layouts: [(name: String, arguments: [String])] = [
         ("Sidebar", ["--layout", "sidebar"]),
         ("Sidebar, rail", ["--layout", "sidebar", "--set", "sidebar.compactStyle=rail", "--set", "sidebar.collapsed=true"]),
-        ("Tabs on Top", ["--layout", "tabsOnTop"]),
+        ("Tabs", ["--layout", "tabsOnTop"]),
         ("Tabs at the bottom", ["--layout", "tabsOnTop", "--set", "tabs.placement=bottom"]),
-        ("Tabs in Title Bar", ["--layout", "tabsInTitleBar"]),
+        ("Compact Tabs", ["--layout", "tabsInTitleBar"]),
         ("Focus", ["--layout", "focus"]),
     ]
 

@@ -336,6 +336,9 @@ public enum SettingsMetadata {
         // chat.customFormat
         "timeAfter": "Time after the text",
         "titleBar": "Title bar",
+        // navigation.layoutBySize: the window layouts' names (`PresetChoice`)
+        "tabsOnTop": "Tabs",
+        "tabsInTitleBar": "Compact Tabs",
         "allow": "Everything",
         "block": "Nothing",
         // appearance.messageBoxBorder

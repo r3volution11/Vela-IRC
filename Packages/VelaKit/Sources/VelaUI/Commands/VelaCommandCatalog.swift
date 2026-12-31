@@ -366,7 +366,7 @@ struct VelaCommandCatalog {
         Self.presetCommands(for: axis, settings: settings)
     }
 
-    /// "Layout: Tabs on Top", "Message Style: Columns", "Density: Compact"…
+    /// "Layout: Tabs", "Message Style: Columns", "Density: Compact"…
     /// Each writes only its axis's settings, in one change, and is checked
     /// while the settings match it (none is, for a customized axis). Static
     /// so tests can build them from a bare settings store.
@@ -405,8 +405,8 @@ struct VelaCommandCatalog {
     /// Words the palette also finds each choice by.
     private static let presetKeywords: [String: [String]] = [
         PresetChoice.sidebar.qualifiedID: ["navigation", "tree", "channel list"],
-        PresetChoice.tabsOnTop.qualifiedID: ["navigation", "tab stacks", "browser"],
-        PresetChoice.tabsInTitleBar.qualifiedID: ["navigation", "tab stacks", "compact", "topic"],
+        PresetChoice.tabsOnTop.qualifiedID: ["navigation", "tab stacks", "browser", "tabs on top"],
+        PresetChoice.tabsInTitleBar.qualifiedID: ["navigation", "tab stacks", "tabs in title bar", "topic"],
         PresetChoice.focus.qualifiedID: ["navigation", "hide sidebar", "hide tabs", "minimal", "distraction free", "zen"],
         PresetChoice.modern.qualifiedID: ["message layout", "grouped", "slack", "discord"],
         PresetChoice.classicIRC.qualifiedID: ["message layout", "irc", "one line", "monospace", "terminal"],

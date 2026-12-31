@@ -19,7 +19,7 @@ Vela's window has up to three panes: **navigation** on the left (or tabs along t
 Choose how you move between networks and channels with a [window layout](/guide/presets#window-layout) in **Settings → Presets** or **View → Layout**, or with the **Sidebar**, **Tabs** and **Focus** cards under **Navigation** in **Settings → Layout**:
 
 - **Sidebar** (the default) suits many networks and channels.
-- **Tabs on Top** and **Tabs in Title Bar** give you [Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks), great for one network and a few channels.
+- **Tabs** and **Compact Tabs** give you [Vivaldi](https://vivaldi.com)-style [tab stacks](/guide/tab-stacks), great for one network and a few channels.
 - **Focus** shows neither, just the conversation. Switch channels with **Go to Conversation…** (<kbd>⌘P</kbd>) or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>. See [Focus](/guide/presets#focus).
 
 ## The Sidebar

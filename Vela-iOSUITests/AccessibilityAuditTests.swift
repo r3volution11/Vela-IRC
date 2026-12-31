@@ -848,7 +848,7 @@ struct AuditExemption {
 
     /// The names of Settings → Presets' choices, on Appearance's cards.
     private static let presetNames: Set<String> = [
-        "Sidebar", "Tabs on Top", "Tabs in Title Bar", "Focus",
+        "Sidebar", "Tabs", "Compact Tabs", "Focus",
         "Modern", "Classic IRC", "Columns", "Custom", "Compact", "Standard", "Comfortable",
     ]
 
@@ -991,7 +991,7 @@ struct AuditExemption {
         },
         AuditExemption(
             type: .elementDetection,
-            reason: "Text the audit can't name an element for on Customize Appearance's Layout page on iPhone: under Window Layout's pictures, \"Tabs on Top\" and \"Tabs in Title Bar\", a few points apart on one line, which the audit reads as one line across two buttons, each named for its own (hiding either name clears it). While the welcome screen beneath the guide was still in the audit's tree (an `.accessibilityHidden(false)` under the guide's hide put it back there, though VoiceOver never read it), its search field, behind that line, took the finding"
+            reason: "Text the audit can't name an element for on Customize Appearance's Layout page on iPhone: under Window Layout's pictures, \"Tabs\" and \"Compact Tabs\", a few points apart on one line, which the audit reads as one line across two buttons, each named for its own (hiding either name clears it). While the welcome screen beneath the guide was still in the audit's tree (an `.accessibilityHidden(false)` under the guide's hide put it back there, though VoiceOver never read it), its search field, behind that line, took the finding"
         ) { !isPad && $0.screen == "customize layout" && $0.element == nil },
         AuditExemption(
             type: .textClipped,
