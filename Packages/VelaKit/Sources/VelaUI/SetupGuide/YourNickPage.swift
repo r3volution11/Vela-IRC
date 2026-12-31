@@ -109,9 +109,9 @@ final class NickPageModel {
 
     /// Demo mode's `--nick-filled`.
     func fillForDemo() {
-        nick = "doug"
-        backups = ["dougie", "dg"]
-        realName = "Doug C. Hardester"
+        nick = "alice"
+        backups = ["alice_", "alice2"]
+        realName = "Alice Example"
     }
 }
 
