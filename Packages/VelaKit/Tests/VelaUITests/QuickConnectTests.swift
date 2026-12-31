@@ -922,16 +922,56 @@ struct QuickConnectWithoutEncryptionTests {
         #expect(connections.all.allSatisfy { $0 }, "TLS only, until you choose")
         #expect(model.network(app: app).tls)
 
+        let secure = connections.all.count
         model.connectWithoutEncryption(app: app, uiState: uiState)
         try await waitUntil(timeout: .seconds(30)) { model.isFinished || failed(model) != nil }
         #expect(model.isFinished, "\(model.phase)")
-        #expect(connections.all.last == false)
+        // One plain connection, and nothing secure after it (#236).
+        #expect(Array(connections.all.dropFirst(secure)) == [false])
+        #expect(app.sessions.filter { $0.config.host == "irc.example.org" }.count == 1)
         let session = try #require(app.sessions.first { $0.config.host == "irc.example.org" })
         #expect(session.config.useTLS == false)
         #expect(session.config.port == 6667)
         #expect(model.network(app: app) == link.plainNetwork)
         #expect(app.selectedBuffer?.name == "#x")
         session.disconnect()
+    }
+
+    /// The network changing (Wi-Fi, a VPN, waking) while the secure
+    /// connection is tried: each change asks the network to connect, and
+    /// one asked for just before the session heard how the last went
+    /// would carry on. It must neither stop Connect Without Encryption,
+    /// nor connect securely after it (#236).
+    @Test func networkChangesDuringTheSecureTryLeaveConnectWithoutEncryptionToIt() async throws {
+        let connections = ConnectionLog()
+        let app = try await app(connections)
+        let uiState = UIState()
+        let link = try #require(IRCLink(.channel("#x", key: nil), host: "irc.example.org", isSecure: false))
+        let model = QuickConnectModel(offer: app.discovery.offer(for: link), nick: "visitor")
+        model.prepare(app: app)
+        model.connect(app: app, uiState: uiState)
+        // Until the secure one's failure is reported, or for 3 seconds:
+        // Quick Connect reports one only once no newer one is on its way.
+        let changes = Task { @MainActor in
+            let end = ContinuousClock.now + .seconds(3)
+            while !Task.isCancelled, ContinuousClock.now < end {
+                app.networkPathUpdated(changed: false)
+                await Task.yield()
+            }
+        }
+        try await waitUntil(timeout: .seconds(30)) { failed(model) != nil }
+        changes.cancel()
+        await changes.value
+        #expect(failed(model)?.fix == .connectWithoutEncryption)
+        let secure = connections.all.count
+        #expect(connections.all.allSatisfy { $0 })
+
+        model.connectWithoutEncryption(app: app, uiState: uiState)
+        try await waitUntil(timeout: .seconds(30)) { model.isFinished || failed(model) != nil }
+        #expect(model.isFinished, "\(model.phase)")
+        #expect(Array(connections.all.dropFirst(secure)) == [false], "one plain connection, and nothing secure after it")
+        #expect(app.sessions.filter { $0.config.host == "irc.example.org" }.count == 1)
+        app.sessions.first { $0.config.host == "irc.example.org" }?.disconnect()
     }
 
     @Test func neverForAnIRCSLink() async throws {

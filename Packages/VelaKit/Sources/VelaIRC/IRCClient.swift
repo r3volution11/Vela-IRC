@@ -3,6 +3,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
+import Synchronization
 
 /// Outbound rate limiting: a token bucket holding `burst` messages that
 /// refills one token every `interval`.
@@ -233,6 +234,12 @@ public enum IRCClientEvent: Sendable, Equatable {
     /// the answer. Without an answer, the connection ends instead
     /// (`.disconnected`, "Ping timeout").
     case connectionVerified
+    /// The client took up a numbered request
+    /// (``IRCClient/connect(with:request:)``,
+    /// ``IRCClient/disconnect(reason:request:)``). What follows comes from
+    /// it; what came before was from a connection it replaced, or one that
+    /// had ended already.
+    case requestTaken(Int)
 }
 
 /// One IRC connection: transport, registration, capability negotiation,
@@ -300,6 +307,8 @@ public actor IRCClient {
     public var openBatches: [String: IRCBatch] { batches }
 
     // Connection
+    /// The newest request number ``nextRequest()`` has handed out.
+    private nonisolated let requests = Mutex(0)
     private var generation = 0
     private var transport: (any IRCTransport)?
     private var readTask: Task<Void, Never>?
@@ -432,6 +441,54 @@ public actor IRCClient {
             await write(quit, gen)
         }
         await teardown(gen, reason: nil)
+    }
+
+    // MARK: Numbered requests
+
+    /// Numbers a request to connect or disconnect (``connect(with:request:)``,
+    /// ``disconnect(reason:request:)``), in the order they're asked for.
+    /// Each goes to the client on its own, so an older one can arrive
+    /// after a newer one, or while a connection it asked for is still
+    /// opening: only the newest asked for does anything.
+    public nonisolated func nextRequest() -> Int {
+        requests.withLock { newest in
+            newest += 1
+            return newest
+        }
+    }
+
+    /// Whether `request` is the newest asked for: an older one was
+    /// overtaken, and does nothing.
+    private func isNewest(_ request: Int) -> Bool {
+        requests.withLock { $0 } == request
+    }
+
+    /// Connects with `config`, for request `request` (``nextRequest()``),
+    /// ending a connection that's still opening or open first, whatever
+    /// it was for: it's always a new one. Reports
+    /// ``IRCClientEvent/requestTaken(_:)`` before the new connection's
+    /// events (the session ignores what comes before). Does nothing once
+    /// a newer request was asked for.
+    public func connect(with config: IRCClientConfig, request: Int) async {
+        guard isNewest(request) else { return }
+        if state != .disconnected {
+            await disconnect(reason: "Reconnecting")
+            // A newer request may have come while it closed.
+            guard isNewest(request) else { return }
+        }
+        updateConfig(config)
+        emit(.requestTaken(request))
+        await connect()
+    }
+
+    /// Disconnects, for request `request` (``nextRequest()``), as
+    /// ``disconnect(reason:)`` does. Reports
+    /// ``IRCClientEvent/requestTaken(_:)`` first. Does nothing once a newer
+    /// request was asked for.
+    public func disconnect(reason: String?, request: Int) async {
+        guard isNewest(request) else { return }
+        emit(.requestTaken(request))
+        await disconnect(reason: reason)
     }
 
     /// Queues `message` behind flood control and returns once it has been
