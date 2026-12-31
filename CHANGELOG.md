@@ -108,6 +108,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The rail check after a drag says what the window shows when it fails.** `SizeSwitchHostedTests` failed now and then on CI's runner, never on its own or in a VM, with the sidebar not stepped back at Medium in Columns; its message now names the labels it found, where the conversation is laid out, the member list and the focus, and whether another conversation and back brings the rail. ([#219]; issue [#218]; `Tests/VelaUITests/SizeSwitchHostedTests.swift`)
 - **velairc.app:** the gaps around the window sizes filled ([#143]), a Window Sizes row on the home page with the 2.7 clip ([#145]), an About page ([#153], [#165], [#167]) and the short changelog page ([#169]).
 - **Builds 18 and 19 for TestFlight.** ([#124], [#175])
+- **velairc.app's pictures open large.** Every picture on the home page now opens in a lightbox, as big as the window allows: the layout explorer's, each Make It Yours card's, the theme mosaic's and the rows'. The explorer and the cards keep their options there, so you can compare them at full size: ← and →, the buttons beside the picture or a swipe step through one setting, the last one used, and **F** (**Flip to …**) goes back to the option before. The page shows what the lightbox showed last. It's a modal dialog that VoiceOver names, with the options it shows as its description. The focus starts on the chosen option and goes back to the picture on Escape, Close or a click outside, and the page doesn't scroll behind it. Reduce Motion opens it with no zoom, and Reduce Transparency makes it solid. `website/scripts/screenshots.sh` now keeps a large copy of the home page's Mac shots from the same capture: `public/screenshots/large/<name>.avif`, up to 2560 px wide, made with `avifenc` (`brew install libavif`). `generate.mjs` lists them in `_generated/large-images.json`, which loads, with the lightbox, only when a picture first opens. A picture with no large copy yet opens at its normal size. ([#273]; issue [#272]; `website/.vitepress/theme/components/Lightbox.vue`, `ZoomTrigger.vue`, `website/.vitepress/theme/lightbox.ts`, `website/scripts/screenshots.sh`, `website/scripts/generate.mjs`)
 
 [#45]: https://github.com/r3volution11/Vela-IRC/pull/45
 [#54]: https://github.com/r3volution11/Vela-IRC/issues/54
@@ -258,6 +259,8 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#255]: https://github.com/r3volution11/Vela-IRC/issues/255
 [#256]: https://github.com/r3volution11/Vela-IRC/pull/256
 [#258]: https://github.com/r3volution11/Vela-IRC/pull/258
+[#272]: https://github.com/r3volution11/Vela-IRC/issues/272
+[#273]: https://github.com/r3volution11/Vela-IRC/pull/273
 [#259]: https://github.com/r3volution11/Vela-IRC/issues/259
 [#260]: https://github.com/r3volution11/Vela-IRC/issues/260
 [#261]: https://github.com/r3volution11/Vela-IRC/pull/261
