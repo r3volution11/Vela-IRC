@@ -66,7 +66,7 @@ In settings.json it's [`navigation.whenNoRoom`](/reference/settings#navigation.w
 ::: device touch
 - **Double-tap** someone to open a private conversation.
 - **Tap** someone to select them, one at a time.
-- **Touch and hold** someone for the [user menu](/guide/user-menu): **Message**, **Mention**, **Whois**, **Ping**, **CTCP**, **Invite to**, **Copy Nick**, **Copy Host Mask**, **Ignore** and **Report wren…**.
+- **Touch and hold** someone for the [user menu](/guide/user-menu): **Message**, **Mention** and **Whois** as buttons at the top, then **CTCP** (with **Ping**), **Invite to**, **Copy** (their nick or host mask), **Moderate** when your rank allows it, **Ignore** and **Report wren…**.
 :::
 
 If you're a half-op or higher in the channel, the menu also has the rank changes and moderation your rank allows: **Op**, **Voice** and the others, **Kick**, **Ban**, **Kick + Ban** (each with or without a reason) and, on networks that support it, **Quiet**. Anything you can't do isn't shown. See [Moderation](/guide/user-menu#moderation) for the rules.
