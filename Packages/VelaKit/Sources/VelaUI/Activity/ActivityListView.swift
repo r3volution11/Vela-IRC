@@ -208,7 +208,7 @@ struct ActivityListView: View {
                             ActivityRow(model: model, isRead: entry.isRead, isSelected: entry.id == selection)
                         }
                         .buttonStyle(.plain)
-                        .contextMenu { menu(for: entry) }
+                        .contextMenu { menu(for: entry).menuIcons(.main) }
                         .accessibilityLabel((entry.isRead ? "" : "Unread, ") + model.accessibilityLabel)
                         .accessibilityAddTraits(entry.id == selection ? .isSelected : [])
                         .accessibilityAction(named: entry.isRead ? "Mark as Unread" : "Mark as Read") { toggleRead(entry) }
@@ -260,6 +260,7 @@ struct ActivityListView: View {
         } label: {
             Label("Remove", systemImage: "trash")
         }
+        .destructiveMenuIcon()
     }
 
     /// Makes rows from entries; only called for rows not made yet.

@@ -115,7 +115,7 @@ struct UserMenuActions {
     #if os(macOS)
     /// An AppKit menu for `resolved`, running its items here.
     func nsMenu(_ resolved: UserMenu.Resolved) -> NSMenu {
-        UserMenuAppKit.menu(resolved.menu) { action in perform(action, on: resolved.targets) }
+        UserMenuAppKit.menu(resolved.menu, icons: app.settings[.appearanceMenuIcons]) { action in perform(action, on: resolved.targets) }
     }
     #endif
 }
@@ -136,6 +136,14 @@ struct UserMenuContent: View {
     let perform: (UserAction) -> Void
 
     var body: some View {
+        #if os(iOS)
+        let (top, menu) = menu.foldedForTouch()
+        if !top.isEmpty {
+            MenuTopRow {
+                ForEach(top) { UserMenuEntryView(entry: .item($0), perform: perform) }
+            }
+        }
+        #endif
         ForEach(Array(menu.sections.enumerated()), id: \.offset) { index, section in
             if index > 0 { Divider() }
             ForEach(section, id: \.self) { entry in
@@ -156,12 +164,14 @@ private struct UserMenuEntryView: View {
                 perform(item.action)
             } label: {
                 if let image = item.systemImage {
-                    Label(item.title, systemImage: image)
+                    Label { Text(item.title) } icon: { VelaSymbol.image(image) }
                 } else {
                     Text(item.title)
                 }
             }
             .disabled(!item.isEnabled)
+            .destructiveMenuIcon(item.isDestructive)
+            .menuIcons(item.isMain ? .main : .other)
         case .submenu(let title, let image, let entries):
             Menu {
                 ForEach(entries, id: \.self) { entry in
@@ -174,6 +184,7 @@ private struct UserMenuEntryView: View {
                     Text(title)
                 }
             }
+            .menuIcons(.other)
         }
     }
 }
@@ -221,29 +232,29 @@ private struct NickContextMenuModifier: ViewModifier {
 /// Builds `NSMenu`s from user menus, for right-clicks AppKit handles.
 @MainActor
 enum UserMenuAppKit {
-    static func menu(_ userMenu: UserMenu, perform: @escaping (UserAction) -> Void) -> NSMenu {
+    static func menu(_ userMenu: UserMenu, icons: MenuIcons = .main, perform: @escaping (UserAction) -> Void) -> NSMenu {
         let menu = NSMenu(title: userMenu.title)
         menu.autoenablesItems = false
         for (index, section) in userMenu.sections.enumerated() {
             if index > 0 { menu.addItem(.separator()) }
-            for entry in section { menu.addItem(item(for: entry, perform: perform)) }
+            for entry in section { menu.addItem(item(for: entry, icons: icons, perform: perform)) }
         }
         return menu
     }
 
-    private static func item(for entry: UserMenuEntry, perform: @escaping (UserAction) -> Void) -> NSMenuItem {
+    private static func item(for entry: UserMenuEntry, icons: MenuIcons, perform: @escaping (UserAction) -> Void) -> NSMenuItem {
         switch entry {
         case .item(let item):
             let menuItem = MenuItemHandler.item(title: item.title) { perform(item.action) }
             menuItem.isEnabled = item.isEnabled
-            menuItem.image = item.systemImage.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+            if icons.shows(item.isMain ? .main : .other) { menuItem.showImage(item.systemImage) }
             return menuItem
         case .submenu(let title, let image, let entries):
             let menuItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-            menuItem.image = image.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+            if icons.shows(.other) { menuItem.showImage(image) }
             let submenu = NSMenu(title: title)
             submenu.autoenablesItems = false
-            for entry in entries { submenu.addItem(self.item(for: entry, perform: perform)) }
+            for entry in entries { submenu.addItem(self.item(for: entry, icons: icons, perform: perform)) }
             menuItem.submenu = submenu
             return menuItem
         }
@@ -252,6 +263,15 @@ enum UserMenuAppKit {
 #endif
 
 #if os(macOS)
+extension NSMenuItem {
+    /// Shows the symbol named `name` beside the title. macOS 27 hides an
+    /// item's image unless it's asked for.
+    func showImage(_ name: String?) {
+        image = name.flatMap(VelaSymbol.nsImage)
+        if #available(macOS 27, *) { preferredImageVisibility = .visible }
+    }
+}
+
 /// Runs a menu item's closure. The item keeps it (as its represented
 /// object), since an item's target is weak.
 final class MenuItemHandler: NSObject {

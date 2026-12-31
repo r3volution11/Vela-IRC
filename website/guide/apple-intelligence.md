@@ -144,7 +144,7 @@ While Vela works, the caption reads "Translating from Spanish…". If a translat
 
 ### Translate a Channel Automatically {#automatic}
 
-<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation in the sidebar or the tabs and choose **Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from Search or Commands. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
+<Device mac>Right-click</Device><Device touch>Touch and hold</Device> a channel or conversation in the sidebar or the tabs and choose **Options → Translate Messages Automatically**, or run **Buffer: Translate Messages Automatically** from Search or Commands. To cover every channel on a network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose the same item.
 
 - **Messages are translated as they scroll into view**, new ones included. Vela never translates a channel's whole history at once.
 - **A translation you hide stays hidden.**

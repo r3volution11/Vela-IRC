@@ -22,7 +22,7 @@ struct NoticeCapsule<Actions: View>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: systemImage)
+            VelaSymbol.image(systemImage)
                 .font(.ui(size: 11, weight: .semibold))
                 .foregroundStyle(theme[symbolKey ?? ThemeKey.accentText])
                 .accessibilityHidden(true)

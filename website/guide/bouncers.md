@@ -102,7 +102,7 @@ Drag them to change their order there, or drag the bouncer to move it and its ne
 :::
 
 ::: device touch
-To change their order there, touch and hold one and choose **Move Network Up** or **Move Network Down**. Moving the bouncer the same way takes its networks with it.
+To change their order there, touch and hold one and choose **Move → Move Network Up** or **Move Network Down**. Moving the bouncer the same way takes its networks with it.
 :::
 
 Each network provided by soju uses the bouncer's server, identity and login: if soju turns the login down, the bouncer and its networks stop connecting until you correct it in the bouncer's settings, and then connect again together (see [When the network turns your login down](/guide/adding-a-network#login-turned-down)). You can still rename it and give it its own perform commands, highlight words, ignore list and auto-connect setting; edit the bouncer to change everything else.

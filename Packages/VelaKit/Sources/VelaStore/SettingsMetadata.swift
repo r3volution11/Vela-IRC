@@ -335,6 +335,8 @@ public enum SettingsMetadata {
         "block": "Nothing",
         // appearance.messageBoxBorder
         "accent": "Accent when typing",
+        // appearance.menuIcons
+        "main": "Main actions",
         // dock.badgeCounts and dock.bounceFor
         "mentions": "Mentions and highlight words",
         "channels": "All channel messages",

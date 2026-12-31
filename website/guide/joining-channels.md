@@ -20,7 +20,7 @@ Right-click a channel in the sidebar, the tabs or the channel's title bar and ch
 :::
 
 ::: device touch
-Touch and hold a channel in the sidebar or the tabs, or the channel's name at the top of the conversation, and choose **Copy Link**, or **Share…** to send the link with Messages, Mail or any app that shares.
+Touch and hold a channel in the sidebar or the tabs, and choose **Copy Link**, or **Share…** to send the link with Messages, Mail or any app that shares.
 :::
 
 Discover and Find Channels have the same in their channels' menus.
@@ -112,7 +112,7 @@ Drag them into any order in the sidebar, rail or tabs. To go back to alphabetica
 :::
 
 ::: device touch
-To move one, touch and hold it and choose **Move Up** or **Move Down** (**Move Left** or **Move Right** with tabs). To go back to alphabetical order, touch and hold the network and choose **Sort Channels A–Z**.
+To move one, touch and hold it and choose **Move → Move Up** or **Move Down** (**Move Left** or **Move Right** with tabs). To go back to alphabetical order, touch and hold the network and choose **Sort Channels A–Z**.
 :::
 
 Channels stay above conversations, and each moves within its own group. Moving channels also reorders the network's auto-join list.

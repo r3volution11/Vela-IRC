@@ -136,85 +136,63 @@ struct MessageMenuItems: View {
     var includesReactions = true
 
     var body: some View {
+        items.menuIcons(.other)
+    }
+
+    @ViewBuilder
+    private var items: some View {
         if includesReactions, controller.canReact(to: line) {
             reactions
         }
-        if includesReactions, controller.canReply(to: line) {
-            Button {
-                controller.reply(to: line, uiState: uiState, tile: tileID)
-            } label: {
-                Label("Reply", systemImage: "arrowshape.turn.up.left")
+        MenuTopRow {
+            if includesReactions, controller.canReply(to: line) {
+                Button("Reply", systemImage: "arrowshape.turn.up.left") {
+                    controller.reply(to: line, uiState: uiState, tile: tileID)
+                }
             }
-        }
-        if includesReactions, controller.canReact(to: line) || controller.canReply(to: line) {
-            Divider()
+            if !line.isRedacted {
+                Button("Copy Text", systemImage: "doc.on.doc") { controller.copyText(of: line) }
+                #if os(iOS)
+                Button("Select Text", systemImage: "selection.pin.in.out") { controller.selectingText = line }
+                #endif
+            }
         }
         TranslationMessageMenuItems(line: line)
-        if !line.isRedacted {
-            Button {
-                controller.copyText(of: line)
-            } label: {
-                Label("Copy Text", systemImage: "doc.on.doc")
-            }
-            #if os(iOS)
-            Button {
-                controller.selectingText = line
-            } label: {
-                Label("Select Text", systemImage: "selection.pin.in.out")
-            }
-            #endif
-        }
         if !links.isEmpty, !line.isRedacted {
             linkItems
         }
+        // Everything you can do to them, once: the user menu.
         if let nick = line.nick {
-            Button {
-                controller.copyToPasteboard(nick)
-            } label: {
-                Label("Copy Nick", systemImage: "person.text.rectangle")
-            }
-            if !line.isSelf {
-                Divider()
-                Button {
-                    fromItsTile { controller.message(nick) }
-                } label: {
-                    Label("Message \(nick)", systemImage: "bubble.left")
-                }
-                Button {
-                    fromItsTile { controller.whois(nick) }
-                } label: {
-                    Label("Whois \(nick)", systemImage: "person.crop.circle.badge.questionmark")
-                }
-                .disabled(!controller.session.isConnected)
-            } else {
-                Divider()
-            }
-            // Everything else you can do to them: the user menu.
+            Divider()
             Menu {
                 NickUserMenu(nick: nick, userHost: line.userHost)
             } label: {
                 Label(nick, systemImage: "person")
             }
         }
-        // Someone else's message: report it, hide what's like it, or
-        // ignore them.
-        if controller.canReport(line), let nick = line.nick {
+        // Someone else's message: report it, or hide what's like it.
+        if controller.canReport(line) {
             Divider()
-            Button {
-                fromItsTile { controller.report(line, uiState: uiState) }
-            } label: {
-                Label("Report Message…", systemImage: "exclamationmark.bubble")
-            }
             Button {
                 fromItsTile { controller.hideMessagesLike(line, uiState: uiState) }
             } label: {
                 Label("Hide Messages Like This…", systemImage: "text.badge.xmark")
             }
-            Button {
-                controller.toggleIgnore(line)
-            } label: {
-                Label(controller.isIgnoring(line) ? "Unignore \(nick)" : "Ignore \(nick)", systemImage: "eye.slash")
+            .menuIcons(.main)
+            if let nick = line.nick {
+                Button {
+                    controller.toggleIgnore(line)
+                } label: {
+                    Label(controller.isIgnoring(line) ? "Unignore \(nick)" : "Ignore \(nick)", systemImage: "eye.slash")
+                }
+                .menuIcons(.main)
             }
+            Button {
+                fromItsTile { controller.report(line, uiState: uiState) }
+            } label: {
+                Label("Report Message…", systemImage: "exclamationmark.bubble")
+            }
+            .menuIcons(.main)
         }
         if controller.canDelete(line) {
             Divider()
@@ -223,6 +201,8 @@ struct MessageMenuItems: View {
             } label: {
                 Label("Delete Message", systemImage: "trash")
             }
+            .destructiveMenuIcon()
+            .menuIcons(.main)
         }
     }
 
@@ -258,6 +238,7 @@ struct MessageMenuItems: View {
         } label: {
             Label("Add Reaction", systemImage: "face.smiling")
         }
+        .menuIcons(.main)
         #endif
     }
 

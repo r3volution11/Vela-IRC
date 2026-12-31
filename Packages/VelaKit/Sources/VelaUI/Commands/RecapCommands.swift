@@ -84,9 +84,12 @@ struct RecapBufferMenuItems: View {
 
     var body: some View {
         if RecapActions.isOffered(app.settings) {
-            Button("Recap…") {
+            Button {
                 RecapActions.open(RecapActions.scope(for: buffer, intelligence: intelligence), openWindow: openWindow)
+            } label: {
+                Label { Text("Recap…") } icon: { VelaSymbol.image(UserMenu.recapSymbol) }
             }
+            .menuIcons(.main)
         }
     }
 }
@@ -100,12 +103,15 @@ struct RecapNetworkMenuItems: View {
 
     var body: some View {
         if RecapActions.isOffered(app.settings) {
-            Button("Recap Network…") {
+            Button {
                 RecapActions.open(
                     RecapScope(place: .network(session.id), output: RecapActions.preferredOutput(intelligence)),
                     openWindow: openWindow
                 )
+            } label: {
+                Label { Text("Recap Network…") } icon: { VelaSymbol.image(UserMenu.recapSymbol) }
             }
+            .menuIcons(.main)
         }
     }
 }

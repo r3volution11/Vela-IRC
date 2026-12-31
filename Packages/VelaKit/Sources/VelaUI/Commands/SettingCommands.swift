@@ -181,7 +181,7 @@ enum SettingCommands {
     /// ``VelaCommandCatalog/hiddenWordsCommand``).
     static let covered: Set<String> = [
         "chat.hiddenWords",
-        "appearance.switching", "appearance.increaseContrast", "appearance.messageBoxBorder", "appearance.appIcon",
+        "appearance.switching", "appearance.increaseContrast", "appearance.messageBoxBorder", "appearance.menuIcons", "appearance.appIcon",
         "appearance.celebrateHolidays",
         "chat.layout", "chat.showJoinPart", "chat.openAt", "chat.showUnreadMarker",
         "chat.timestampPosition.classic", "chat.timestampPosition.grouped", "chat.timestampPosition.columns",

@@ -2,6 +2,12 @@
 
 What's new in each release, in short. Every detail, for anyone working on Vela, is in the [full changelog](https://github.com/r3volution11/Vela-IRC/blob/main/CHANGELOG.md).
 
+## 2.8 - Unreleased
+
+- **Menus with what you use most first.** On iPhone and iPad, a row of buttons at the top of each menu has the actions you reach for most.
+- **A channel's menu on its name,** so you can mute it or catch up without opening the sidebar.
+- **Menu icons, your way.** Show them on the main actions, on everything or not at all, in **Settings → Appearance**.
+
 ## 2.7 - Unreleased
 
 - **Layouts fit the window.** In a small window or tile, Columns becomes Modern and the sidebar steps back. Turn off **Fit layouts to the window**, in **Settings → Layout**, to keep yours at every size.

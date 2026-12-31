@@ -97,6 +97,18 @@ public enum MessageBoxBorder: String, Codable, Sendable, CaseIterable, SettingVa
     case accent
 }
 
+/// Which items show an icon in the menus of channels, networks, messages and
+/// people.
+public enum MenuIcons: String, Codable, Sendable, CaseIterable, SettingValueConvertible {
+    /// Only words.
+    case none
+    /// The most used items, and the ones to be sure of, such as Remove
+    /// Channel.
+    case main
+    /// Every item that has one.
+    case all
+}
+
 /// The icon Vela shows in the Dock and the app switcher while it's open.
 /// Finder, Spotlight and the Apps list always show the standard icon, which
 /// follows the Mac's Icon & widget style; macOS has no way for an app to
@@ -419,6 +431,13 @@ extension SettingKey where Value == MessageBoxBorder {
     public static var appearanceMessageBoxBorder: SettingKey<MessageBoxBorder> {
         .init("appearance.messageBoxBorder", default: .subtle,
               summary: "Border around the message box: none (just its background), subtle (a quiet line that stays the same while you type) or accent (the line turns the accent color while you type). Settings → Appearance also sets its color per theme.")
+    }
+}
+
+extension SettingKey where Value == MenuIcons {
+    public static var appearanceMenuIcons: SettingKey<MenuIcons> {
+        .init("appearance.menuIcons", default: .main,
+              summary: "Icons in the menus of channels, networks, messages and people: none (only words), main (the most used items, and the ones to be sure of, such as Remove Channel) or all.")
     }
 }
 
@@ -1085,6 +1104,7 @@ public enum SettingsCatalog {
             SettingKey.appearanceIncreaseContrast.descriptor,
             SettingKey.appearanceColorCustomizations.descriptor,
             SettingKey.appearanceMessageBoxBorder.descriptor,
+            SettingKey.appearanceMenuIcons.descriptor,
             SettingKey.appearanceAppIcon.descriptor,
             SettingKey.appearanceCelebrateHolidays.descriptor,
 

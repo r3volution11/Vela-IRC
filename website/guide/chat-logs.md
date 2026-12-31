@@ -123,7 +123,7 @@ A new size applies from the next line Vela writes; a smaller number of files app
 
 ## Leaving a Channel Out
 
-To stop logging a channel or conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose **Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in Search or Commands does the same for the channel you're in.
+To stop logging a channel or conversation, <Device mac>right-click</Device><Device touch>touch and hold</Device> it and choose **Options → Don't Log This Channel** (or **Don't Log This Conversation**). For a whole network, <Device mac>right-click</Device><Device touch>touch and hold</Device> the network and choose **Options → Don't Log on This Network**. These appear while chat logs are on, and choosing one again logs it again. **Buffer: Don't Log This Channel** in Search or Commands does the same for the channel you're in.
 
 Settings → Messages → **Chat Logs** shows how many channels and networks aren't logged, with **Clear** to log them all again. In settings.json they're listed in [`logging.excludedBuffers`](/reference/settings#logging.excludedBuffers).
 

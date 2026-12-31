@@ -274,7 +274,8 @@ extension LinkSelectionTests {
                 let menu = contextMenu(at: onText, in: hosted, control: control)
                 #expect(menu.view is LinkPointerRegionView)
                 #expect(Array(menu.items.prefix(2)) == ["Add Reaction", "Reply"], "\(menu.items)")
-                for item in ["Translate", "Copy Text", "Copy Nick", "Whois marisol"] {
+                // The sender's own items are in a submenu named for them.
+                for item in ["Translate", "Copy Text", "marisol", "Ignore marisol"] {
                     #expect(menu.items.contains(item), "\(item): \(menu.items)")
                 }
                 #expect(Self.textMenuOnly.allSatisfy { !menu.items.contains($0) }, "\(menu.items)")
@@ -335,7 +336,7 @@ extension LinkSelectionTests {
                     let reply = try #require(items.firstIndex(of: "Reply"), "\(items)")
                     #expect(copy < reply)
                     #expect(items.contains("Share…"), "\(items)")
-                    for item in ["Translate", "Copy Text", "Copy Nick"] {
+                    for item in ["Translate", "Copy Text", "marisol"] {
                         #expect(items.contains(item), "\(item): \(items)")
                     }
                     #expect(Self.textMenuOnly.allSatisfy { !items.contains($0) }, "\(items)")

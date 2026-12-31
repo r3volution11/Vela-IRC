@@ -131,7 +131,7 @@ struct RecapReturnNotice: View {
     var body: some View {
         // What it covers now: Who, Where and When may have changed in it.
         let scope = presentation.session?.scope ?? presentation.value.scope
-        NoticeCapsule(systemImage: "doc.text", message: RecapActions.title(for: scope, app: app), devName: "Back to Recap notice") {
+        NoticeCapsule(systemImage: UserMenu.recapSymbol, message: RecapActions.title(for: scope, app: app), devName: "Back to Recap notice") {
             NoticeActionButton(title: "Back to Recap", hint: "Shows the Recap again, where you left it") {
                 uiState.returnToParkedRecap()
             }
