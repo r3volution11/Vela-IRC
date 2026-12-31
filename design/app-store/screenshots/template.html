@@ -12,15 +12,30 @@
   The band is the App Store previews' own (design/app-store/previews):
   Vela Night's darkest blue (window.border) with its brightest text, the
   title alone, and the accent rule at its foot, on every frame, Vela Day's
-  included, as the previews' bands are (Doug, Dec 12: "keep things more
-  simple like the videos"). It grows to fit its text; the screen starts
-  below it. The caption's second line (frames.mjs `line`) isn't shown.
+  included, as the previews' bands are (Doug C. Hardester, Dec 12: "keep
+  things more simple like the videos"). It grows to fit its text; the
+  screen starts below it. The caption's second line (frames.mjs `line`)
+  isn't shown.
+
+  The captions are in Inter 4.1 (SIL Open Font License), as the rest of
+  the text baked into Vela's pictures is (Doug C. Hardester, 2026-12-30):
+  the title at Inter's display optical size, the line at optical size 24.
+  The font is design/fonts/inter, the official release's, with its
+  license.
 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Vela App Store Screenshot</title>
 <style>
+  @font-face {
+    font-family: "Inter";
+    src: url("../../fonts/inter/InterVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body { overflow: hidden; }
@@ -68,7 +83,8 @@
     padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
     background: var(--band);
     border-bottom: var(--rule-width) solid var(--rule);
-    font-family: system-ui, -apple-system, "SF Pro", "Helvetica Neue", sans-serif;
+    font-family: "Inter", sans-serif;
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     font-synthesis: none;
   }
@@ -88,6 +104,7 @@
     color: var(--line);
     font-size: var(--line-size);
     font-weight: 500;
+    font-variation-settings: "opsz" 24;
     line-height: 1.28;
     letter-spacing: -0.005em;
     text-wrap: pretty;

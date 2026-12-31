@@ -41,7 +41,7 @@
 #        Vela-iOSUITests/WebsiteScreenshotTests (capture-ios.zsh).
 #   3. Renders each frame in headless Chrome at its exact pixel size, and
 #      fails any frame whose caption doesn't fit its band, runs over the
-#      screen, isn't in SF Pro or is under 3:1 (title) or 4.5:1 (line)
+#      screen, isn't all in Inter or is under 3:1 (title) or 4.5:1 (line)
 #      against its band, or whose capture would be scaled (render.mjs).
 #
 # Writes build/app-store/screenshots/{mac,iphone,ipad}/01.png … 10.png (the

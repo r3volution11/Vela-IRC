@@ -19,7 +19,7 @@
 # or Dark), it sets it with `simctl ui` and answers. compose.py then cuts
 # the shots, joins them by the transition its list gives each cut (a cut,
 # a dissolve, a diagonal wipe or now and then a clock wipe), lays the
-# captions over them (captions.swift draws them in SF Pro, in Vela
+# captions over them (captions.swift draws them in Inter, in Vela
 # Night's colors), fades the end, adds a silent stereo AAC track and
 # saves a poster frame: Apple's app preview format (H.264 at 30 fps, 15–30
 # seconds; iPhone 886 × 1920, iPad 1600 × 1200 in landscape). compose.py
