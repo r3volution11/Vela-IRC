@@ -340,6 +340,28 @@ struct ComposerLayoutTests {
         try await expectNewestLineInView(hosted, gap: withTypingLine, "composer grown under the typing line")
     }
 
+    /// Show typing indicators off, with someone typing: no line, and its
+    /// room closes. On again, both come back.
+    @Test func theTypingLineFollowsItsSetting() async throws {
+        let hosted = try host(Setup(preset: "modern"))
+        defer { hosted.close() }
+        let gap = try await openedGap(hosted)
+        hosted.buffer.typingNicks = ["zed"]
+        func waitForRoom(_ open: Bool) async throws {
+            let layout = try await settled(hosted, within: 30) { layout in
+                guard let now = layout.gapBelowNewestLine else { return false }
+                return open ? now > ListEndSpacing.resting + 5 : abs(now - gap) <= 2
+            }
+            let now = try #require(layout.gapBelowNewestLine)
+            #expect(open ? now > ListEndSpacing.resting + 5 : abs(now - gap) <= 2, "open: \(open), typing: \(hosted.buffer.typingNicks), \(layout)")
+        }
+        try await waitForRoom(true)
+        hosted.app.settings[.inputShowTypingIndicators] = false
+        try await waitForRoom(false)
+        hosted.app.settings[.inputShowTypingIndicators] = true
+        try await waitForRoom(true)
+    }
+
     /// The window getting taller, then shorter, and tabs moving to the
     /// bottom.
     @Test(arguments: [Setup(preset: "modern"), Setup(preset: "focus")])
