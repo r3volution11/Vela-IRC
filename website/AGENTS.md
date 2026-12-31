@@ -54,6 +54,7 @@ These scripts are in `website/scripts/`; run them from the repository root.
 ## How It Looks
 
 - **The site's colors come from Vela Day and Vela Night,** Vela's own themes. Code blocks use copies of the Vela Theme for VS Code (`.vitepress/code-themes/vela-day.json` and `vela-night.json`): copy them again whenever that theme changes.
+- **The home page's lightbox** (`Lightbox.vue`, and Pictures That Open Large in `vela.css`) covers the window in a scrim of the page's own background, with the picture as big as it goes and its options in a row under it, the step buttons in the margins beside it. On a phone the options go under the picture, one setting to a line. It uses the site's tokens only, so it follows Vela Night and Vela Day.
 - **Changes to how the site looks** go to the maintainer as options first, with screenshots in light and dark at desktop and phone widths.
 
 ## Analytics

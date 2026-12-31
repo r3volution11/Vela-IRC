@@ -57,10 +57,5 @@ export function visibleSrc(src: string, light?: string): string {
   return light && !document.documentElement.classList.contains('dark') ? light : src
 }
 
-/** Which look the lightbox has: the scrim, or the panel with `?lightbox=panel` (for the review). */
-export function lightboxLook(): 'scrim' | 'panel' {
-  return new URLSearchParams(location.search).get('lightbox') === 'panel' ? 'panel' : 'scrim'
-}
-
 /** The lightbox itself, loaded the first time one opens. */
 export const LightboxDialog = defineAsyncComponent(() => import('./components/Lightbox.vue'))

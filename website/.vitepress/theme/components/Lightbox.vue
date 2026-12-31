@@ -9,20 +9,20 @@
 //
 // The page's picture shows at once, then its large copy when that has
 // loaded and decoded; the options either side, and the one F flips to, load
-// ahead. Two looks for the review: the scrim (the default) and a panel
-// beside the picture (`?lightbox=panel`).
+// ahead. It covers the window in a scrim of the page's own background,
+// with the options in a row under the picture (Doug C. Hardester's pick,
+// round 6).
 //
 //   <LightboxDialog v-if="gallery" :gallery="gallery" @close="gallery = null" />
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { withBase } from 'vitepress'
 import FadeImage from './FadeImage.vue'
-import { largeFor, largeImages, lightboxLook, visibleSrc, type LightboxGallery, type LightboxGroup } from '../lightbox'
+import { largeFor, largeImages, visibleSrc, type LightboxGallery, type LightboxGroup } from '../lightbox'
 
 const props = defineProps<{ gallery: LightboxGallery }>()
 const emit = defineEmits<{ close: [] }>()
 
 const id = useId()
-const look = lightboxLook()
 const dialog = ref<HTMLDialogElement>()
 const closeButton = ref<HTMLButtonElement>()
 
@@ -140,11 +140,11 @@ function onKey(event: KeyboardEvent) {
   }
 }
 
-/** A click on the scrim, outside the picture and the controls (outside the panel, in that look), closes. */
+/** A click on the scrim, outside the picture and the controls, closes. */
 const SCRIM = '.vela-lightbox__window, .vela-lightbox__header, .vela-lightbox__stage, .vela-lightbox__footer, .vela-lightbox__groups'
 function onClick(event: MouseEvent) {
   const target = event.target as HTMLElement
-  if (target === dialog.value || (look === 'scrim' && target.matches(SCRIM))) emit('close')
+  if (target === dialog.value || target.matches(SCRIM)) emit('close')
 }
 
 let swipe: { x: number; y: number } | undefined
@@ -184,7 +184,6 @@ onBeforeUnmount(() => {
     <dialog
       ref="dialog"
       class="vela-lightbox"
-      :class="`vela-lightbox--${look}`"
       :aria-labelledby="`${id}-title`"
       :aria-describedby="groups.length ? `${id}-caption` : undefined"
       @cancel.prevent="emit('close')"
