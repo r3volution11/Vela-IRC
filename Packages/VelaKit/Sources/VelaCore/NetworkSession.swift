@@ -453,6 +453,27 @@ public final class NetworkSession: Identifiable {
     public var supportsReactions: Bool { allowsClientTag("+draft/react") }
     public var supportsReplies: Bool { allowsClientTag("+draft/reply") }
     public var supportsTyping: Bool { allowsClientTag("+typing") }
+    /// Whether others' typing can reach us, once a connection has settled:
+    /// the server (or the bouncer in between) passes message tags on, and
+    /// allows typing's. The conversation keeps room for the typing line by
+    /// it, so it doesn't follow each step of connecting (the tags come
+    /// before the line that says which are refused), and it keeps the last
+    /// connection's answer while there's none. IRC has no way for one
+    /// channel to say it differs from its network.
+    public internal(set) var receivesTyping = false
+    @ObservationIgnored private var typingSupportTask: Task<Void, Never>?
+
+    /// The server said what it supports: `receivesTyping` follows once it's
+    /// been quiet about it for a second.
+    private func typingSupportMayHaveChanged() {
+        typingSupportTask?.cancel()
+        typingSupportTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, let self, self.isConnected else { return }
+            if self.receivesTyping != self.supportsTyping { self.receivesTyping = self.supportsTyping }
+        }
+    }
+
     public var supportsRedaction: Bool { supports("draft/message-redaction") }
 
     // MARK: Lifecycle
@@ -858,6 +879,7 @@ public final class NetworkSession: Identifiable {
             keptThroughSuspension = false
             reconnectsAtOnce = false
             rebuildMatchers()
+            typingSupportMayHaveChanged()
             info("Connected as \(nick)", in: serverBuffer)
             afterRegistration()
         case .nickChanged(let newNick):
@@ -878,9 +900,11 @@ public final class NetworkSession: Identifiable {
             if let network = support.network, config.name.isEmpty { serverBuffer.name = network }
             let rankFunction: (Member) -> Int = { [support] member in support.rank(ofSymbol: member.topPrefix) }
             for buffer in channels { buffer.memberRank = rankFunction }
+            typingSupportMayHaveChanged()
         case .capabilitiesChanged(let caps):
             capabilities = caps
             offersLogin = caps.contains("sasl")
+            typingSupportMayHaveChanged()
         case .saslFinished(let success, let account, let message):
             if success {
                 self.account = account

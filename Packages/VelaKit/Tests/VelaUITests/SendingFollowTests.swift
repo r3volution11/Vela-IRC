@@ -132,6 +132,8 @@ struct SendingFollowTests {
         // Your own lines on a color nothing else has, with no material.
         app.settings[.appearanceColorCustomizations] = ["chat.selfMessageBackground": .string("#FF00FF"), "vibrancy": .string("none")]
         let session = try #require(app.sessions.first)
+        // No room kept for the typing line: a gap known to the point.
+        session.receivesTyping = false
         let buffer = session.ensureBuffer(name: "##sending", kind: .channel, persist: false)
         buffer.isJoined = true
         let count = setup.busy ? 600 : 120

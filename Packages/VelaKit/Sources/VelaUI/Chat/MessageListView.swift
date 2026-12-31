@@ -30,7 +30,8 @@ import VelaTheme
 /// reports it (`ClipViewSync`).
 ///
 /// The typing line floats over the bottom of the list; the space under the
-/// last row grows to fit it only while someone is typing (`ListEndSpacing`).
+/// last row always fits it where others' typing can arrive, so nothing
+/// moves as it comes and goes (`ListEndSpacing`).
 ///
 /// The keyboard: the messages take the focus with ⌥⌘2 or F6, and a
 /// message can then be picked and acted on (`MessageKeyboard`). The
@@ -221,7 +222,7 @@ struct MessageListView: View {
             // estimated space. Where it ends is where the list ends
             // (`ListEnd`).
             Color.clear
-                .frame(height: ListEndSpacing.height(typingLine: shownTypingLineHeight, noticeRoom: noticeRoom))
+                .frame(height: ListEndSpacing.height(typingLine: keepsTypingRoom ? typingLineHeight : shownTypingLineHeight, noticeRoom: noticeRoom))
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.contentSpace)) }) { frame in
                     controller.end.laidOut(at: frame)
                     endChanged()
@@ -381,7 +382,7 @@ struct MessageListView: View {
             // it never overlaps the last row on the way.
             TypingIndicatorView(buffer: buffer, isShown: typingShown, onActiveChange: typingChanged)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { typingLineHeight = $0 }
-                .offset(y: typingShown || reduceMotion ? 0 : ListEndSpacing.typingRise(typingLine: typingLineHeight))
+                .offset(y: typingShown || keepsTypingRoom || reduceMotion ? 0 : ListEndSpacing.typingRise(typingLine: typingLineHeight))
                 .clipped()
                 // At the bottom the tile shows while a divider is dragged.
                 .tileDragShift(.listBottom(buffer.id, centered: false))
@@ -429,6 +430,11 @@ struct MessageListView: View {
 
     // MARK: Typing line
 
+    /// The room for the typing line stays while nobody's typing.
+    private var keepsTypingRoom: Bool {
+        buffer.kind != .server && style.showsTypingIndicators && session.receivesTyping
+    }
+
     private var shownTypingLineHeight: CGFloat? {
         typingShown ? typingLineHeight : nil
     }
@@ -442,7 +448,7 @@ struct MessageListView: View {
     private func typingChanged(_ active: Bool, animated: Bool) {
         guard typingShown != active else { return }
         let animation = animated && !reduceMotion && controller.tileMotion.animates ? ListEndSpacing.typingAnimation : nil
-        if animation != nil, controller.isPinnedToBottom, controller.scrollDriver == .idle {
+        if animation != nil, !keepsTypingRoom, controller.isPinnedToBottom, controller.scrollDriver == .idle {
             controller.beginProgrammaticScroll(for: ListEndSpacing.typingAnimationSettle) { follow in
                 if follow { scrollToBottom() } else { checkClipView() }
             }

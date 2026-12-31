@@ -7,14 +7,15 @@ import SwiftUI
 
 /// The space between the last message and the composer.
 ///
-/// Nobody typing: a little more than the gap between messages. Someone
-/// typing: the typing line floats over the bottom of the list (see
-/// `TypingIndicatorView`) and the space under the last row grows to its
-/// height, so the line never covers a message. While the list is pinned to
-/// the bottom the conversation eases up to make that room; when the reader
-/// has scrolled up, nothing moves.
+/// Where others' typing can arrive (`NetworkSession.receivesTyping`, with
+/// the typing line on), it's always the typing line's height: the line
+/// floats over the bottom of the list (see `TypingIndicatorView`) and comes
+/// and goes without the conversation moving. Elsewhere it's a little more
+/// than the gap between messages. (Should a typing line show there all the
+/// same, the space grows to its height while it does, and a list pinned to
+/// the bottom eases up.)
 nonisolated enum ListEndSpacing {
-    /// Under the last row while nobody is typing.
+    /// Under the last row where no typing line can come.
     static let resting: CGFloat = 10
     /// Above the typing text, about the gap between two lines. The line's
     /// background fades in over it.
@@ -26,7 +27,7 @@ nonisolated enum ListEndSpacing {
     static let pillInset: CGFloat = 12
 
     /// Space after the last row. `typingLine` is the typing line's measured
-    /// height while it shows, nil while nobody is typing. `noticeRoom` is
+    /// height while it shows or has its room kept, nil otherwise. `noticeRoom` is
     /// what a card in the conversation's corner takes over the newest lines
     /// while it shows (`\.noticeRoom`), 0 otherwise.
     static func height(typingLine: CGFloat?, noticeRoom: CGFloat = 0) -> CGFloat {
