@@ -250,7 +250,7 @@ struct NetworkEditorView: View {
             field(
                 "Username",
                 hint: draft.bouncer == .znc
-                    ? "Your ZNC username and the network, as username/network (for example doug/libera)."
+                    ? "Your ZNC username and the network, as username/network (for example alice/libera)."
                     : "Your soju username."
             ) {
                 ThemedTextField(
@@ -477,7 +477,7 @@ struct NetworkEditorView: View {
             case .znc:
                 hintRow(
                     systemImage: "info.circle",
-                    "ZNC uses one connection per network. Log in as username/network (for example doug/libera) with SASL PLAIN, or with a server password of the form username/network:password."
+                    "ZNC uses one connection per network. Log in as username/network (for example alice/libera) with SASL PLAIN, or with a server password of the form username/network:password."
                 )
             }
         }

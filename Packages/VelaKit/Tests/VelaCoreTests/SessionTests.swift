@@ -30,9 +30,17 @@ final class FakeHost: SessionHost {
     var nickAnswerTimeout: Duration = .seconds(600)
     /// Whether history is saved and loaded (`history.save`).
     var historyStorage: HistoryStorage = .saveAndLoad
+    /// Connects where the network's settings say (its server, port and
+    /// TLS), rather than to `irc.test` without TLS.
+    var usesNetworkAddress = false
 
     func clientConfig(for session: NetworkSession) -> IRCClientConfig {
         var config = IRCClientConfig(host: "irc.test", port: 6667, useTLS: false, nick: session.config.nick)
+        if usesNetworkAddress {
+            config.host = session.config.host
+            config.port = session.config.port
+            config.useTLS = session.config.useTLS
+        }
         config.alternateNicks = session.config.alternateNicks
         config.nickAnswerTimeout = nickAnswerTimeout
         config.pingInterval = pingInterval

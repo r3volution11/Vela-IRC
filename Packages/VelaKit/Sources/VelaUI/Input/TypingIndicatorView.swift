@@ -30,7 +30,7 @@ struct TypingIndicatorView: View {
     @State private var shownNicks: [String] = []
 
     var body: some View {
-        let nicks = buffer.kind == .server ? [] : buffer.typingNicks
+        let nicks = buffer.kind == .server || !style.showsTypingIndicators ? [] : buffer.typingNicks
         line
             // The line itself, not the room above it where the band fades
             // in over the conversation: VoiceOver outlines what's read, and

@@ -47,7 +47,10 @@ trap 'kill -TERM $pid 2> /dev/null' INT TERM HUP
 print_new() {
   size=$(stat -f %z "$log")
   (( size > printed )) || return 0
-  tail -c +$(( printed + 1 )) "$log" | head -c $(( size - printed ))
+  # The file may have grown since it was measured. head then stops before tail
+  # has finished, and tail's broken pipe mustn't end this script (and the job)
+  # with the command still running: head has printed all that was measured.
+  tail -c +$(( printed + 1 )) "$log" 2> /dev/null | head -c $(( size - printed )) || true
   printed=size
 }
 

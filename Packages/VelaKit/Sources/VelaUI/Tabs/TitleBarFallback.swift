@@ -128,7 +128,7 @@ private struct TitleBarFallbackTracking: ViewModifier {
         return [
             shown.navigation.rawValue, shown.tabPlacement.rawValue,
             settings[.tabsTitleBarFallback].rawValue, settings[.tabsServerRow].rawValue,
-            "\(settings[.tabsHeight])", "\(app.sessions.count)", "\(dynamicTypeSize)",
+            "\(settings[.tabsHeight])", "\(TabActions.networkTabs(app: app).count)", "\(dynamicTypeSize)",
             "\(uiState.isCompactLayout)",
         ]
     }

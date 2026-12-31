@@ -143,6 +143,8 @@ What's different on the Mac's VM:
 
 The VMs count against Apple's limit of two macOS VMs running at once on a Mac. A job's VM is named `vela-ci-job-…`; `scripts/ci-runner/ctl.sh status` shows what's running. Never stop or delete one: wait for it.
 
+Three more workflows run on their own: [Deploy Website](.github/workflows/deploy-site.yml) publishes velairc.app when a push to `main` changes it, [Media sites](.github/workflows/media-sites.yml) checks the media sites against the real ones ([Where the live checks run](#where-the-live-checks-run)), and [Stars and forks](.github/workflows/stars-and-forks.yml), on Linux, tells the maintainer about stars and forks, which GitHub sends no notifications for: it comments on the "Stars and forks" issue and mentions the maintainer, whom GitHub then emails.
+
 ### Running CI on Your Own Mac
 
 A pull request from a fork runs its Mac jobs on GitHub's runners, never on the maintainer's Mac, and on a busy day they can take a few hours. You needn't wait for them to know whether your change passes: run the quick checks as you work, and, if you like, the whole of CI on your own fork, with its Mac jobs on your own Mac.

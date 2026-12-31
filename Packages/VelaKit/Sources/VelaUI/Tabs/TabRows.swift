@@ -317,12 +317,14 @@ struct ServerTabRow: View {
     private let segmentInset: CGFloat = 2
 
     var body: some View {
-        let sessions = app.sessions
+        let sessions = TabActions.networkTabs(app: app)
         let height = isSegmented ? tabHeight - segmentInset * 2 : tabHeight
         let metrics = TabMetrics(style: style, height: height, appearance: .floating)
         let palette = TabPalette.servers(on: surface)
         let ids = sessions.map(\.id)
-        let roles = reorderRoles(sessions)
+        // Every network, so a bouncer without a tab still keeps its place
+        // (and its networks' tabs stand in for it) when others move past it.
+        let roles = reorderRoles(app.sessions)
         // While tiles are on screen, the Tiles tab is the selected one.
         let selectedID = app.tilesOnScreen ? nil : app.selectedBufferID?.networkID
         let hasTiles = TilingFeature.isEnabled && app.tileCount > 0

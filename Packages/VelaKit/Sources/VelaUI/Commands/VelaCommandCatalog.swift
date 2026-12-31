@@ -869,7 +869,7 @@ struct VelaCommandCatalog {
         return VelaCommand(
             id: "go.previousNetwork", category: .go, title: "Previous Network",
             summary: "Goes to the previous network, on the channel you last had open",
-            shortcut: Shortcuts.previousNetwork, keywords: ["server", "switch"], isEnabled: app.sessions.count > 1
+            shortcut: Shortcuts.previousNetwork, keywords: ["server", "switch"], isEnabled: TabActions.networkTabs(app: app).count > 1
         ) { app.selectAdjacentNetwork(forward: false) }
     }
 
@@ -878,7 +878,7 @@ struct VelaCommandCatalog {
         return VelaCommand(
             id: "go.nextNetwork", category: .go, title: "Next Network",
             summary: "Goes to the next network, on the channel you last had open",
-            shortcut: Shortcuts.nextNetwork, keywords: ["server", "switch"], isEnabled: app.sessions.count > 1
+            shortcut: Shortcuts.nextNetwork, keywords: ["server", "switch"], isEnabled: TabActions.networkTabs(app: app).count > 1
         ) { app.selectAdjacentNetwork(forward: true) }
     }
 

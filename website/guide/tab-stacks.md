@@ -74,7 +74,9 @@ With VoiceOver, the channel's name in the title bar has a **Hide Channel Title B
 
 ## The Network Row
 
-The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it<Device mac>, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row)</Device>. While you have [tiles](#tiles), it always shows, with the **Tiles** tab first.
+The row of network tabs shows each network's connection status and a badge when something there mentions you. With **Network row** set to **Auto** (the default), it's hidden while you're connected to just one network, and that network's name appears on its console tab instead. Choose **Always** to keep it<Device mac>, or turn on **View → Layout → Always Show Server Row** (dimmed with the sidebar and in Focus, which have no network row)</Device>. Choose **Hidden** to leave it out however many networks you have, and switch with <Device mac><kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> or [Search or Commands](/guide/command-palette)</Device><Device touch>[Search or Commands](/guide/command-palette), or <kbd>⌃⌘[</kbd> and <kbd>⌃⌘]</kbd> on a keyboard</Device>; [Activity](/guide/activity) still tells you about mentions on the others. While you have [tiles](#tiles), it always shows, with the **Tiles** tab first.
+
+A [soju](/guide/bouncers#soju) bouncer has no tab beside its networks', so with one network through soju, **Auto** hides the row. The bouncer's tab shows while you have its console open, which you can do from Search or Commands, and when the bouncer turns your login down.
 
 ## More Options
 

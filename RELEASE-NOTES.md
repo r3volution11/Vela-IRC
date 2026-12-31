@@ -15,7 +15,7 @@ What's new in each release, in short. Every detail, for anyone working on Vela, 
 - **Nick width** lines Custom formats up in columns, as in irssi and WeeChat.
 - **Columns fits small screens** and the largest text sizes.
 
-**Fixes:** Return sends after Writing Tools on the Mac, resizing a window keeps your place, changing the message layout no longer stalls a long conversation, the keys stay in the message box as you switch conversations on iPhone and iPad, a bouncer's channels count as joined however busy Vela is as it connects, the font menus in Settings → Messages fit large text on iPhone and iPad, and more.
+**Fixes:** Return sends after Writing Tools on the Mac, resizing a window keeps your place, changing the message layout no longer stalls a long conversation, the keys stay in the message box as you switch conversations on iPhone and iPad, a bouncer's channels count as joined however busy Vela is as it connects, you can hide the network row, the font menus in Settings → Messages fit large text on iPhone and iPad, and more.
 
 ## 2.6 - 2026-12-24
 

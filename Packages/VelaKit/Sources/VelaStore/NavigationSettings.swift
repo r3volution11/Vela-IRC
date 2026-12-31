@@ -152,6 +152,8 @@ public enum ServerTabRowMode: String, Codable, Sendable, CaseIterable, SettingVa
     /// Hidden when there's only one network.
     case auto
     case always
+    /// Never, but with tiles, whose stack tab is in it.
+    case hidden
 }
 
 // MARK: Keys
@@ -215,7 +217,7 @@ extension SettingKey where Value == TabTitleBarFallback {
 extension SettingKey where Value == ServerTabRowMode {
     public static var tabsServerRow: SettingKey<ServerTabRowMode> {
         .init("tabs.serverRow", default: .auto,
-              summary: "Show the server tab row always, or only when connected to more than one network (auto).")
+              summary: "Show the server tab row always, only when connected to more than one network (auto), or not at all (hidden): then the keyboard, the menus and the command palette switch networks. With tiles, it always shows.")
     }
 }
 

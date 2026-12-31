@@ -469,6 +469,9 @@ public final class MockTransport: IRCTransport {
         var openError: (any Error)?
         var responder: (@Sendable (String) -> [String])?
         var continuation: AsyncThrowingStream<String, Error>.Continuation
+        /// `open()` waits until ``MockTransport/letOpen()`` or `close()`.
+        var holdsOpen = false
+        var openWaiter: CheckedContinuation<Void, Never>?
     }
 
     private let state: Mutex<State>
@@ -476,15 +479,31 @@ public final class MockTransport: IRCTransport {
 
     /// - Parameters:
     ///   - openError: when set, `open()` throws it.
+    ///   - holdsOpen: `open()` waits, as a connection still opening does (a
+    ///     TLS handshake with a server that doesn't answer): until
+    ///     ``letOpen()``, then opens (or throws `openError`); or until
+    ///     `close()`, and throws ``IRCTransportError/notConnected``.
     ///   - responder: called for every sent line; returned lines are injected
     ///     as if the server had sent them (a scripted server).
-    public init(openError: (any Error)? = nil, responder: (@Sendable (String) -> [String])? = nil) {
+    public init(openError: (any Error)? = nil, holdsOpen: Bool = false, responder: (@Sendable (String) -> [String])? = nil) {
         let (stream, continuation) = AsyncThrowingStream<String, Error>.makeStream()
         self.stream = stream
-        state = Mutex(State(openError: openError, responder: responder, continuation: continuation))
+        state = Mutex(State(openError: openError, responder: responder, continuation: continuation, holdsOpen: holdsOpen))
     }
 
     public func open() async throws -> AsyncThrowingStream<String, Error> {
+        if state.withLock({ $0.holdsOpen }) {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let waits = state.withLock { state in
+                    guard state.holdsOpen, !state.closed else { return false }
+                    state.openWaiter = continuation
+                    return true
+                }
+                if !waits { continuation.resume() }
+            }
+            // Closed before it opened: it never will.
+            if isClosed { throw IRCTransportError.notConnected }
+        }
         try state.withLock { state in
             if let error = state.openError { throw error }
             guard !state.opened else { throw IRCTransportError.alreadyOpened }
@@ -492,6 +511,19 @@ public final class MockTransport: IRCTransport {
         }
         return stream
     }
+
+    /// Lets a held `open()` (`holdsOpen`) go on.
+    public func letOpen() {
+        let waiter = state.withLock { state in
+            state.holdsOpen = false
+            defer { state.openWaiter = nil }
+            return state.openWaiter
+        }
+        waiter?.resume()
+    }
+
+    /// Whether a held `open()` is waiting right now.
+    public var isOpening: Bool { state.withLock { $0.openWaiter != nil } }
 
     public func send(_ line: String) async throws {
         let (waiter, responder) = try state.withLock { state -> (Waiter?, (@Sendable (String) -> [String])?) in
@@ -531,13 +563,15 @@ public final class MockTransport: IRCTransport {
     /// Ends the connection from the server side: the receive stream finishes
     /// (throwing `error` when given) and further sends fail.
     public func finish(throwing error: (any Error)? = nil) {
-        let (continuation, waiters) = state.withLock { state -> (AsyncThrowingStream<String, Error>.Continuation?, [Waiter]) in
-            guard !state.closed else { return (nil, []) }
+        let (continuation, waiters, opener) = state.withLock { state -> (AsyncThrowingStream<String, Error>.Continuation?, [Waiter], CheckedContinuation<Void, Never>?) in
+            guard !state.closed else { return (nil, [], nil) }
             state.closed = true
             let waiters = state.waiters
             state.waiters = []
-            return (state.continuation, waiters)
+            defer { state.openWaiter = nil }
+            return (state.continuation, waiters, state.openWaiter)
         }
+        opener?.resume()
         if let error {
             continuation?.finish(throwing: error)
         } else {

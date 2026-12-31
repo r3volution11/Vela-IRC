@@ -328,6 +328,7 @@ enum SettingCommands {
         "activity.keepUnread": "Chooses how long mentions you haven't read stay in Activity",
         "input.showSendButton": "Shows a send button at the end of the message box",
         "input.sendTypingIndicators": "Tells people in a conversation when you're typing",
+        "input.showTypingIndicators": "Shows when others in a conversation are typing",
         "connection.autoReconnect": "Reconnects on its own when a network's connection drops",
         "connection.keepOpenInBackground": "Keeps networks connected in the background instead of quitting them",
         "channels.confirmLeave": "Asks before you leave a channel",
