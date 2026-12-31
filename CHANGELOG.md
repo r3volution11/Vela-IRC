@@ -77,6 +77,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 - **The scroll benchmark's `restyle` switches the message layout** six times at the newest line and six up the channel, and reports each switch's longest stall, when asked for by name (`-- --bench-scenarios restyle`). ([#182]; issue [#54]; `VelaUI/Foundation/ScrollBenchmark.swift`)
 - **The scroll benchmark's sweep-a11y measures SwiftUI's accessibility,** turning it on as a client does, and comparisons leave out what another app changed. ([#121]; issue [#120]; `VelaUI/Foundation/ScrollBenchmark.swift`, `scripts/benchmark-scroll.sh`, `scripts/lib/benchmark-scroll.py`)
 - **CI runs a failed iOS audit test once more.** ([#154]; `.github/workflows/ci.yml`)
+- **CI's log can't end a job early.** `scripts/ci-log.sh` stopped with an error ("tail: stdout: Broken pipe") when a test step wrote more output just as the script printed what came before, and the job failed with its tests still running, as iOS core did on Dec 30. It now carries on, and still prints everything once. `scripts/ci-log.test.mjs` tests it. ([#266])
 - **CI's tests never wait on the runner's log.** The Mac jobs' test steps (Build & test's package tests, iOS core's, and both accessibility audits) write their output to a file, and `scripts/ci-log.sh` prints it from there as it grows, about a second behind and all of it, ending with the command's exit code. When the runner is slow to read a step's output, only that printing waits: the test goes on writing to the file, where on Dec 30 the whole of VelaCoreTests stopped for over a minute, writing to the runner straight, and a test's time limit ran out. ([#248]; issue [#238]; `scripts/ci-log.sh`, `.github/workflows/ci.yml`)
 - **VelaCoreTests ride out a stalled run.** On CI's iOS Simulator the whole run once stopped for more than a minute while its output went unread, and `BackgroundConnectionTests`' wall-clock time limit failed all ten of its tests. Its waits count only running time now, its checks that nothing more happens use `RunningDeadline.holds` instead of sleeps, and `SenderStatusTests` stamps its lines an hour ahead, not a minute, so none are taken for playback. ([#239]; issue [#238]; `Tests/VelaCoreTests/BackgroundConnectionTests.swift`, `Tests/VelaCoreTests/SenderStatusTests.swift`, `Tests/VelaTestKit/RunningDeadline.swift`)
 - **CI emails the maintainer about stars and forks,** by a comment on the Stars and forks issue; on `main`. ([#176]; issue [#178]; `.github/workflows/stars-and-forks.yml`)
@@ -264,6 +265,7 @@ All notable changes to Vela are listed here. Vela follows [Semantic Versioning](
 [#263]: https://github.com/r3volution11/Vela-IRC/pull/263
 [#264]: https://github.com/r3volution11/Vela-IRC/issues/264
 [#265]: https://github.com/r3volution11/Vela-IRC/pull/265
+[#266]: https://github.com/r3volution11/Vela-IRC/pull/266
 
 ## 2.6 - 2026-12-24
 
