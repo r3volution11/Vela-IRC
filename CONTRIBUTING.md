@@ -112,7 +112,7 @@ To check that a run is silent, watch the alert sounds macOS plays while it runs.
 
 ### What CI Runs
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on GitHub's `xcode-27` runner, a small, slow virtual Mac: there Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour, and GitHub runs only one or two of them at a time. A pull request's Mac jobs can run on the maintainer's Mac instead ([Where the Mac Jobs Run](#where-the-mac-jobs-run)). Either way, a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on GitHub's `xcode-27` runner, a small, slow virtual Mac: there Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour, and GitHub runs only one or two of them at a time. A pull request's Mac jobs can run on the maintainer's Mac instead ([Where the Mac Jobs Run](#where-the-mac-jobs-run)), and you can run CI on your own Mac ([Running CI on Your Own Mac](#running-ci-on-your-own-mac)). Either way, a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
 
 | Job | On a pull request, it runs when the change touches |
 | --- | --- |
@@ -130,7 +130,7 @@ While the maintainer has it switched on, a pull request's Mac jobs run on the ma
 
 - local CI is on: the `LOCAL_CI` repository variable is `on`;
 - the Mac's runner was heard from in the last 15 minutes (`LOCAL_CI_HEARTBEAT`), so a Mac that's asleep or away never holds a pull request up;
-- the pull request comes from a branch of this repository. A fork's runs on GitHub's runners, always.
+- the pull request comes from a branch of this repository. A fork's runs on GitHub's runners, always; to skip the wait, run CI on your own Mac first ([Running CI on Your Own Mac](#running-ci-on-your-own-mac)).
 
 Pushes to `main`, `next` and `vela-2`, the weekly media check and manual runs stay on GitHub's runners, so everything is still checked on GitHub's own image once it merges. The Mac runs one job at a time, and a pull request that runs every job takes about an hour there: Build & test about 16 minutes, iOS core 5, the Mac audit 10 and the iOS audit 25. On GitHub the same jobs take over two hours of runner time (31, 27, 17 and 57 minutes), after waiting an hour or more, on a busy day, for a runner.
 
@@ -142,6 +142,80 @@ What's different on the Mac's VM:
 - **No SwiftPM cache:** each job builds the package from scratch, which takes a few minutes there.
 
 The VMs count against Apple's limit of two macOS VMs running at once on a Mac. A job's VM is named `vela-ci-job-…`; `scripts/ci-runner/ctl.sh status` shows what's running. Never stop or delete one: wait for it.
+
+### Running CI on Your Own Mac
+
+A pull request from a fork runs its Mac jobs on GitHub's runners, never on the maintainer's Mac, and on a busy day they can take a few hours. You needn't wait for them to know whether your change passes: run the quick checks as you work, and, if you like, the whole of CI on your own fork, with its Mac jobs on your own Mac.
+
+#### The Quick Checks
+
+Most of what CI runs is a command you can run in your checkout. `BASE=upstream/next node scripts/ci-changes.mjs` says which jobs your branch needs (`origin/next` in a clone of Vela's repository).
+
+| CI job | On your Mac |
+| --- | --- |
+| Build & test | `swift test --package-path Packages/VelaKit` (or `--filter <Suite>` for the suites you touched); `xcodebuild build -project Vela.xcodeproj -scheme Vela -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`, and the same with `-scheme Vela-AppStore`; and `scripts/update-alfred-workflow.sh --check` |
+| iOS core | `cd Packages/VelaKit && xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=iPhone 17'`, then, back at the top, `xcodebuild build -project Vela.xcodeproj -scheme Vela-iOS -destination 'platform=iOS Simulator,name=iPhone 17'` |
+| iOS accessibility audit | The command in [Accessibility](#accessibility), on a Simulator you've booted (about 7 minutes) |
+| Mac accessibility audit | Only in CI, or in a macOS VM ([Accessibility](#accessibility)): it takes the keyboard and the pointer |
+| Website | `cd website && npm ci && npm test && npm run docs:build && npm run docs:check` |
+
+What CI adds on top of these:
+
+- **A clean Mac:** a fresh checkout and build, with none of your Mac's settings, caches, Simulators or `Config/*.xcconfig`.
+- **GitHub's versions:** Xcode 27.1 and the iOS 27.2 Simulator, where yours may be newer.
+- **Reduce Motion and Reduce Transparency:** CI's Mac has them on (its Simulators don't). A test that fails only in CI may have found a real Reduce Motion bug: turn them on in System Settings → Accessibility and run it again.
+- **A slower machine:** GitHub's runner has 3 CPUs and 7 GB, so a wait that's only just long enough on your Mac can run out there.
+- **The Mac accessibility audit,** above.
+- **Every job once it merges:** the push to the branch it merges into runs the jobs its files didn't need, too.
+
+#### Full CI on Your Fork
+
+The runner that runs the maintainer's pull requests ([scripts/ci-runner](scripts/ci-runner/README.md)) can run your fork's, on your Mac: the same scripts, and the same `vela-ci` image, made to match GitHub's runner. With it on, a pull request inside your fork (a branch into your fork's `next`) runs every CI job it needs, its Mac jobs on your Mac, each in a throwaway VM, one after another: about an hour for a pull request that needs them all. Your Mac runs only your fork's own pull requests.
+
+You need:
+
+- **An Apple silicon Mac with 32 GB of memory or more.** Each job's VM takes 8 CPUs and 16 GB while it runs. A smaller VM works too, more slowly, with `ci_cpu` and `ci_memory` in the runner's [settings](scripts/ci-runner/README.md#settings).
+- **About 200 GB of free disk space,** for the image the build starts from (an 80 GB download), `vela-ci` itself and the Simulator runtime.
+- **About 30 minutes** to build the image, after the download.
+- **[Tart](https://github.com/openai/tart)** (`brew install openai/tools/tart`), jq (`brew install jq`, if `command -v jq` finds none) and the [GitHub CLI](https://cli.github.com), logged in as the owner of your fork (`gh auth login`, with the `repo` scope it asks for).
+- **Xcode 27.3,** the newest on GitHub's image. The build downloads the iOS 27.2 Simulator runtime with it, which Xcode 27.1 can't, and copies its Simulator service into the image, as GitHub's image has.
+
+Then:
+
+1. **Fork Vela with its `next` branch, and clone your fork.** `gh repo fork r3volution11/Vela-IRC --clone` does both: it copies every branch, and makes your fork `origin` and Vela's repository `upstream`. On github.com, untick **Copy the `main` branch only**.
+2. **Turn on your fork's workflows.** GitHub leaves a fork's off: open its **Actions** tab and choose **I understand my workflows, go ahead and enable them**.
+3. **Build the image:** `scripts/ci-runner/build-image.sh`.
+4. **Install the runner for your fork:**
+   ```sh
+   scripts/ci-runner/ctl.sh install --repo <you>/Vela-IRC
+   ```
+   Without `--repo`, it takes your checkout's `origin`. It checks that `gh` is logged in as an admin of the repository, which on a fork only its owner is, records it, and installs a launchd agent that runs the runner from then on, at every login, without a window. It says so if your fork's workflows are still off.
+5. **Check it:** `scripts/ci-runner/ctl.sh status` names your fork and says whether local CI is on.
+6. **Open a pull request in your fork,** from your branch into its `next`: `gh pr create --repo <you>/Vela-IRC --base next`. Its "What changed" job says where the Mac jobs run, and why.
+
+You set no variables by hand. The runner keeps two on your fork, which are your fork's own (Vela's repository has its own, and neither sees the other's): `LOCAL_CI`, the switch, which it sets to `on` as it starts and `off` as it stops, and `LOCAL_CI_HEARTBEAT`, the time it was last heard from, every 5 minutes. Mac jobs come to your Mac only while `LOCAL_CI` is `on` and the heartbeat is less than 15 minutes old, so while your Mac sleeps or is offline, your fork's new runs go to GitHub's runners by themselves. `gh variable list --repo <you>/Vela-IRC` shows them.
+
+While it's on:
+
+- **Apple's limit is two macOS VMs at once** on a Mac, and a job's VM is one of them. The runner runs one job at a time and never starts a VM that would make three, so a VM of your own can run beside it. With `ci_max_vms=2` in its settings, it runs two jobs at a time while no other VM is running. Its VMs are named `vela-ci-job-…`: leave them to it.
+- **Your Mac stays awake while a job runs** (not its display).
+- **Pushes run on GitHub's runners,** as on Vela's repository: pushing your fork's `next`, `main` or `vela-2`, to keep it up to date, starts a run of every job there. Cancel it if you don't need it: `gh run cancel <run> --repo <you>/Vela-IRC`.
+
+To switch it off:
+
+```sh
+scripts/ci-runner/ctl.sh off         # your fork's Mac jobs go to GitHub's runners; the runner stops, and stays off at login
+scripts/ci-runner/ctl.sh on          # back on
+scripts/ci-runner/ctl.sh uninstall   # off, and the agent removed
+```
+
+`off` deletes a job's VM if one is running, so that job fails: re-run it. The runner's [README](scripts/ci-runner/README.md#uninstall) says how to delete the image and the downloads, to get the disk space back.
+
+Only your fork's own code runs on your Mac. A pull request into your fork from anyone else's fork, or from Vela's repository, runs on GitHub's runners, and the runner cancels any run from elsewhere that asks for your Mac. For more, set your fork's **Settings → Actions → General → Approval for running fork pull request workflows from contributors** to require approval for all outside contributors. Nothing secret goes into the VMs: `gh`'s token stays on your Mac, and each VM gets only a runner configuration good for one job, on its standard input.
+
+#### Pull Requests into Vela
+
+A pull request from your fork into r3volution11/Vela-IRC runs its Mac jobs on GitHub's `xcode-27` runners, whatever your runner or the maintainer's is doing: the maintainer's Mac runs only branches of Vela's own repository, and yours only your fork's. "What changed" says so: "this isn't a pull request from this repository". A first-time contributor's run waits for the maintainer to approve it. Run your fork's CI first, and the one on GitHub usually passes the first time.
 
 ## Running on iPhone and iPad
 

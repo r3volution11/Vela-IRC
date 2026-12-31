@@ -4,9 +4,15 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 # The local CI runner: runs each GitHub Actions job that asks for the
-# vela-tart label in a throwaway Tart VM on this Mac, one job per VM.
+# vela-tart label in a throwaway Tart VM on this Mac, one job per VM, for the
+# repository ctl.sh install recorded (Vela's, or a contributor's own fork).
 #
-#   scripts/ci-runner/host.sh       # what the launchd agent runs (ctl.sh install)
+#   scripts/ci-runner/host.sh             # what the launchd agent runs (ctl.sh install)
+#   scripts/ci-runner/host.sh --dry-run   # one look at the queue: what it would start or cancel
+#
+# --dry-run says what the runner would do with the repository's queue right
+# now, and does none of it: it starts no VM, cancels no run and leaves the
+# repository's variables alone.
 #
 # Every 30 seconds it looks for queued jobs that want the label. For one, it
 # clones the base image (vela-ci) into a VM named vela-ci-job-…, boots it with
@@ -37,15 +43,18 @@
 # each job's VM to ~/Library/Logs/vela-ci/jobs/<VM name>.log.
 #
 # Needs tart, gh (logged in, with the repo scope, as an admin of the
-# repository) and jq. Exit codes: 0 stopped; 1 something it needs is missing;
-# 2 bad option.
+# repository) and jq. Exit codes: 0 stopped; 1 something it needs is missing
+# (the repository too: ctl.sh install records it); 2 bad option.
 set -euo pipefail
 
 script="${0:A}"
 cd "${0:A:h}/.."
 source lib/ci-runner.zsh
 zmodload zsh/datetime
-export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+# Where Homebrew puts tart, gh and jq, after what PATH has already (launchd's
+# PATH, from ctl.sh's plist, is this list).
+typeset -U path
+path+=(/opt/homebrew/bin /usr/local/bin /usr/bin /bin /usr/sbin /sbin)
 
 usage() { sed -n '6,/^set -euo/p' "$script" | sed -e '$d' -e 's/^# \{0,1\}//'; }
 
@@ -194,6 +203,7 @@ preflight() {
     command -v $tool > /dev/null || missing+=" $tool"
   done
   [[ -z $missing ]] || { ci_log "missing:$missing"; return 1; }
+  [[ -n $ci_repo ]] || { ci_log "no repository recorded: scripts/ci-runner/ctl.sh install"; return 1; }
   gh auth status --hostname github.com > /dev/null 2>&1 || { ci_log "gh isn't logged in (gh auth login)"; return 1; }
   tart get "$ci_base" > /dev/null 2>&1 \
     || { ci_log "no base image \"$ci_base\": build it with scripts/ci-runner/build-image.sh"; return 1; }
@@ -317,7 +327,7 @@ host_main() {
     sleep 300
     exit 1
   fi
-  ci_log "starting: base $ci_base, label $ci_label, up to $ci_max_vms VM(s) of $ci_cpu CPUs and $(( ci_memory / 1024 )) GB"
+  ci_log "starting for $ci_repo: base $ci_base, label $ci_label, up to $ci_max_vms VM(s) of $ci_cpu CPUs and $(( ci_memory / 1024 )) GB"
   clean_leftovers
   prune_logs
   trap 'stopping=1' INT TERM HUP
@@ -350,8 +360,34 @@ host_main() {
   stop_all
 }
 
+# host.sh --dry-run: one look at the queue, and what the loop would do with
+# it. It starts, cancels and switches nothing.
+host_dry_run() {
+  local tool
+  for tool in gh jq; do
+    command -v $tool > /dev/null || { ci_log "missing: $tool"; exit 1; }
+  done
+  [[ -n $ci_repo ]] || { ci_log "no repository recorded: scripts/ci-runner/ctl.sh install"; exit 1; }
+  ci_log "dry run for $ci_repo: it starts no VM, cancels no run and sets no variable"
+  scan_queue
+  local id
+  for id in $untrusted_runs; do
+    ci_log "would cancel run $id: it isn't from $ci_repo, and asks for $ci_label"
+  done
+  if (( ${#untrusted_runs} )); then
+    ci_log "would start no VM while those are queued"
+  elif (( ! queued_trusted )); then
+    ci_log "no queued job from $ci_repo asks for $ci_label"
+  elif command -v tart > /dev/null && can_start; then
+    ci_log "would start a VM for $queued_trusted queued job(s) from $ci_repo"
+  else
+    ci_log "$queued_trusted queued job(s) from $ci_repo would wait for room for a VM"
+  fi
+}
+
 case "${1:-}" in
   -h|--help) usage; exit 0 ;;
+  --dry-run) host_dry_run ;;
   --vm)
     [[ -n ${2:-} && $2 == $ci_prefix* ]] || { print -u2 "--vm needs a name that starts with $ci_prefix"; exit 2; }
     vm_main "$2" ;;
