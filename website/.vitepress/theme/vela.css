@@ -2549,6 +2549,13 @@ html.vela-lightbox-open {
   text-decoration-color: currentColor;
 }
 
+/* By day, a shade darker than the links (0.016 in OKLab lightness), so the
+   small label keeps 4.5:1 over the scrim with a dark picture showing
+   through it. */
+:root:not(.dark) .vela-lightbox__group--active .vela-lightbox__legend {
+  color: color-mix(in oklab, var(--vp-c-brand-1) 97%, black);
+}
+
 .vela-lightbox__chips {
   display: flex;
   flex-wrap: wrap;
