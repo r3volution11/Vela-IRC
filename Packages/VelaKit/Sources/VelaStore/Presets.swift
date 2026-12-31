@@ -108,7 +108,7 @@ extension PresetChoice {
     public static let tabsOnTop = PresetChoice(
         axis: .windowLayout,
         id: "tabsOnTop",
-        name: "Tabs on Top",
+        name: "Tabs",
         summary: "Browser-style tabs under the channel title bar.",
         systemImage: "rectangle.topthird.inset.filled",
         values: ["navigation.style": "tabs", "tabs.placement": "top"]
@@ -117,8 +117,8 @@ extension PresetChoice {
     public static let tabsInTitleBar = PresetChoice(
         axis: .windowLayout,
         id: "tabsInTitleBar",
-        name: "Tabs in Title Bar",
-        summary: "Compact tabs; the topic behind an info button.",
+        name: "Compact Tabs",
+        summary: "Compact tabs in one bar, the topic floating under them.",
         systemImage: "menubar.rectangle",
         values: ["navigation.style": "tabs", "tabs.placement": "titleBar"]
     )

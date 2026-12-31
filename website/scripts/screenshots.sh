@@ -53,8 +53,10 @@ mkdir -p "$out"
 # the window layout, message style and density it names, at any size. The
 # moon GIF in #vela holds the real Moon's phase that morning
 # (--demo-moon-today), rather than whichever frame was playing, so every
-# shot of a run shows the same Moon.
-clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off --demo-moon-today)
+# shot of a run shows the same Moon. To retake a few so they match the rest,
+# name the day the others show: VELA_SHOT_MOON=2026-12-04.
+clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off)
+if [[ -n "${VELA_SHOT_MOON:-}" ]]; then clock+=(--demo-moon-date "$VELA_SHOT_MOON"); else clock+=(--demo-moon-today); fi
 
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
@@ -225,9 +227,12 @@ card() {
 for entry in "${showcase_themes[@]}"; do
   card "$entry" sidebar open --layout sidebar
   card "$entry" sidebar rail --layout sidebar --set sidebar.collapsed=true
-  for placement in top titleBar bottom; do
-    card "$entry" tab-placement "$placement" --layout tabsOnTop --set "tabs.placement=$placement"
-  done
+  card "$entry" tab-placement top    --layout tabsOnTop --set tabs.placement=top
+  # Wider, in the same shape: at 640 points too few tabs fit in the title
+  # bar, and Vela shows the top ones instead (tabs.titleBarFallback).
+  showcase_shot "tweaks/${entry%%:*}-tab-placement-titleBar" tweaks 920x617 720 --snapshot-delay 5 --select "#swift" \
+    --theme "${entry#*:}" --preset modern --set memberList.visible=false --layout tabsInTitleBar
+  card "$entry" tab-placement bottom --layout tabsOnTop --set tabs.placement=bottom
   card "$entry" tab-corners square  --layout tabsOnTop --set tabs.roundness=0
   card "$entry" tab-corners rounded --layout tabsOnTop
   card "$entry" tab-corners pill    --layout tabsOnTop --set tabs.roundness=1

@@ -167,7 +167,7 @@ export const FEATURES = {
   'tab-stacks': {
     label: 'Tab stacks',
     home: ['guide/tab-stacks'],
-    code: [ui('Tabs/**'), ui('Settings/TitleBarFallbackPicker.swift')],
+    code: [ui('Tabs/**'), ui('Chat/TopicBar.swift'), ui('Settings/TitleBarFallbackPicker.swift')],
     settings: ['tabs.', 'navigation.hidePrefixWhenCut'],
     changelog: [/\btabs?\b/i, /tab stacks?/i, /network row/i],
   },

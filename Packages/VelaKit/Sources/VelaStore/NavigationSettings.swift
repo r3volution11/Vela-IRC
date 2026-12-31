@@ -229,11 +229,23 @@ extension SettingKey where Value == Double {
     public static var tabsHeight: SettingKey<Double> {
         .init("tabs.height", default: 28, summary: "Tab height in points.")
     }
+    public static var tabsTopicOpacity: SettingKey<Double> {
+        .init("tabs.topicOpacity", default: 0.65,
+              summary: "With tabs in the title bar, how solid the topic floating over the messages is, from 0 (clear) to 1 (solid). Reduce Transparency and Increase Contrast make it solid.")
+    }
+    public static var tabsTopicBlur: SettingKey<Double> {
+        .init("tabs.topicBlur", default: 0.5,
+              summary: "With tabs in the title bar, how much the messages behind the floating topic are blurred, from 0 (not at all) to 1.")
+    }
 }
 
 extension SettingKey where Value == Bool {
     public static var tabsShowUnreadBadges: SettingKey<Bool> {
         .init("tabs.showUnreadBadges", default: true, summary: "Show unread counts on tabs.")
+    }
+    public static var tabsShowTopic: SettingKey<Bool> {
+        .init("tabs.showTopic", default: true,
+              summary: "With tabs in the title bar, show the channel's topic floating over the top of the messages. It slides away while you read older messages. Off, the topic is behind the title bar's info button.")
     }
     public static var tabsShowCloseButtons: SettingKey<Bool> {
         .init("tabs.showCloseButtons", default: true, summary: "Turn the # or avatar at the start of a channel or query tab into a close button while the pointer is on it.")
@@ -266,6 +278,9 @@ enum NavigationSettingsCatalog {
             SettingKey.navigationHidePrefixWhenCut.descriptor,
             SettingKey.tabsPlacement.descriptor,
             SettingKey.tabsTitleBarFallback.descriptor,
+            SettingKey.tabsShowTopic.descriptor,
+            SettingKey.tabsTopicOpacity.descriptor,
+            SettingKey.tabsTopicBlur.descriptor,
             SettingKey.tabsServerRow.descriptor,
             SettingKey.tabsRoundness.descriptor,
             SettingKey.tabsHeight.descriptor,

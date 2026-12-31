@@ -96,6 +96,8 @@ struct TileView: View {
     let tile: Tile
     /// For the message box to scroll the message list (Page Up, Home…).
     @State private var messageListLink = MessageListLink()
+    /// The topic floating over the messages, with tabs in the title bar.
+    @State private var topicBar = TopicBarModel()
     /// The tile is narrower than a corner card leaves room for: the main
     /// window's card docks above the message box (`WindowNoticePlacement`).
     @State private var isNarrow = false
@@ -126,6 +128,9 @@ struct TileView: View {
         let placement = WindowNoticePlacement.placement(isNarrow: isNarrow, isCompactLayout: compactShell != nil)
         let cornerNotice = placement == .corner && buffer != nil ? notice : nil
         let dockedNotice = placement == .docked && buffer != nil ? notice : nil
+        let showsTopic = buffer.map {
+            TopicBarLook.isOffered(isOn: app.settings[.tabsShowTopic], kind: $0.kind, tabsInTitleBar: usesTabs && style.tabPlacement == .titleBar)
+        } ?? false
         VStack(spacing: 0) {
             if usesTabs && style.tabPlacement == .titleBar {
                 TabStackView(placement: .titleBar)
@@ -195,18 +200,28 @@ struct TileView: View {
                     // top of the messages (not a badge in the title bar);
                     // or, asking for a nickname, elsewhere on it, a bubble
                     // that goes to its console.
+                    // Under the topic, where that floats there.
                     .overlay(alignment: .top) {
-                        if let request = session.nickRequest {
-                            NickRequestTop(
-                                session: session,
-                                request: request,
-                                isShown: buffer.kind != .server || NickQuestion.isPutOff(session: session, request: request, uiState: uiState)
-                            )
-                        } else {
-                            ConnectionBubble(session: session)
-                                .id(session.id)
+                        VStack(spacing: 0) {
+                            if showsTopic {
+                                TopicBar(buffer: buffer, session: session, model: topicBar)
+                                    .id(buffer.id)
+                                    .zIndex(1)
+                            }
+                            if let request = session.nickRequest {
+                                NickRequestTop(
+                                    session: session,
+                                    request: request,
+                                    isShown: buffer.kind != .server || NickQuestion.isPutOff(session: session, request: request, uiState: uiState)
+                                )
+                            } else {
+                                ConnectionBubble(session: session)
+                                    .id(session.id)
+                            }
                         }
                     }
+                    .environment(\.topicBar, showsTopic ? topicBar : nil)
+                    .modifier(TopicRoom(model: showsTopic ? topicBar : nil))
                     // The main window's card, in the tile's bottom-trailing
                     // corner just above the message box. The messages leave
                     // room after their last row, so the newest can be read

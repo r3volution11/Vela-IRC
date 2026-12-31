@@ -319,7 +319,7 @@ struct PresetsPaneLogicTests {
     @Test func paletteHasACommandForEveryChoice() {
         let commands = VelaCommandCatalog.presetCommands(makeSettings())
         #expect(commands.map(\.paletteTitle) == [
-            "Layout: Sidebar", "Layout: Tabs on Top", "Layout: Tabs in Title Bar", "Layout: Focus",
+            "Layout: Sidebar", "Layout: Tabs", "Layout: Compact Tabs", "Layout: Focus",
             "Message Style: Modern", "Message Style: Classic IRC", "Message Style: Columns", "Message Style: Custom",
             "Density: Compact", "Density: Standard", "Density: Comfortable",
         ])
@@ -359,7 +359,10 @@ struct PresetsPaneLogicTests {
     @Test func paletteFindsChoicesByNameAndKeyword() throws {
         let items = PaletteSource.commandItems(VelaCommandCatalog.presetCommands(makeSettings()), history: [])
         for (query, id) in [
-            ("tabs on top", "layout.tabsOnTop"), ("tabs in title", "layout.tabsInTitleBar"), ("layout focus", "layout.focus"),
+            ("layout tabs", "layout.tabsOnTop"), ("compact tabs", "layout.tabsInTitleBar"),
+            // The names before Vela 2.8.
+            ("tabs on top", "layout.tabsOnTop"), ("tabs in title bar", "layout.tabsInTitleBar"),
+            ("layout focus", "layout.focus"),
             ("distraction", "layout.focus"), ("message style columns", "messageStyle.columns"), ("classic irc", "messageStyle.classic"),
             ("density compact", "density.compact"), ("comfortable", "density.comfortable"),
         ] {
@@ -496,7 +499,7 @@ extension LinkSelectionTests {
             let settings = host.app.settings
             let before = settings.values
 
-            let tabs = try #require(host.element(labeled: "Tabs on Top"))
+            let tabs = try #require(host.element(labeled: "Tabs"))
             #expect(tabs.accessibilityPerformPress?() == true)
             #expect(settings.currentChoice(for: .windowLayout) == .tabsOnTop)
             #expect(settings[.chatFontSize] == 15)
@@ -505,7 +508,7 @@ extension LinkSelectionTests {
             #expect(changed.isSubset(of: PresetAxis.windowLayout.keys))
 
             try await host.settle()
-            #expect(host.isSelected(try #require(host.element(labeled: "Tabs on Top"))))
+            #expect(host.isSelected(try #require(host.element(labeled: "Tabs"))))
             #expect(!host.isSelected(try #require(host.element(labeled: "Sidebar"))))
 
             let comfortable = try #require(host.element(labeled: "Comfortable"))

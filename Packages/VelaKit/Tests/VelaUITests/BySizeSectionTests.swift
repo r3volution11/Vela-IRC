@@ -83,12 +83,12 @@ struct BySizeSectionTests {
         columns.hasPanels = false
         #expect(columns.automaticWindowLayout(.narrow).title == "Automatic (Sidebar, Rail with Members)")
 
-        // Modern and Tabs on Top: Vela changes neither.
+        // Modern and Tabs: Vela changes neither.
         let modern = BySizeWords(ownStyle: .grouped, ownWindowLayout: .tabsOnTop, ownDensity: .compact, fontSize: 13)
         #expect(modern.automaticMessageStyle(.narrow).title == "Automatic (Modern)")
         #expect(modern.automaticMessageStyle(.medium).title == "Automatic (Modern)")
-        #expect(modern.automaticWindowLayout(.narrow).title == "Automatic (Tabs on Top)")
-        #expect(modern.automaticWindowLayout(.medium).title == "Automatic (Tabs on Top)")
+        #expect(modern.automaticWindowLayout(.narrow).title == "Automatic (Tabs)")
+        #expect(modern.automaticWindowLayout(.medium).title == "Automatic (Tabs)")
         #expect(modern.automaticDensity.title == "Automatic (Compact)")
         // Set by hand: no choice of Presets' matches.
         let customized = BySizeWords(ownStyle: .classic, ownWindowLayout: nil, ownDensity: nil, fontSize: 13)
@@ -134,7 +134,7 @@ struct BySizeSectionTests {
     }
 
     /// Hiding the channel title bar where the size has its own layout
-    /// changes that size's: Tabs on Top becomes Tabs in Title Bar.
+    /// changes that size's: Tabs becomes Compact Tabs.
     @Test func theTitleBarChangesTheSizesOwnLayout() {
         let app = AppModel.demo()
         let settings = app.settings

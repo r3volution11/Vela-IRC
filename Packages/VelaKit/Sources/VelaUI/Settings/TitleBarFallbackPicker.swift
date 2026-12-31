@@ -11,11 +11,11 @@ extension PresetChoice {
     /// When Tabs Don't Fit's choices (`tabs.titleBarFallback`), drawn as the
     /// layouts they show, with Presets' cards (`TitleBarFallbackPicker`).
     /// Not a Presets row: their axis is only for the cards.
-    static let fallbackTop = fallback(.top, name: "Tabs on Top", summary: "Under the channel title bar.", systemImage: "rectangle.topthird.inset.filled")
+    static let fallbackTop = fallback(.top, name: "Tabs", summary: "Under the channel title bar.", systemImage: "rectangle.topthird.inset.filled")
     static let fallbackBottom = fallback(.bottom, name: "Tabs at the Bottom", summary: "Above the message box.", systemImage: "rectangle.bottomthird.inset.filled")
     static let fallbackSidebar = fallback(.sidebar, name: "Sidebar", summary: "Networks and channels in a list on the left.", systemImage: "sidebar.left")
     static let fallbackFocus = fallback(.focus, name: "Focus", summary: "Just the conversation.", systemImage: "rectangle.center.inset.filled")
-    static let fallbackNone = fallback(.none, name: "Keep Tabs in Title Bar", summary: "The rest are in the » menu.", systemImage: "menubar.rectangle")
+    static let fallbackNone = fallback(.none, name: "Keep Compact Tabs", summary: "The rest are in the » menu.", systemImage: "menubar.rectangle")
 
     static let titleBarFallbacks: [PresetChoice] = [fallbackTop, fallbackBottom, fallbackSidebar, fallbackFocus, fallbackNone]
 

@@ -17,7 +17,8 @@
 # function in video-tools/mac-flows.zsh, which runs in the VM). Only when named, and
 # with VELA_VIDEOS_DIR somewhere else: size-commit-live,
 # size-commit-live-pause and size-commit-members, the window sizes'
-# review takes, and demo-rail-narrow, demo mode's own clip (copy its
+# review takes, floating-topic, the topic sliding away and back with tabs in
+# the title bar, and demo-rail-narrow, demo mode's own clip (copy its
 # mac-demo-rail-narrow.mp4 to VelaUI's Resources/DemoMedia/rail-narrow.mp4).
 # 2.5's, 2.6's and 2.7's show the input: Vela Dev's marks at the pointer
 # and its caption of the keys (--show-touches), with macOS's inline
@@ -72,7 +73,7 @@ all=(quick-connect discover navigation tabs image-viewer catch-up recap command-
 # The window sizes' review takes (Vela 2.7), and demo mode's own clip
 # (demo-rail-narrow, which becomes VelaUI's Resources/DemoMedia/rail-narrow.mp4):
 # only when named, not for the site.
-trial=(size-commit-live size-commit-live-pause size-commit-members demo-rail-narrow)
+trial=(size-commit-live size-commit-live-pause size-commit-members demo-rail-narrow floating-topic)
 # A frame for each poster, in seconds into the clip.
 typeset -A poster=(
   quick-connect 6.8 discover 6.0 navigation 4.6 tabs 0.5 image-viewer 3.2
@@ -80,7 +81,7 @@ typeset -A poster=(
   tiles 13.5 find-in-conversation 4.0 search-or-commands 4.0
   custom-formats 17.0 narrow-window 9.0 window-sizes 6.5 nick-width 6.5
   size-commit-live 4.5 size-commit-live-pause 4.5 size-commit-members 2.0
-  demo-rail-narrow 0.5
+  demo-rail-narrow 0.5 floating-topic 1.0
 )
 
 app=""

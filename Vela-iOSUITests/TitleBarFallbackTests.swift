@@ -6,9 +6,9 @@ import XCTest
 
 /// Tabs in the title bar give way where they don't fit
 /// (`tabs.titleBarFallback`). On an iPhone held upright the title bar never
-/// has room for three channel tabs beside its buttons, so Tabs in Title Bar
+/// has room for three channel tabs beside its buttons, so Compact Tabs
 /// shows its fallback: by default tabs on top, under the channel title
-/// bar, as many as Tabs on Top shows. In Vela 2.0 not one channel tab fit.
+/// bar, as many as Tabs shows. In Vela 2.0 not one channel tab fit.
 @MainActor
 final class TitleBarFallbackTests: XCTestCase {
     private var app: XCUIApplication!

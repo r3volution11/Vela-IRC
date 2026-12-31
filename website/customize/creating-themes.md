@@ -197,7 +197,7 @@ Each color in a theme belongs to a **token**: a name for one part of the window,
 | Group | Tokens | Colors |
 | --- | --- | --- |
 | [Window](/reference/theme-tokens#window) | 4 | The base background and text colors most other tokens are worked out from, and dividers. |
-| [Title Bar](/reference/theme-tokens#title-bar) | 4 | The bar above the conversation: channel name, topic and buttons. |
+| [Title Bar](/reference/theme-tokens#title-bar) | 11 | The bar above the conversation: channel name, topic and buttons, and the topic floating over the messages. |
 | [Sidebar](/reference/theme-tokens#sidebar) | 15 | The list of networks and channels: selected, unread and mentioned channels, badges, disconnected networks. |
 | [Rail](/reference/theme-tokens#rail) | 8 | The collapsed, icon-only sidebar. |
 | [Tabs](/reference/theme-tokens#tabs) | 16 | Tab stacks, when you use tabs instead of the sidebar. |
@@ -507,7 +507,7 @@ A card is a summary. It doesn't show selections, hover colors, link previews, th
 A theme has to work with every layout, so try yours in more than one. With your theme in use and the file open in your editor:
 
 1. **All four message styles.** Switch between **Modern**, **Classic IRC**, **Columns** and **Custom** in **View → Message Style**, and try each **Density** too, in a big window: a narrow one shows Columns as Modern, and a short one Comfortable as Standard ([Window Sizes](/guide/window-sizes)). Also try **Use a monospace font** in **Settings → Messages** with Modern or Columns.
-2. **The window layouts.** Try **Sidebar**, **Tabs on Top**, **Tabs in Title Bar** and **Focus** from **View → Layout**. Tabs on Top is the easiest way to check the `tab.*` colors. A layout changes only where things live (never your theme), and picking yours again puts it back.
+2. **The window layouts.** Try **Sidebar**, **Tabs**, **Compact Tabs** and **Focus** from **View → Layout**. **Tabs** is the easiest way to check the `tab.*` colors. A layout changes only where things live (never your theme), and picking yours again puts it back.
 3. **The sidebar's other forms.** Collapse the sidebar to the rail with <kbd>⌃⌘S</kbd>, and try tab stacks at the top, in the title bar and at the bottom (**Settings → Layout**).
 4. **Light and dark.** If you made a pair, switch macOS between Dark Mode and Light Mode, and check that menus and alerts match each theme.
 5. **States.** Look at the selected channel, unread and mention badges, a disconnected network, a message that mentions you, your own messages, the New line, day dividers, notices, `/me` actions and errors.

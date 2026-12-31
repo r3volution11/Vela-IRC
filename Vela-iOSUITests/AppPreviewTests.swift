@@ -466,8 +466,8 @@ final class AppPreviewTests: XCTestCase {
     // MARK: 2. Fast and Smart
 
     /// "Every command, one search away." (iPhone: Commands…, from the
-    /// conversation's name, open as it starts; "tabs on", Layout: Tabs on
-    /// Top: Layout: Focus would only take the sidebar's button away) or
+    /// conversation's name, open as it starts; "layout tabs", Layout: Tabs
+    /// (Layout: Focus would only take the sidebar's button away) or
     /// "⇧⌘P runs any command." (iPad: the palette, and down its list of
     /// commands). The iPad runs none: a command puts the focus back in the
     /// message box, which brings up the keyboard on the screen in a
@@ -504,9 +504,9 @@ final class AppPreviewTests: XCTestCase {
             finish(hold: 0)
             return
         } else {
-            typeInPalette("Search or Commands", "tabs on")
+            typeInPalette("Search or Commands", "layout tabs")
             pause(1.2)
-            tap(topmost(startingWith: "Layout: Tabs on Top"), then: 0)
+            tap(topmost(startingWith: "Layout: Tabs"), then: 0)
         }
         finish()
     }

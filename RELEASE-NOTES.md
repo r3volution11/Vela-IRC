@@ -2,6 +2,11 @@
 
 What's new in each release, in short. Every detail, for anyone working on Vela, is in the [full changelog](https://github.com/r3volution11/Vela-IRC/blob/main/CHANGELOG.md).
 
+## 2.8 - Unreleased
+
+- **The topic floats over the messages** with tabs in the title bar, and slides away as you scroll up. Make it clearer, more solid or turn it off in **Settings → Layout**.
+- **Shorter layout names:** Tabs on Top is now **Tabs**, and Tabs in Title Bar is **Compact Tabs**.
+
 ## 2.7 - Unreleased
 
 - **Layouts fit the window.** In a small window or tile, Columns becomes Modern and the sidebar steps back. Turn off **Fit layouts to the window**, in **Settings → Layout**, to keep yours at every size.

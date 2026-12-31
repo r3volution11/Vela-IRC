@@ -74,7 +74,7 @@ enum PresetPixelArt {
         return all.mapValues { runs(of: $0) }
     }()
 
-    /// Tabs at the bottom, above the message box: Tabs on Top's rows,
+    /// Tabs at the bottom, above the message box: the Tabs layout's rows,
     /// moved down.
     private static let tabsAtBottom = [
         "tttttttttttttttttttttttttttttttt",
@@ -119,7 +119,7 @@ enum PresetPixelArt {
         "................................",
     ]
 
-    // The conversation under a one-row title bar (Tabs in Title Bar, Focus).
+    // The conversation under a one-row title bar (Compact Tabs, Focus).
     private static let conversation = [
         "................................",
         ".111.mm.........................",
@@ -182,7 +182,19 @@ enum PresetPixelArt {
             "trtytgttPFFPtffftutPFFFPtffftfft",
             "tttttttttttttttttttttttttttttttt",
             "--------------------------------",
-        ] + conversation + messageBox,
+            "tttttttttttttttttttttttttttttttt",
+            "tuuuuuuuuuuuuuuuuuuutttttttttttt",
+            "tttttttttttttttttttttttttttttttt",
+            "--------------------------------",
+            "................................",
+            ".111.mm.........................",
+            ".wwwwwwwwwwwwwwwwwwwwwww........",
+            ".wwwwwwwwwwwww..................",
+            "................................",
+            ".222.mm.........................",
+            ".wwwwwwwwwwwwwwwwww.............",
+            "................................",
+        ] + messageBox,
         PresetChoice.focus.id: [
             "tttttttttttttttttttttttttttttttt",
             "trtytgttTTTTTtuuuuuuuuuuuttttttt",

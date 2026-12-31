@@ -185,6 +185,8 @@ public enum ThemeAudit {
         // Title bar
         .init(foreground: ThemeKey.titleBarForeground, background: ThemeKey.titleBarBackground, role: .text),
         .init(foreground: ThemeKey.titleBarSecondaryForeground, background: ThemeKey.titleBarBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.titleBarTopicForeground, background: ThemeKey.titleBarTopicBackground, role: .secondaryText),
+        .init(foreground: ThemeKey.titleBarTopicLink, background: ThemeKey.titleBarTopicBackground, role: .text),
         // Find in Conversation: message text on a match, the current
         // match's own text, and on the bar, its count, its arrows and Done.
         .init(foreground: ThemeKey.chatForeground, background: ThemeKey.chatFindHighlightBackground, role: .text),

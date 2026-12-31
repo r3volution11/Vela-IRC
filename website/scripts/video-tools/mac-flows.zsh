@@ -736,6 +736,22 @@ flow_demo_rail_narrow() {
   finish 1.2
 }
 
+# The topic over the messages, with tabs in the title bar: scrolling up to
+# older messages slides it away under the tabs, and coming back to the
+# newest brings it back.
+flow_floating_topic() {
+  launch_shown --layout tabsInTitleBar --message-style columns --set memberList.visible=false
+  $V move 700 450 0.3
+  record
+  hold 0.8
+  $V scroll -14 40
+  hold 1.4
+  $V scroll -10 30
+  hold 1.4
+  $V scroll 40 70
+  finish 1.8
+}
+
 # Window sizes (Vela 2.7): only when named, not on velairc.app yet.
 # Columns in #vela, with 1,000 older lines above the demo's own
 # (--demo-history, Vela Dev only) and the member list, the window sizes

@@ -125,17 +125,17 @@ See [Replies to you](/guide/notifications#replies).
 You're probably using the **Focus** layout, which shows only the conversation.
 
 ::: device mac
-Switch channels with <kbd>⌘P</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, or bring the sidebar or tabs back with **View → Layout → Sidebar** (or **Tabs on Top**, or **Tabs in Title Bar**).
+Switch channels with <kbd>⌘P</kbd> or <kbd>⌘1</kbd>–<kbd>⌘9</kbd>, or bring the sidebar or tabs back with **View → Layout → Sidebar** (or **Tabs**, or **Compact Tabs**).
 :::
 
 ::: device iphone
-Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, tap the gear at the end of the title bar, or touch and hold the conversation's name and choose **Settings…**.
+Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs** or **Compact Tabs**. To open Settings in Focus, tap the gear at the end of the title bar, or touch and hold the conversation's name and choose **Settings…**.
 
 With the Sidebar layout, the sidebar stays out of sight until you want it: swipe right on the conversation, or tap the sidebar button at the top left. If that button is gone, turn on **Sidebar and member buttons** in **Settings → Layout → iPhone and Narrow Windows**.
 :::
 
 ::: device ipad
-Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs on Top** or **Tabs in Title Bar**. To open Settings in Focus, tap the gear at the end of the title bar, or touch and hold the conversation's name and choose **Settings…**.
+Tap the conversation's name at the top to go to another conversation, or bring the sidebar or tabs back in **Settings → Presets**: choose **Sidebar**, **Tabs** or **Compact Tabs**. To open Settings in Focus, tap the gear at the end of the title bar, or touch and hold the conversation's name and choose **Settings…**.
 
 If the sidebar is a thin rail of icons, it's collapsed: tap the sidebar button at its top to bring it back. If the conversation's edge casts a shadow on the rail and the member list is open, the sidebar has stepped back to make room for both: tap the sidebar button at its top, which hides the member list, or touch and hold it and choose **Keep Both Lists Open** (see [When There's No Room for Both Lists](/guide/member-list#no-room)). In a window too narrow for the panes side by side, the sidebar is a panel over the conversation, as on iPhone: swipe right for it.
 :::

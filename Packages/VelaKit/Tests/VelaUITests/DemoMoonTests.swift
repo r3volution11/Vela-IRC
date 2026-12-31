@@ -224,6 +224,20 @@ struct DemoMoonTests {
         #expect(CGImageSourceGetCount(source) == 2)
     }
 
+    /// `--demo-moon-date` holds a named day's Moon, and its value isn't
+    /// read as anything else.
+    @Test func aNamedDayHoldsItsMoon() throws {
+        let arguments = ["Vela", "--demo", DemoMoon.dateArgument, "2026-12-05", "--theme", "Nord"]
+        let date = try #require(DemoMoon.date(from: arguments))
+        #expect(!MoonPhase(at: date).isWaxing)
+        #expect(DemoMoon.isHeld(by: arguments))
+        #expect(!DemoMoon.isHeld(by: ["Vela", "--demo", DemoMoon.dateArgument, "soon"]))
+        #expect(!DemoMoon.isHeld(by: ["Vela", "--demo"]))
+        let settings = AppModel.demo().settings
+        DemoArguments.apply(arguments, to: settings)
+        #expect(settings[.appearanceTheme] == "Nord")
+    }
+
     /// It takes no value: the argument after it is read as its own.
     @Test func theFlagTakesNoValue() {
         #expect(DemoMoon.argument == "--demo-moon-today")
