@@ -5,6 +5,12 @@
 # Vela never takes the focus) with scripts/demo-screenshot.sh, then are
 # downscaled with sips and encoded as WebP.
 #
+# The home page's pictures open large in a lightbox (Lightbox.vue): those
+# shots, and every shot of the layout showcase, also keep a large copy in
+# screenshots/large/, from the same capture, up to 2560 px wide, as AVIF
+# (about a third smaller than WebP at that size). The page loads one only
+# when its lightbox opens.
+#
 #   website/scripts/screenshots.sh                  # build Release, then shoot everything
 #   website/scripts/screenshots.sh build/Vela.app   # use an existing build
 #   website/scripts/screenshots.sh build/Vela.app theme-nord home-night
@@ -12,9 +18,10 @@
 #   website/scripts/screenshots.sh build/Vela.app layouts tweaks
 #                                                   # only the home page's layout showcase
 #
-# Needs cwebp (`brew install webp`) and Node (for the showcase's list of
-# themes); not the network: the pictures, GIFs, videos and link cards in the
-# demo's channels are bundled with the app (DemoMedia.swift).
+# Needs cwebp (`brew install webp`), avifenc (`brew install libavif`) and
+# Node (for the showcase's list of themes); not the network: the pictures,
+# GIFs, videos and link cards in the demo's channels are bundled with the
+# app (DemoMedia.swift).
 set -euo pipefail
 
 root="${0:A:h:h:h}"          # repository root
@@ -25,6 +32,10 @@ trap 'rm -rf "$work"' EXIT
 
 if ! command -v cwebp >/dev/null; then
   echo "cwebp not found. Install it with: brew install webp" >&2
+  exit 1
+fi
+if ! command -v avifenc >/dev/null; then
+  echo "avifenc not found. Install it with: brew install libavif" >&2
   exit 1
 fi
 
@@ -56,6 +67,28 @@ mkdir -p "$out"
 # shot of a run shows the same Moon.
 clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off --demo-moon-today)
 
+# The home page's shots that open large, besides the layout showcase's
+# (website/index.md: the Inline Media, Apple Intelligence, Integrations and
+# Privacy rows, and the theme mosaic).
+large_shots=(home-night home-day media-compact ai-catch-up settings-integrations
+  theme-dracula theme-nord theme-catppuccin-latte theme-tokyo-night theme-vela-paper theme-gruvbox-dark)
+large_width=2560
+
+# large_copy <capture.png> <name>: screenshots/large/<name>.avif, the capture
+# itself (a window at 2x), narrowed to large_width if it's wider, never
+# widened. Full-colour (4:4:4), so coloured text stays sharp. Call it before
+# the capture is downscaled.
+large_copy() {
+  local png=$1 name=$2
+  local big="$work/${name//\//-}-large.png"
+  cp "$png" "$big"
+  local width=$(sips -g pixelWidth "$big" | awk '/pixelWidth/ { print $2 }')
+  (( width > large_width )) && sips --resampleWidth "$large_width" "$big" >/dev/null
+  mkdir -p "$out/large/${name:h}"
+  avifenc -q 60 -s 6 --yuv 444 -j 2 "$big" "$out/large/$name.avif" >/dev/null
+  rm -f "$big"
+}
+
 # shot <name> <window size> <output width> [demo args…]
 # Shows #vela unless the demo args --select another buffer, or open none
 # (--no-networks, --no-selection). The demo's media takes a moment to load
@@ -68,6 +101,7 @@ shot() {
   (( ${argv[(Ie)--select]} || ${argv[(Ie)--no-networks]} || ${argv[(Ie)--no-selection]} )) && select=()
   "$root/scripts/demo-screenshot.sh" "$app" "$work/$name.png" \
     --size "$size" --snapshot-delay 8 "${clock[@]}" "${select[@]}" "$@" >/dev/null
+  (( ${large_shots[(Ie)$name]} )) && large_copy "$work/$name.png" "$name"
   sips -Z "$width" "$work/$name.png" >/dev/null
   cwebp -quiet -q 82 -m 6 -sharp_yuv "$work/$name.png" -o "$out/$name.webp"
   printf '%-28s %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)"
@@ -195,9 +229,10 @@ showcase_shot() {
       echo "$name: snapshot failed" >&2
       exit 1
     fi
+    large_copy "$png" "$name"
     sips -Z "$width" "$png" >/dev/null
     cwebp -quiet -q 82 -m 6 -sharp_yuv "$png" -o "$out/$name.webp"
-    printf '%-44s %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)"
+    printf '%-44s %s, large %s\n' "$name.webp" "$(du -h "$out/$name.webp" | cut -f1)" "$(du -h "$out/large/$name.avif" | cut -f1)"
   ) &
 }
 

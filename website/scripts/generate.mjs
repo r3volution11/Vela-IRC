@@ -7,6 +7,8 @@
 //   _generated/themes.md         the built-in theme gallery (BuiltInThemes/*.json, docs/THEMES.md, docs/THEME-CREDITS.md)
 //   _generated/theme-swatches.json  each built-in theme's name, type and four main colors (the home page's theme menu)
 //   _generated/known-networks.json  the networks Vela knows, so the join page names them as Vela does (KnownNetworks.swift)
+//   _generated/image-sizes.json  the pixel size of each picture and clip in public/, so pages reserve their space
+//   _generated/large-images.json the home page's large copies (public/screenshots/large), for its lightbox
 //
 // It also checks that the home page's layout showcase
 // (.vitepress/theme/layoutShowcase.json) names real themes and settings,
@@ -564,8 +566,9 @@ const imageSizes = {}
 // clips and their posters), but not the layout showcase's 320 shots: it
 // sizes those itself, and every entry here ships in the site's JavaScript.
 // An entry is also how <Screenshot> and <DeviceVideo> know that a device's
-// own picture or clip exists (theme/deviceRules.ts).
-const showcaseFolders = new Set(['layouts', 'tweaks'])
+// own picture or clip exists (theme/deviceRules.ts). The large copies have
+// a list of their own, below.
+const showcaseFolders = new Set(['layouts', 'tweaks', 'large'])
 const screenshotFolders = existsSync(join(website, 'public', 'screenshots'))
   ? readdirSync(join(website, 'public', 'screenshots'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && !showcaseFolders.has(entry.name))
@@ -583,6 +586,31 @@ for (const dir of ['', 'screenshots', ...screenshotFolders, 'videos']) {
   }
 }
 writeFileSync(join(out, 'image-sizes.json'), JSON.stringify(imageSizes, null, 2))
+
+// ─── Large copies (the home page's lightbox) ─────────────────────────────
+
+// scripts/screenshots.sh keeps a large AVIF copy of the home page's shots in
+// public/screenshots/large/, from the same capture: large/layouts/x.avif for
+// screenshots/layouts/x.webp. The lightbox (theme/lightbox.ts) loads this
+// list only when it first opens, so it never weighs on the page itself, and
+// shows the normal picture wherever there's no large copy yet.
+const largeImages = {}
+const largeRoot = join(website, 'public', 'screenshots', 'large')
+const walkLarge = (dir) => {
+  for (const entry of readdirSync(join(largeRoot, dir), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const path = dir ? `${dir}/${entry.name}` : entry.name
+    if (entry.isDirectory()) walkLarge(path)
+    else if (entry.name.endsWith('.avif')) {
+      const normal = `screenshots/${path.replace(/\.avif$/, '.webp')}`
+      const size = imageSize(readFileSync(join(largeRoot, path)))
+      if (!existsSync(join(website, 'public', normal))) warn(`public/screenshots/large/${path} is a large copy of ${normal}, which isn't there`)
+      else if (!size) warn(`public/screenshots/large/${path} has no size the site can read`)
+      else largeImages[normal] = { src: `screenshots/large/${path}`, width: size.width, height: size.height }
+    }
+  }
+}
+if (existsSync(largeRoot)) walkLarge('')
+writeFileSync(join(out, 'large-images.json'), JSON.stringify(largeImages, null, 2))
 
 // ─── Known networks (the join page) ──────────────────────────────────────
 
