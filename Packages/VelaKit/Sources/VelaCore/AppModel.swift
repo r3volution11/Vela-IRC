@@ -995,6 +995,19 @@ public final class AppModel: SessionHost {
         }
     }
 
+    /// A network whose login goes straight to one of a soju bouncer's
+    /// networks: Vela up to 2.7's betas took soju's list of networks as
+    /// its own, and added the network again under it. Such a copy was made
+    /// from this entry, so it isn't set up as soju's either; a network that
+    /// was under it while it was a soju bouncer is, and stays, with its
+    /// history.
+    public func sessionIsBoundByLogin(_ session: NetworkSession) {
+        let copies = networkStore.networks.filter {
+            $0.parentNetworkID == session.id && $0.bouncerNetworkID != nil && $0.bouncerKind != .soju
+        }
+        for copy in copies { removeNetwork(id: copy.id) }
+    }
+
     /// A bouncer network whose bouncer was removed. It isn't connected at
     /// launch, and doesn't count as offline.
     func isOrphanedChild(_ session: NetworkSession) -> Bool {

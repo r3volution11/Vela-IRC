@@ -107,6 +107,10 @@ To change their order there, touch and hold one and choose **Move Network Up** o
 
 Each network provided by soju uses the bouncer's server, identity and login: if soju turns the login down, the bouncer and its networks stop connecting until you correct it in the bouncer's settings, and then connect again together (see [When the network turns your login down](/guide/adding-a-network#login-turned-down)). You can still rename it and give it its own perform commands, highlight words, ignore list and auto-connect setting; edit the bouncer to change everything else.
 
+### Just One Network
+
+To use soju the way ZNC works, with one entry for one network and none for the bouncer, log in straight to that network: set **Authentication → Method** to **SASL PLAIN**, with `username/network` as the **Account** (for example `alice/libera`, where `libera` is the network's name on soju), and leave **Bouncer → Type** on **None**. Vela still sees that it's soju, so history, read markers and leaving channels work as described here. Networks you add on soju later don't appear by themselves: add an entry for each.
+
 ### History
 
 soju supports `chathistory`, so each time Vela connects it fetches what was said while it was away, in every channel and private conversation, from the newest message it has there. That includes what was said while a connection that dropped without warning (when Wi-Fi goes away, say) still looked connected. People who messaged you while you were away get a conversation, even if you had none with them: Vela asks soju who messaged you since the newest message it has on the network. A conversation you closed opens again only for something new.
