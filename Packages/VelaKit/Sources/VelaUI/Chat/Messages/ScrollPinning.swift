@@ -105,6 +105,10 @@ nonisolated struct ListEnd: Equatable, Sendable {
     /// The space wasn't in the stack where its frame put it in view.
     private(set) var isOutOfDate = false
 
+    /// The space has been laid out: where the rows end isn't only the
+    /// stack's estimate.
+    var isKnown: Bool { frame != nil }
+
     /// The space was laid out at `frame`, for now: whether the stack holds
     /// it is up to `appeared()` and `disappeared()`.
     mutating func laidOut(at frame: CGRect) {

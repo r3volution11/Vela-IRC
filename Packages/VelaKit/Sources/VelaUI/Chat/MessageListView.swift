@@ -222,9 +222,8 @@ struct MessageListView: View {
             // estimated space. Where it ends is where the list ends
             // (`ListEnd`).
             // As high as the typing line where its room is kept, from the
-            // first layout on: a room that came a pass later, once the line
-            // had been measured, left a long conversation blank as it
-            // opened on macOS 26.
+            // first layout on, with nothing moving a pass later, once the
+            // line had been measured.
             TypingIndicatorView.Room(isKept: keepsTypingRoom, shownLineHeight: shownTypingLineHeight, noticeRoom: noticeRoom)
                 .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.contentSpace)) }) { frame in
                     controller.end.laidOut(at: frame)
@@ -501,6 +500,9 @@ struct MessageListView: View {
         position.scrollTo(id: DisplayItemID.end, anchor: .bottom)
     }
 
+    /// This near the top, scrolling up, older history loads.
+    private static let historyDistance: CGFloat = 600
+
     private func scrollMetricsChanged(from old: ScrollMetrics, to new: ScrollMetrics) {
         var new = new
         // Against the width this list last saw, not `old`'s: SwiftUI can
@@ -529,7 +531,7 @@ struct MessageListView: View {
         positionChanged(new)
 
         // Near the top and still scrolling up: fetch older history.
-        if new.visibleMinY < 600, new.visibleMinY < old.visibleMinY, new.contentHeight > new.containerHeight,
+        if new.visibleMinY < Self.historyDistance, new.visibleMinY < old.visibleMinY, new.contentHeight > new.containerHeight,
            buffer.hasMoreHistory, !buffer.isLoadingHistory, !controller.holdsAnchorForHistory {
             loadOlderHistory()
         }
@@ -1025,6 +1027,16 @@ struct MessageListView: View {
     /// there again and changes nothing, and the list showed only empty
     /// space. Stuck like that for two tries, it scrolls back to where the
     /// space was last laid out.
+    ///
+    /// The bottom only counts once the space after the last row has been
+    /// laid out (`ListEnd.isKnown`): until then, the bottom is the stack's
+    /// estimate. On macOS 26, a conversation of 1,200 lines opened at the
+    /// bottom of an estimate 97,000 pt too tall, with nothing laid out, and
+    /// was taken as there: the list stayed blank. Scrolling to the space
+    /// changes nothing there either, and there's no frame to go back to.
+    /// Stuck like that, the list goes up to its first rows, short of where
+    /// older history loads (`historyDistance`), and to the bottom from
+    /// there, where SwiftUI estimates it anew.
     private func settleAtBottom(firstAnchor: CGFloat) async {
         var settle = BottomSettle(firstAnchor: firstAnchor)
         var lastCheck = Date()
@@ -1042,15 +1054,18 @@ struct MessageListView: View {
             let step = settle.check(
                 waited: now.timeIntervalSince(lastCheck),
                 otherScrollUnderWay: controller.scrollDriver == .programmatic,
-                atBottom: controller.metrics.map(ScrollPinning.isAtBottom) ?? false
+                atBottom: controller.metrics.map { ScrollPinning.isAtBottom($0) && controller.end.isKnown } ?? false
             )
             lastCheck = now
             switch step {
             case .wait:
                 continue
             case .scroll(let anchor):
-                let pastTheEnd = stuck.check(controller.metrics, showsNoRows: controller.showsNoRows, endIsOutOfDate: controller.end.isOutOfDate)
-                if !scrollBackFromPastTheEnd(evenIfOutOfDate: pastTheEnd) {
+                let pastTheEnd = stuck.check(controller.metrics, showsNoRows: controller.showsNoRows, endIsOutOfDate: controller.end.isOutOfDate || !controller.end.isKnown)
+                if pastTheEnd, !controller.end.isKnown {
+                    // The next try goes to the bottom from there.
+                    position.scrollTo(y: Self.historyDistance + 200)
+                } else if !scrollBackFromPastTheEnd(evenIfOutOfDate: pastTheEnd) {
                     position.scrollTo(id: DisplayItemID.end, anchor: UnitPoint(x: 0.5, y: anchor))
                 }
             case .done(let settleBack):
