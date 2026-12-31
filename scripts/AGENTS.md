@@ -22,10 +22,12 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `update-alfred-workflow.sh` | Refreshes the Alfred workflow Vela bundles |
 | `verify-release.sh`, `verify-appstore.sh` | Check a built disk image or store build |
 | `ci-changes.mjs` | Says which CI jobs a pull request needs, from the files it changes ([What CI Runs](../CONTRIBUTING.md#what-ci-runs)). `node scripts/ci-changes.mjs --help` |
-| `ci-runner/ctl.sh status`, `ci-runner/ctl.sh logs` | Say whether local CI is on, what its VMs are doing and which jobs wait for the Mac, and show its logs ([ci-runner/README.md](ci-runner/README.md)) |
+| `ci-runner/ctl.sh status`, `ci-runner/ctl.sh logs` | Say which repository local CI serves, whether it's on, what its VMs are doing and which jobs wait for the Mac, and show its logs ([ci-runner/README.md](ci-runner/README.md)) |
+| `ci-runner/host.sh --dry-run` | Says what the local CI runner would start and cancel for the repository's queue right now, and does neither |
+| `ci-runner.test.mjs` | Tests where CI's Mac jobs go and the local CI runner, on Vela's repository and on a fork, with stand-ins for `gh`, `tart` and `launchctl` (`node --test scripts/ci-runner.test.mjs`) |
 | `release-notes.sh` | Prints a release's short notes from `RELEASE-NOTES.md`, as Markdown or with `--plain` as text for TestFlight's What to Test and the App Store's What's New ([Release notes](../docs/RELEASING.md#release-notes)). `node --test scripts/release-notes.test.mjs` tests how the release scripts find each section: a stable release's dated one, and a beta's under way, `## <version> - Unreleased` or `## Unreleased` |
 
-**Only the maintainer runs these,** or someone they ask: they sign, publish, use the maintainer's keys, or take over the screen.
+**Only the maintainer runs these,** or someone they ask: they sign, publish, use the maintainer's keys, or take over the screen. The `ci-runner` ones a contributor runs on their own Mac for their own fork ([Running CI on Your Own Mac](../CONTRIBUTING.md#running-ci-on-your-own-mac)).
 
 | Script | What it does |
 | --- | --- |
@@ -37,7 +39,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `testflight.sh` | Waits for App Store Connect to process an upload, writes its What to Test (by default, the version's short notes from `RELEASE-NOTES.md`) and checks the TestFlight group; with `--external`, adds it to an external group by way of Beta App Review; lists and adds testers |
 | `klipy-key.sh` | Writes the GIF search key from the password manager into the git-ignored `Config/Secrets.xcconfig` |
 | `sparkle-key.sh` | Manages the update signing key |
-| `ci-runner/ctl.sh` | Installs the local CI runner's launchd agent, and switches local CI on and off: where every pull request's Mac jobs run ([ci-runner/README.md](ci-runner/README.md)) |
+| `ci-runner/ctl.sh` | Installs the local CI runner's launchd agent for a repository (`install --repo`), and switches local CI on and off: where every pull request's Mac jobs run ([ci-runner/README.md](ci-runner/README.md)) |
 | `ci-runner/build-image.sh` | Builds `vela-ci`, the Tart image each local CI job's VM is cloned from (about 30 minutes, after an 80 GB download) |
 | `ci-runner/host.sh` | The local CI runner itself, which the agent runs |
 
