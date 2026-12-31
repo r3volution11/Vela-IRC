@@ -86,6 +86,64 @@ struct SojuNetworkListTests {
         app.session(for: added.id)?.shutdown()
     }
 
+    /// An entry of its own, logged in as `username/network`: soju binds the
+    /// connection to that network and says so (`BOUNCER_NETID`), then lists
+    /// every network all the same.
+    private let direct = NetworkConfig(name: "Libera", host: "bouncer.invalid", nick: "alice", autoConnect: false)
+
+    private func binds(_ session: NetworkSession, to id: String?) {
+        var support = ISupport()
+        support.apply(["CHANTYPES=#", "NETWORK=Libera.Chat"] + (id.map { ["BOUNCER_NETID=\($0)"] } ?? []))
+        session.handle(.isupportChanged(support))
+    }
+
+    @Test func aLoginToOneNetworkDoesntAddItAgain() async throws {
+        let (app, folder) = try await app([direct])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let session = try #require(app.session(for: direct.id))
+        binds(session, to: "1")
+        sojuLists(
+            ":soju.test BOUNCER NETWORK 1 name=libera;host=libera.test",
+            ":soju.test BOUNCER NETWORK 2 name=ergo;host=ergo.test",
+            to: session
+        )
+        session.handle(.message(IRCMessage(line: ":soju.test BOUNCER NETWORK 1 state=connected")!, batch: nil))
+        #expect(app.networkStore.networks.map(\.id) == [direct.id])
+        #expect(app.sessions.map(\.id) == [direct.id])
+        #expect(!session.isBouncerControl)
+    }
+
+    @Test func aCopyUnderALoginToOneNetworkGoesOnceItConnects() async throws {
+        var copy = direct
+        copy.id = UUID()
+        copy.parentNetworkID = direct.id
+        copy.bouncerNetworkID = "1"
+        // One from when the entry was set to soju: it has its own history.
+        let older = network("libera", id: "1", under: direct.id)
+        let (app, folder) = try await app([direct, copy, older])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(app.sessions.count == 3)
+        binds(try #require(app.session(for: direct.id)), to: "1")
+        #expect(Set(app.networkStore.networks.map(\.id)) == [direct.id, older.id])
+        #expect(Set(app.sessions.map(\.id)) == [direct.id, older.id])
+    }
+
+    /// Logged in to soju itself, with no bouncer chosen: the list is the
+    /// only way to its networks.
+    @Test func aLoginToSojuItselfStillListsItsNetworks() async throws {
+        let (app, folder) = try await app([direct])
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let session = try #require(app.session(for: direct.id))
+        binds(session, to: nil)
+        sojuLists(":soju.test BOUNCER NETWORK 1 name=libera;host=libera.test", to: session)
+        let child = try #require(app.networkStore.networks.first { $0.parentNetworkID == direct.id })
+        #expect(child.bouncerNetworkID == "1")
+        app.session(for: child.id)?.shutdown()
+        // Connecting again keeps it.
+        binds(session, to: nil)
+        #expect(app.networkStore.networks.count == 2)
+    }
+
     @Test func networksSavedUnderANetworkGoAtLaunch() async throws {
         let child = network("ergo", id: "1", under: control.id)
         let other = network("libera", id: "2", under: control.id)

@@ -19,6 +19,9 @@ public protocol SessionHost: AnyObject {
     func activeBuffer(in session: NetworkSession) -> BufferModel?
     func session(_ session: NetworkSession, didReceiveNotable line: ChatLine, in buffer: BufferModel)
     func session(_ session: NetworkSession, didUpdateBouncerNetworks networks: [BouncerNetwork])
+    /// `session` logged straight in to one of a soju bouncer's networks
+    /// (`NetworkSession.isBoundByLogin`). Optional.
+    func sessionIsBoundByLogin(_ session: NetworkSession)
     func sessionDidChangeConfig(_ session: NetworkSession)
     func sessionDidChangeUnreadCounts(_ session: NetworkSession)
     /// The connection changed: its state, or whether Vela means to be
@@ -829,7 +832,9 @@ public final class NetworkSession: Identifiable {
             error(NickPrompt.explanation(request, network: displayName), in: serverBuffer)
             host?.sessionDidChangeConnection(self)
         case .isupportChanged(let support):
+            let wasBoundByLogin = isBoundByLogin
             isupport = support
+            if isBoundByLogin, !wasBoundByLogin { host?.sessionIsBoundByLogin(self) }
             if let network = support.network, config.name.isEmpty { serverBuffer.name = network }
             let rankFunction: (Member) -> Int = { [support] member in support.rank(ofSymbol: member.topPrefix) }
             for buffer in channels { buffer.memberRank = rankFunction }
@@ -1424,7 +1429,17 @@ public final class NetworkSession: Identifiable {
     /// connection's is the list. Taken from a network's own connection, it
     /// would add that network again, under itself.
     private var listsBouncerNetworks: Bool {
+        config.parentNetworkID == nil && config.bouncerNetworkID == nil && !isBoundByLogin
+    }
+
+    /// Logged in to one of a soju bouncer's networks by its login
+    /// (`username/network`), in an entry that isn't set up as soju's: soju
+    /// names the network it bound the connection to (`BOUNCER_NETID`), and
+    /// this entry is that network. One set to soju asks for the list itself
+    /// (`isBouncerControl`), so its networks still go under it.
+    var isBoundByLogin: Bool {
         config.parentNetworkID == nil && config.bouncerNetworkID == nil
+            && config.bouncerKind != .soju && isupport.bouncerNetworkID != nil
     }
 
     private func handleBouncer(_ message: IRCMessage) {

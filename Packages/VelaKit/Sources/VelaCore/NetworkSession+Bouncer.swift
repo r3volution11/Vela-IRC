@@ -6,6 +6,10 @@ import Foundation
 import VelaIRC
 import VelaStore
 
+extension SessionHost {
+    public func sessionIsBoundByLogin(_ session: NetworkSession) {}
+}
+
 /// A detached bouncer channel taken out of Vela's list (Hide Channel). The
 /// bouncer is still in it and keeps its history. See
 /// ``NetworkSession/hiddenChannels``.
