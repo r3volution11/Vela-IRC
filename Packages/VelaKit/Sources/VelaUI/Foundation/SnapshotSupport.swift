@@ -4,6 +4,7 @@
 
 #if os(macOS)
 import AppKit
+import CoreImage
 #else
 import UIKit
 #endif
@@ -236,9 +237,12 @@ enum SnapshotSupport {
                 return
             }
             #endif
-            capture(window, to: URL(fileURLWithPath: path))
-            DemoScratch.removeOwn()
-            exit(0)
+            Task { @MainActor in
+                await SnapshotBackdrop.shared.prepare(blur: app.settings[.tabsTopicBlur]) { bitmap(of: window) }
+                capture(window, to: URL(fileURLWithPath: path))
+                DemoScratch.removeOwn()
+                exit(0)
+            }
         }
     }
 
@@ -286,15 +290,19 @@ enum SnapshotSupport {
         scrollView.reflectScrolledClipView(clip)
     }
 
-    private static func capture(_ window: NSWindow, to url: URL) {
+    private static func bitmap(of window: NSWindow) -> NSBitmapImageRep? {
         // The theme frame includes the traffic-light buttons.
-        guard let view = window.contentView?.superview ?? window.contentView else { return }
+        guard let view = window.contentView?.superview ?? window.contentView else { return nil }
         view.layoutSubtreeIfNeeded()
         view.displayIfNeeded()
         let bounds = view.bounds
-        guard let rep = view.bitmapImageRepForCachingDisplay(in: bounds) else { return }
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: bounds) else { return nil }
         view.cacheDisplay(in: bounds, to: rep)
-        guard let data = rep.representation(using: .png, properties: [:]) else { return }
+        return rep
+    }
+
+    private static func capture(_ window: NSWindow, to url: URL) {
+        guard let data = bitmap(of: window)?.representation(using: .png, properties: [:]) else { return }
         do {
             try data.write(to: url)
             FileHandle.standardOutput.write(Data("snapshot: \(url.path)\n".utf8))
@@ -349,6 +357,41 @@ enum SnapshotSupport {
         return CGSize(width: parts[0], height: parts[1])
     }
 }
+
+#if os(macOS)
+/// What's behind the floating topic in a snapshot, blurred. A material blurs
+/// only in a window on screen: drawn offscreen, the messages behind it stay
+/// sharp. So a snapshot is drawn twice: without the strip, for this picture,
+/// then with the strip over it (`TopicBar`).
+@MainActor @Observable
+final class SnapshotBackdrop {
+    static let shared = SnapshotBackdrop()
+
+    private(set) var hidesStrip = false
+    /// The whole window, blurred.
+    private(set) var image: NSImage?
+    /// The strips on screen: with none, a snapshot is drawn once.
+    @ObservationIgnored var strips = 0
+
+    func prepare(blur: Double, _ draw: () -> NSBitmapImageRep?) async {
+        guard strips > 0 else { return }
+        hidesStrip = true
+        try? await Task.sleep(for: .milliseconds(300))
+        if let rep = draw(), let window = rep.cgImage {
+            // Measured against the strip in a window: a material's opacity
+            // softens its blur, and what's behind never shows sharp.
+            let sigma = 30 * blur * CGFloat(window.width) / rep.size.width
+            let input = CIImage(cgImage: window)
+            let blurred = input.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: input.extent)
+            if let output = CIContext().createCGImage(blurred, from: input.extent) {
+                image = NSImage(cgImage: output, size: rep.size)
+            }
+        }
+        hidesStrip = false
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+}
+#endif
 
 /// A sheet drawn on its own for a snapshot: its own height, at the top,
 /// below the window's buttons, on the sheet's color.

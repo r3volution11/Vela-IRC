@@ -233,7 +233,7 @@ final class AppInstances {
         if ScrollBenchmark.isActive {
             ScrollBenchmark.prepareMedia()
         } else if demo {
-            DemoMedia.install(holdingTheMoon: arguments.contains(DemoMoon.argument))
+            DemoMedia.install(holdingTheMoon: DemoMoon.isHeld(by: arguments))
         }
         // --demo-clock 9:41: the demo reads as if it's 9:41 today. Set
         // before its content is made, which counts back from it.

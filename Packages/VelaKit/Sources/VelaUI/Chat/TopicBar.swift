@@ -3,6 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import SwiftUI
+#if !os(macOS)
+import UIKit
+#endif
 import VelaCore
 import VelaIRC
 import VelaMedia
@@ -134,6 +137,7 @@ private struct TopicStrip: View {
             .accessibilityHint("Shows the whole topic, and who set it.")
             .accessibilityAddTraits(.isButton)
             .modifier(AccessibilityDefaultAction(open))
+            .modifier(HiddenBehindSnapshot())
     }
 
     /// The topic with its links to click.
@@ -165,7 +169,7 @@ private struct TopicStripBackground: View {
         let blur = TopicBarLook.blur(app.settings[.tabsTopicBlur], opacity: opacity)
         ZStack {
             if blur > 0 {
-                Rectangle().fill(.ultraThinMaterial).opacity(blur)
+                TopicStripBlur(amount: blur)
             }
             theme[ThemeKey.titleBarTopicBackground].opacity(opacity)
         }
@@ -178,6 +182,119 @@ private struct TopicStripBackground: View {
             "Topic bar",
             tokens: [ThemeKey.titleBarTopicBackground, ThemeKey.titleBarTopicForeground, ThemeKey.titleBarTopicLink, ThemeKey.titleBarBorder]
         )
+    }
+}
+
+/// The blur, as strong as asked. On the Mac a material's opacity softens its
+/// blur; on iPhone and iPad it would mix the blur with the sharp messages
+/// behind it, so a UIKit one is stopped partway (`PartialBlur`). A demo
+/// snapshot can't draw either, and has a blurred picture of what's behind
+/// (`SnapshotBackdrop`).
+private struct TopicStripBlur: View {
+    let amount: Double
+
+    var body: some View {
+        #if os(macOS)
+        if SnapshotSupport.isActive, let image = SnapshotBackdrop.shared.image {
+            GeometryReader { proxy in
+                let frame = proxy.frame(in: .global)
+                Image(nsImage: image)
+                    .offset(x: -frame.minX, y: -frame.minY)
+                    .frame(width: frame.width, height: frame.height, alignment: .topLeading)
+                    .clipped()
+            }
+        } else {
+            Rectangle().fill(.ultraThinMaterial).opacity(amount)
+        }
+        #else
+        PartialBlur(amount: amount)
+        #endif
+    }
+}
+
+#if !os(macOS)
+/// The system's ultra-thin material at part of its blur: its animation from
+/// none, paused at `amount`.
+private struct PartialBlur: UIViewRepresentable {
+    let amount: Double
+
+    func makeUIView(context: Context) -> BlurView { BlurView() }
+    func updateUIView(_ view: BlurView, context: Context) { view.amount = amount }
+    static func dismantleUIView(_ view: BlurView, coordinator: ()) { view.stop() }
+
+    final class BlurView: UIVisualEffectView {
+        var amount = 0.0 {
+            didSet { if amount != oldValue { restart() } }
+        }
+        private var animator: UIViewPropertyAnimator?
+        private var restarting: Task<Void, Never>?
+
+        init() {
+            super.init(effect: nil)
+            isUserInteractionEnabled = false
+            // The system ends paused animations while the app is away.
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(restart), name: UIApplication.willEnterForegroundNotification, object: nil
+            )
+        }
+
+        @available(*, unavailable)
+        required init?(coder: NSCoder) { fatalError("init(coder:) isn't used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window == nil { stop() } else { restart() }
+        }
+
+        /// An animator can't be let go of while it's paused.
+        func stop() {
+            restarting?.cancel()
+            restarting = nil
+            animator?.stopAnimation(true)
+            animator = nil
+        }
+
+        /// On the next turn of the run loop: SwiftUI updates views with
+        /// animations off, where the whole blur would come at once.
+        @objc private func restart() {
+            restarting?.cancel()
+            restarting = Task { [weak self] in
+                guard !Task.isCancelled else { return }
+                self?.start()
+            }
+        }
+
+        private func start() {
+            stop()
+            effect = nil
+            guard window != nil, amount > 0 else { return }
+            let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak self] in
+                self?.effect = UIBlurEffect(style: .systemUltraThinMaterial)
+            }
+            animator.pausesOnCompletion = true
+            animator.fractionComplete = amount
+            self.animator = animator
+        }
+    }
+}
+#endif
+
+/// Leaves the strip out while a demo snapshot takes the picture of what's
+/// behind it.
+private struct HiddenBehindSnapshot: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        if SnapshotSupport.isActive {
+            content
+                .opacity(SnapshotBackdrop.shared.hidesStrip ? 0 : 1)
+                .onAppear { SnapshotBackdrop.shared.strips += 1 }
+                .onDisappear { SnapshotBackdrop.shared.strips -= 1 }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 

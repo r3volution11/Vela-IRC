@@ -96,6 +96,21 @@ nonisolated struct MoonPhase: Hashable, Sendable {
 nonisolated enum DemoMoon {
     /// The launch argument. It takes no value.
     static let argument = "--demo-moon-today"
+    /// `--demo-moon-date 2026-12-05` holds the Moon of that day instead, so
+    /// shots retaken later match the ones taken then.
+    static let dateArgument = "--demo-moon-date"
+
+    /// The day `--demo-moon-date` names, or nil.
+    static func date(from arguments: [String]) -> Date? {
+        guard let index = arguments.firstIndex(of: dateArgument), arguments.indices.contains(index + 1) else { return nil }
+        return HolidayCalendar.date(fromArgument: arguments[index + 1])
+    }
+
+    /// Whether these arguments hold the Moon at all.
+    static func isHeld(by arguments: [String]) -> Bool {
+        arguments.contains(argument) || date(from: arguments) != nil
+    }
+
     /// The bundled GIF it holds (`DemoMedia.files`).
     static let fileName = "moon-phases.gif"
 
@@ -230,21 +245,22 @@ nonisolated enum DemoMoon {
     }
 
     /// This run's hold, made the first time the GIF is served, for the
-    /// demo's date then (`DemoClock.now`).
+    /// demo's date then (`DemoClock.now`), or `--demo-moon-date`'s.
     private static let today = Mutex<Hold??>(nil)
 
     /// The GIF to serve for `data` (the bundled moon GIF) in this run.
     static func todaysGIF(from data: Data) -> Data? {
         today.withLock { cached in
             if let cached { return cached?.data }
-            let hold = hold(data, at: DemoClock.now)
+            let date = date(from: ProcessInfo.processInfo.arguments) ?? DemoClock.now
+            let hold = hold(data, at: date)
             cached = .some(hold)
             if let hold {
                 let line = String(
                     format: "demo: the moon GIF holds frame %d of %d (%.0f%% lit, %@) for the Moon on %@: %.0f%% lit, %@, %.1f days old\n",
                     hold.frame.index, hold.frameCount, hold.frame.litFraction * 100,
                     hold.frame.showsSide ? (hold.frame.litOnRight ? "lit on the right" : "lit on the left") : "no side shown",
-                    ISO8601DateFormatter().string(from: DemoClock.now), hold.phase.illuminatedFraction * 100,
+                    ISO8601DateFormatter().string(from: date), hold.phase.illuminatedFraction * 100,
                     hold.phase.isWaxing ? "waxing" : "waning", hold.phase.age
                 )
                 FileHandle.standardError.write(Data(line.utf8))
