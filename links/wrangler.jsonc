@@ -16,8 +16,7 @@
     {
       "binding": "DB",
       "database_name": "vela-links",
-      // `wrangler d1 create vela-links` prints the real one (README.md).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "756c59e4-0e3e-4680-ba5d-11d3e70955ec",
       "migrations_dir": "migrations"
     }
   ],
