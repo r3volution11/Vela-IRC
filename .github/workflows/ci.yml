@@ -15,6 +15,10 @@ jobs:
   # request that changes only docs no test reads skips the Mac jobs, and
   # one that leaves screen code alone skips the hour-long iOS audit.
   # Pushes to main, next and vela-2 always run everything.
+  #
+  # And where the Mac jobs run: GitHub's runners (xcode-27), or, for a pull
+  # request from this repository while local CI is on, the maintainer's Mac,
+  # each job in a throwaway VM (.github/actions/mac-runner, scripts/ci-runner).
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -23,11 +27,19 @@ jobs:
       app: ${{ steps.decide.outputs.app }}
       ui: ${{ steps.decide.outputs.ui }}
       site: ${{ steps.decide.outputs.site }}
+      mac: ${{ steps.where.outputs.mac }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           filter: blob:none
+
+      - name: Where the Mac jobs run
+        id: where
+        uses: ./.github/actions/mac-runner
+        with:
+          local-ci: ${{ vars.LOCAL_CI }}
+          heartbeat: ${{ vars.LOCAL_CI_HEARTBEAT }}
 
       - name: Check the rules
         run: node --test scripts/ci-changes.test.mjs
@@ -43,7 +55,7 @@ jobs:
     name: Build & test
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     # About 20 minutes by 2.0; room for a slow runner.
     timeout-minutes: 40
     steps:
@@ -59,15 +71,21 @@ jobs:
       - name: Bundled Alfred workflow
         run: scripts/update-alfred-workflow.sh --check
 
+      # GitHub's runners only: a cache built there, at another path, doesn't
+      # help a local VM, and one saved by a pull request serves only it.
       - name: Cache SwiftPM
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: Packages/VelaKit/.build
           key: spm-${{ runner.os }}-${{ hashFiles('Packages/VelaKit/Package.resolved') }}
           restore-keys: spm-${{ runner.os }}-
 
+      # Each test step's output goes to a file first (scripts/ci-log.sh),
+      # which is printed as it grows: a runner slow to read the log then
+      # never holds up a test writing to it (#238).
       - name: Package tests
-        run: swift test --package-path Packages/VelaKit
+        run: scripts/ci-log.sh build/logs/package-tests.log swift test --package-path Packages/VelaKit
 
       - name: Build app
         run: |
@@ -140,14 +158,14 @@ jobs:
 
   # The modules that also run on iOS (the VelaKit-Core scheme), built and
   # tested on an iPhone Simulator. The simulator is booted first, so its
-  # start-up (several seconds on a 3-core runner) doesn't eat into the
+  # start-up (several seconds on GitHub's 3-core runner) doesn't eat into the
   # tests' timeouts.
   ios-core:
     name: iOS core
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
-    # Builds everything from scratch on a 3-core VM: about 30 minutes by
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
+    # Builds everything from scratch on GitHub's 3-core VM: about 30 minutes by
     # 2.0, up from 15 in 1.6.
     timeout-minutes: 45
     steps:
@@ -169,7 +187,7 @@ jobs:
       - name: Core tests on iOS
         working-directory: Packages/VelaKit
         run: |
-          xcodebuild test \
+          ../../scripts/ci-log.sh ../../build/logs/ios-core-tests.log xcodebuild test \
             -scheme VelaKit-Core \
             -destination "id=$SIMULATOR" \
             -derivedDataPath ../../build/DerivedData-iOS \
@@ -200,8 +218,8 @@ jobs:
     name: iOS accessibility audit
     needs: changes
     if: needs.changes.outputs.ui == 'true'
-    runs-on: xcode-27
-    timeout-minutes: 75
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v5
 
@@ -248,10 +266,12 @@ jobs:
       # Dec 26 the runner couldn't quit the app between two tests ("Failed
       # to terminate") before the next one could start, and the rerun
       # passed. An audit finding fails both times, so it still fails here.
+      # The limit is for a hang: 65 audits took 48 minutes on Dec 30, with
+      # two of them run again, and the old 50 cut the job off as it ended.
       - name: Accessibility audit on iPhone
-        timeout-minutes: 50
+        timeout-minutes: 70
         run: |
-          xcodebuild test-without-building \
+          scripts/ci-log.sh build/logs/ios-accessibility-audit.log xcodebuild test-without-building \
             -project Vela.xcodeproj \
             -scheme Vela-iOS \
             -configuration Debug \
@@ -285,7 +305,7 @@ jobs:
     name: Mac accessibility audit
     needs: changes
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.changes.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     # Builds the app from scratch, then about 10 minutes of audits.
     timeout-minutes: 55
     steps:
@@ -302,7 +322,7 @@ jobs:
       - name: Accessibility audit on the Mac
         timeout-minutes: 45
         run: |
-          xcodebuild test \
+          scripts/ci-log.sh build/logs/mac-accessibility-audit.log xcodebuild test \
             -project Vela.xcodeproj \
             -scheme Vela-macOS-UITests \
             -destination 'platform=macOS' \

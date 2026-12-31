@@ -157,11 +157,18 @@ nonisolated public struct LocalModelDetector: Sendable {
 
     /// One server: running when its model list answers with JSON.
     func probe(_ server: LocalModelServer) async -> LocalServerState {
+        (try? await ask(server)) ?? .notRunning
+    }
+
+    /// `probe`'s request, throwing the session's `URLError` when nothing
+    /// answered: a closed port's `.cannotConnectToHost` at once, or
+    /// `.timedOut` once `requestTimeout` runs out. Tests tell them apart.
+    func ask(_ server: LocalModelServer) async throws -> LocalServerState {
         let base = baseURLs[server] ?? server.baseURL
         var request = URLRequest(url: base.appending(path: "models"), timeoutInterval: requestTimeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        guard let (data, response) = try? await session.data(for: request),
-              let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
               let page = try? JSONDecoder().decode(JSONValue.self, from: data), page.objectValue != nil
         else { return .notRunning }
         return .running(models: OpenAICompatibleAPI.models(in: page))

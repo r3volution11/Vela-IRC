@@ -99,14 +99,14 @@ From Search or Commands: **Media: Play Videos Inline**, **Compact Videos** and *
 
 ::: device touch
 - **Expand** a playing video with the button in its top-right corner, or touch and hold it and choose **Expand Video**. It fills Vela's screen and keeps playing. Tap outside the video, or **Return**, to put it back in the conversation.
-- **Full screen** still works: the player's own full-screen button fills the screen.
+- **Full screen** still works: the player's own full-screen button fills the screen, and its **×** puts the video back in the conversation, as it was.
 - **Drag along its timeline** to skip through it. A drag that starts on a playing YouTube, Vimeo, Twitch or Streamable video is the video's, so on iPhone it never brings in the sidebar or the member list: swipe on the messages around it for those.
 - **×** (or **Stop Video** when you touch and hold it) closes the player and brings the thumbnail back.
 - **Sound, even on silent.** A video you play has sound even with the Ring/Silent switch set to silent, as in other video apps, and music playing in another app pauses for it, and can carry on once the video stops. A GIF, which has no sound, changes nothing.
 :::
 
 - **One at a time.** Starting a video pauses any other one that's playing. A Reddit "GIF" isn't counted: it keeps looping, like any GIF.
-- **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was; press play to carry on.<Device mac> Closing the window stops every video.</Device>
+- **Out of sight, paused.** A video pauses when you scroll it out of view or switch to another conversation. It stays right where it was: come back and it's as you left it, with its controls out of the way until you <Device mac>point at it</Device><Device touch>tap it</Device>. Press play to carry on.<Device mac> Closing the window stops every video.</Device>
 
 Vela keeps up to three players loaded. Starting a fourth closes the one you used least recently. When you press **▶** on a video Vela closed, this way or because the window closed, it picks up where you left off. A Twitch clip or a Streamable video starts over, since those players can't start part way in, and so does a video you closed with **×**.
 
@@ -141,7 +141,7 @@ On iPhone and iPad, tapping an image or a GIF shows it full screen, over everyth
 - **Zoom** by pinching, or double-tap (double-tap again to fit). Drag to look around a zoomed image.
 - **Close** it by swiping up or down, or with **Close** at the top left.
 - **Tap the image** to show or hide its buttons: **Play** or **Pause** for an animation, **Copy Image** (**Copy Link** for a GIF from a GIF site), **Open in Browser**, and **Share**, whose sheet can save the image to Photos.
-- **With a keyboard,** <kbd>⌘+</kbd> and <kbd>⌘−</kbd> zoom, <kbd>⌘0</kbd> shows the actual size and <kbd>Esc</kbd> closes it.
+- **With a keyboard,** <kbd>⌘+</kbd> and <kbd>⌘−</kbd> zoom, <kbd>⌘0</kbd> shows the actual size and <kbd>Esc</kbd> or <kbd>⌘W</kbd> closes it. The viewer has the keys while it's open, even when they were in the message box, so nothing you type goes in behind it, and closing it gives them back. Another command, such as <kbd>⌘P</kbd> or <kbd>⇧⌘]</kbd>, closes the viewer first, so you see what it does.<Device ipad> In the menu bar, <kbd>⌘W</kbd> is **File → Close Image** while it's open.</Device>
 - **With VoiceOver,** the image is read as the conversation reads it. Swipe up or down on it to zoom, or use its **Zoom In**, **Zoom Out** and **Actual Size** actions; the escape gesture closes it. With VoiceOver or Switch Control on, the buttons stay.
 
 On a Mac, clicking an image opens it full size over Vela's window; <kbd>Esc</kbd>, or a click outside it, closes it.

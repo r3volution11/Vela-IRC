@@ -271,6 +271,7 @@ struct FoldedTilesButton: View {
         .accessibilityLabel(Self.label(place: place, hidden: hidden))
         .accessibilityValue(Self.value(hidden: hidden))
         .accessibilityHint("The tiles don't fit the window, so one shows at a time. Opens a menu of the others.")
+        .pressOpensMenu(identifier: "folded-tiles-menu")
     }
 
     /// What VoiceOver says for the control: "Tiles, 1 of 2", then what's

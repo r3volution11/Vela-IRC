@@ -316,8 +316,11 @@ final class PickerHost {
         try await Task.sleep(for: .milliseconds(milliseconds / 2))
     }
 
-    /// Waits up to `seconds` for `condition`.
-    func wait(_ seconds: Double = 3, until condition: () -> Bool) async throws -> Bool {
+    /// Waits up to `seconds` of running time for `condition`. The limit is
+    /// for a hang, not the speed expected: a busy CI runner can take
+    /// seconds to open the picker (#252), and a condition that holds ends
+    /// the wait at once.
+    func wait(_ seconds: Double = 30, until condition: () -> Bool) async throws -> Bool {
         await RunningDeadline.wait(timeout: .seconds(seconds), every: .milliseconds(30), until: condition)
     }
 

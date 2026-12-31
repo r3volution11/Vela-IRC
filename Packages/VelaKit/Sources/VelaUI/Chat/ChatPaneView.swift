@@ -1050,6 +1050,7 @@ private struct CompactMoreMenu: View {
         }
         #endif
         .accessibilityLabel(unread > 0 ? "More, \(unread) new in Activity" : "More")
+        .pressOpensMenu(identifier: "compact-more-menu")
     }
 }
 

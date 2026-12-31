@@ -86,13 +86,14 @@ A change is done when all of these hold. Say in the commit or pull request what 
 - **Run what you changed, not everything:** the suites for the code you changed and for what depends on it. The full suite (over 3,000 tests, several minutes) is for cross-cutting changes: session and model code in VelaCore, settings plumbing, persistence, or a merge of a lot of work.
 - **Tests are silent.** App code beeps through `Beep.play()`, never `NSSound.beep()`, and a test target that opens windows links `VelaTestSupport` ([Tests](CONTRIBUTING.md#tests)).
 - **Never take the focus.** People keep working while tests, benchmarks and screenshot runs go:
-  - Launch builds with `open -g` (and `--no-activate`).
+  - Launch builds with `open -g`, and demo runs with `--no-activate`, which also keeps a sheet from bouncing Vela Dev in the Dock. It works only with `--demo`.
   - Keep automation windows visible with `orderFrontRegardless()`, never `NSApp.activate`.
   - Never open Simulator.app. Boot and delete your own simulators by UDID, and never run `simctl shutdown all`.
 
   When something truly needs the focus, say so and ask first. The Mac accessibility audit (`Vela-macOS-UITests`) takes the keyboard and pointer, so it runs only in CI or in a VM, never on a Mac someone is using.
-- **Wait for conditions, and size limits to a hang.** Poll with `RunningDeadline` (`waitUntil` in the VelaCore tests); never sleep and then check once. A time limit guards against a hang (say 30–60 seconds), not the speed you expect: CI runs on a small, slow virtual Mac.
+- **Wait for conditions, and size limits to a hang.** Poll with `RunningDeadline` (`waitUntil` in the VelaCore tests); never sleep and then check once. A time limit guards against a hang (say 30–60 seconds), not the speed you expect: GitHub's CI runner is a small, slow virtual Mac.
 - **CI's Mac has Reduce Motion and Reduce Transparency on** (its iOS Simulator doesn't). A test that fails only on CI may have found a real Reduce Motion bug: rerun it locally with those settings on before calling it a flake.
+- **Mind the VMs.** A Mac runs at most two macOS VMs at once, and local CI's job VMs (`vela-ci-job-…`) count. Check `tart list` before starting one, and wait when two are running. Never stop or delete a VM you didn't start.
 - More quirks, such as the iOS Simulator's keyboard and macOS 26's selectable text, are in [Packages/VelaKit/AGENTS.md](Packages/VelaKit/AGENTS.md#test-quirks).
 
 ## Git, Branches and Pull Requests
@@ -107,13 +108,14 @@ A change is done when all of these hold. Say in the commit or pull request what 
   - Commit verified work in small steps.
   - Put a docs step in every plan and every brief you hand another agent, with the whole site as its scope, not a list of pages ([Done Means](#done-means), item 5).
   - Never force-push or rewrite published history, and push to `main` or `next` only when the maintainer asks.
-  - After pushing, check that CI passed (`gh run list --branch <branch>`), and fix or explain a failure before moving on. CI runs on pushes to `main`, `next` and `vela-2`, and on pull requests, so open a draft pull request to test another branch. A pull request runs only the jobs its files need: docs alone skip the Mac jobs ([What CI Runs](CONTRIBUTING.md#what-ci-runs)).
+  - After pushing, check that CI passed (`gh run list --branch <branch>`), and fix or explain a failure before moving on. CI runs on pushes to `main`, `next` and `vela-2`, and on pull requests, so open a draft pull request to test another branch. A pull request runs only the jobs its files need: docs alone skip the Mac jobs ([What CI Runs](CONTRIBUTING.md#what-ci-runs)). Its Mac jobs run on the maintainer's Mac, in throwaway VMs, while local CI is on, and on GitHub's runners otherwise; "What changed" says which ([Where the Mac Jobs Run](CONTRIBUTING.md#where-the-mac-jobs-run)).
 
 ## Maintainer Only
 
 Contributors and agents don't run these unless the maintainer asks: they publish, sign, or act on shared accounts.
 
 - **Releases.** `scripts/release.sh --publish`, `scripts/release-store.sh --upload` and `scripts/testflight.sh`, and anything that changes the update feed, App Store Connect or GitHub releases. A build is uploaded only when the maintainer says so. Each upload gets What to Test notes (written by hand for a build people will try, in the short format of `RELEASE-NOTES.md`; otherwise its version's section of `RELEASE-NOTES.md`) and a `testflight/<version>-<build>` tag ([TestFlight](docs/RELEASING.md#testflight)).
+- **Local CI.** `scripts/ci-runner/ctl.sh` (but `status` and `logs`) and `scripts/ci-runner/build-image.sh`: they decide where everyone's pull requests run, and register runners ([scripts/ci-runner/README.md](scripts/ci-runner/README.md)). A contributor runs them on their own Mac for their own fork only ([Running CI on Your Own Mac](CONTRIBUTING.md#running-ci-on-your-own-mac)).
 - **Secrets** stay in the maintainer's password manager and in private temporary files: the GIF search (KLIPY) key, the App Store Connect key and the update signing key. Never print, log or commit them, or copy them into a VM. Never turn off commit signing to get past a locked keychain.
 - **Release testing** runs the preflight, and the tests on the oldest supported macOS (26.x) and on 27.0 in VMs ([Before each release](docs/RELEASING.md#before-each-release)).
 

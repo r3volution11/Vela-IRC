@@ -14,8 +14,10 @@ import VelaTheme
 /// A window that answers as the key window does, without being made key
 /// (which would take the focus from whatever you're working in), so the
 /// keyboard focus behaves as in the window someone is typing in.
+/// `answersAsKey` off, it answers as a window in the background does.
 final class KeyLikeWindow: NSWindow {
-    override var isKeyWindow: Bool { true }
+    var answersAsKey = true
+    override var isKeyWindow: Bool { answersAsKey }
     override var canBecomeKey: Bool { true }
 }
 

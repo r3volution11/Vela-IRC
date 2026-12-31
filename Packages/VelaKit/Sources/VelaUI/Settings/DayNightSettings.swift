@@ -56,6 +56,7 @@ struct DayNightSection: View {
                 app.daylight.use(place)
             }
             .sheetCorners()
+            .takesKeysFromBehind()
         }
     }
 

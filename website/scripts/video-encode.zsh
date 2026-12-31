@@ -16,9 +16,11 @@
 : ${VELA_VIDEO_FPS:=60}
 # Clips that ship inside the app too (What's New's), smaller: CRF 30,
 # which at 60 fps keeps their text as sharp to the eye as 28 did at 30
-# and a release's four under 2.5 MB. Demo mode's own clip too.
+# and a release's four under 2.5 MB: 2.5's and 2.7's (2.6's two were
+# 26), and demo mode's own clip.
 typeset -gA clip_crf=(
   mac-tiles 30 ipad-tiles 30 mac-find-in-conversation 30 mac-search-or-commands 30
+  mac-window-sizes 30 mac-nick-width 30
   mac-demo-rail-narrow 30
 )
 

@@ -406,6 +406,7 @@ struct MessageListView: View {
         .sheet(item: Binding(get: { controller.selectingText }, set: { controller.selectingText = $0 })) { line in
             MessageTextSheet(line: line)
                 .sheetCorners()
+                .takesKeysFromBehind()
         }
         #endif
         .environment(controller)

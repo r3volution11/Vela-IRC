@@ -22,18 +22,39 @@ import VelaTheme
 /// or down on it zoom (it's adjustable), and its actions are Zoom In, Zoom
 /// Out and Actual Size; the escape gesture closes. With VoiceOver or Switch
 /// Control on, the buttons stay. A keyboard has Esc to close and ⌘+, ⌘−
-/// and ⌘0 to zoom. With Reduce Transparency the backdrop and the button
+/// and ⌘0 to zoom: the viewer takes the keys as it opens, and gives them
+/// back as it closes. With Reduce Transparency the backdrop and the button
 /// panel are solid.
 @MainActor
 enum ImageViewer {
     private static weak var controller: UIViewController?
+    /// What had the keys as the viewer opened, such as the message box or
+    /// the messages: the viewer takes them (`ViewerKeyResponderView`), and
+    /// closing it gives them back.
+    private static weak var keysBefore: UIView?
+
+    /// Whether the viewer is open: a command from the menu bar closes it
+    /// first (`MenuInvocation`).
+    static var isShowing: Bool { controller != nil }
+
+    /// Whether the viewer is open, for the menu bar to follow: File →
+    /// Close Tab (⌘W) says Close Image while it is
+    /// (`VelaCommandCatalog.closeTab(inMainWindow:)`).
+    static let presence = Presence()
+
+    @Observable @MainActor
+    final class Presence {
+        fileprivate(set) var isShowing = false
+    }
 
     static func present(_ item: ImageViewerItem, theme: ResolvedTheme, reduceMotion: Bool) {
         dismiss(animated: false)
         guard let presenter = topViewController() else { return }
+        keysBefore = (UIResponder.velaFirstResponder as? UIView).flatMap { $0 is UIWindow ? nil : $0 }
         let root = TouchImageViewerView(item: item, onClose: { dismiss() })
             .environment(\.theme, theme)
             .accessibilityPreferences()
+            .onDisappear { disappeared() }
         let host = UIHostingController(rootView: root)
         host.view.backgroundColor = .clear
         host.modalPresentationStyle = .overFullScreen
@@ -43,12 +64,30 @@ enum ImageViewer {
         host.overrideUserInterfaceStyle = theme.kind == .dark ? .dark : .light
         presenter.present(host, animated: !reduceMotion)
         controller = host
+        presence.isShowing = true
     }
 
     static func dismiss(animated: Bool = true) {
         guard let controller else { return }
         self.controller = nil
-        controller.dismiss(animated: animated && !Platform.reducesMotion)
+        presence.isShowing = false
+        let keys = keysBefore
+        keysBefore = nil
+        controller.dismiss(animated: animated && !Platform.reducesMotion) {
+            // Unless what had them has gone, or something else took them.
+            let now = UIResponder.velaFirstResponder
+            guard let keys, keys.window != nil, now == nil || now is UIWindow else { return }
+            _ = keys.becomeFirstResponder()
+        }
+    }
+
+    /// Gone without `dismiss`, as when what it was over went: no longer
+    /// showing. (Gone by `dismiss`, it already isn't; a viewer that
+    /// replaced it still is.)
+    private static func disappeared() {
+        guard controller?.presentingViewController == nil else { return }
+        controller = nil
+        presence.isShowing = false
     }
 
     /// The share sheet for what's showing: an image as its file (so it
@@ -244,9 +283,14 @@ private struct TouchImageViewerView: View {
 
     /// Esc to close and ⌘+, ⌘− and ⌘0 to zoom, for a keyboard. They're on
     /// buttons nobody sees (and VoiceOver skips): the visible ones come and
-    /// go with a tap, and there are none for zooming.
+    /// go with a tap, and there are none for zooming. The viewer takes the
+    /// keys as it opens (`ViewerKeyResponder`): otherwise they'd stay with
+    /// the message box behind it, and so would these shortcuts.
     private func keyboardCommands(fitted: CGSize, in size: CGSize) -> some View {
         ZStack {
+            ViewerKeyResponder()
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
             Button("Close", action: onClose)
                 .keyboardShortcut(.cancelAction)
                 .shortcutOnly()
@@ -489,6 +533,68 @@ private struct TouchImageViewerView: View {
         let size = item.pixelSize
         let bytes = ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file)
         return "\(Int(size.width)) × \(Int(size.height)) · \(bytes) · \(EmbedActions.displayHost(item.linkURL))"
+    }
+}
+
+/// The viewer's first responder, so a keyboard's keys come to the viewer.
+///
+/// UIKit leaves the keys where they were when a view controller is
+/// presented over another: in the message box, with a keyboard, so the
+/// viewer's Esc, ⌘+, ⌘− and ⌘0 went to the message box behind it, and so
+/// did what was typed, Tab completing a nick there (#206). Becoming the
+/// first responder puts the viewer, and the shortcuts above this view, in
+/// the keys' way; `ImageViewer.dismiss` gives them back.
+private struct ViewerKeyResponder: UIViewRepresentable {
+    func makeUIView(context: Context) -> ViewerKeyResponderView {
+        ViewerKeyResponderView()
+    }
+
+    func updateUIView(_ view: ViewerKeyResponderView, context: Context) {}
+}
+
+final class ViewerKeyResponderView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
+
+    /// Tab and ⇧Tab, kept here. UIKit presents the viewer over the window
+    /// (`.overFullScreen`), not in place of what's behind it, and on iPad
+    /// the system's Tab focus didn't stay in it: Tab moved the keys behind
+    /// it, to whatever there could take them, such as the nick suggestion
+    /// over the message box (iPadOS 26) or a message's selectable text
+    /// (iPadOS 27). The viewer's Esc and zoom keys stopped working, and
+    /// from the suggestion another Tab or two reached the message box,
+    /// completed the nick, and put what was typed next in behind the
+    /// viewer. The viewer has nothing for Tab to move to: its buttons are
+    /// for touch, VoiceOver, Switch Control and Full Keyboard Access, which
+    /// keep to it (`isModal`). Sheets keep Tab in themselves already.
+    override var keyCommands: [UIKeyCommand]? { Self.tabCommands }
+
+    private static let tabCommands: [UIKeyCommand] = ([[], .shift] as [UIKeyModifierFlags]).map { modifiers in
+        let command = UIKeyCommand(input: "\t", modifierFlags: modifiers, action: #selector(keepTab))
+        command.wantsPriorityOverSystemBehavior = true
+        return command
+    }
+
+    @objc private func keepTab() {}
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window != nil else { return }
+        // On the next turn: never while SwiftUI is updating the window.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil, !self.isFirstResponder else { return }
+            _ = self.becomeFirstResponder()
+        }
     }
 }
 

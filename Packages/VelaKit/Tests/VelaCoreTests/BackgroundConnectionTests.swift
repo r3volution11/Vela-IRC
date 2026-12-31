@@ -17,8 +17,14 @@ import VelaTestKit
 /// Vela quits every network and reconnects, as it always did. (The app
 /// reports the suspension at the end of `BackgroundGrace`; these tests
 /// call what it ends up calling.)
+///
+/// Every wait counts only time the test could run (`waitUntil`,
+/// `RunningDeadline.holds`). A hang still fails, after 30 seconds of
+/// running time, but a stalled run doesn't: on CI's iOS Simulator the
+/// whole run once stopped for more than a minute while its output went
+/// unread, and the suite's wall-clock limit failed all ten tests (#238).
 @MainActor
-@Suite("Connections kept open in the background", .timeLimit(.minutes(1)))
+@Suite("Connections kept open in the background")
 struct BackgroundConnectionTests {
     /// Whether the server answers PING: a connection that died while Vela
     /// was suspended, without a word, doesn't.
@@ -169,16 +175,14 @@ struct BackgroundConnectionTests {
         #expect(!session.serverBuffer.lines.contains { $0.text.hasPrefix("Reconnecting in") })
         // Past the backoff's 2 seconds or so: nothing connects until Vela
         // is back.
-        try await Task.sleep(for: .seconds(3))
-        #expect(fixture.factory.transports.count == 1)
+        #expect(await RunningDeadline.holds(for: .seconds(3)) { fixture.factory.transports.count == 1 })
 
         app.systemDidResume()
         // Connecting clears the error at once.
         #expect(session.lastError == nil)
         try await waitUntil { session.isConnected }
         #expect(fixture.factory.transports.count == 2)
-        try await Task.sleep(for: .seconds(3))
-        #expect(fixture.factory.transports.count == 2, "once")
+        #expect(await RunningDeadline.holds(for: .seconds(3)) { fixture.factory.transports.count == 2 }, "once")
         #expect(session.isConnected)
     }
 
@@ -196,20 +200,18 @@ struct BackgroundConnectionTests {
         // A live connection isn't checked.
         let pings = fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count
         app.networkPathUpdated(changed: true)
-        try await Task.sleep(for: .seconds(1))   // What would have gone out by now.
-        #expect(fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count == pings)
+        // For as long as a check would take to go out.
+        #expect(await RunningDeadline.holds(for: .seconds(1)) { fixture.first.sentLines.filter { $0.hasPrefix("PING ") }.count == pings })
         // One that closed doesn't connect.
         fixture.first.finish(throwing: IRCTransportError.connectionFailed("Software caused connection abort"))
         try await waitUntil { session.connectionState == .disconnected }
         app.networkPathUpdated(changed: false)
         app.networkPathUpdated(changed: true)
-        try await Task.sleep(for: .seconds(1))
-        #expect(fixture.factory.transports.count == 1)
+        #expect(await RunningDeadline.holds(for: .seconds(1)) { fixture.factory.transports.count == 1 })
 
         app.systemDidResume()
         try await waitUntil { session.isConnected }
-        try await Task.sleep(for: .seconds(1))
-        #expect(fixture.factory.transports.count == 2, "once")
+        #expect(await RunningDeadline.holds(for: .seconds(1)) { fixture.factory.transports.count == 2 }, "once")
     }
 
     /// Away from a suspension, a network change still checks each
@@ -240,8 +242,7 @@ struct BackgroundConnectionTests {
         app.systemDidResume()
 
         try await waitUntil { session.isConnected }
-        try await Task.sleep(for: .seconds(3))
-        #expect(fixture.factory.transports.count == 2)
+        #expect(await RunningDeadline.holds(for: .seconds(3)) { fixture.factory.transports.count == 2 })
     }
 
     /// The check and a network change's check both find the connection
@@ -260,8 +261,7 @@ struct BackgroundConnectionTests {
         session.networkPathChanged()
 
         try await waitUntil { session.isConnected && fixture.factory.transports.count == 2 }
-        try await Task.sleep(for: .seconds(3))
-        #expect(fixture.factory.transports.count == 2)
+        #expect(await RunningDeadline.holds(for: .seconds(3)) { fixture.factory.transports.count == 2 })
         #expect(session.isConnected)
     }
 
@@ -293,8 +293,8 @@ struct BackgroundConnectionTests {
         app.systemWillSuspend()
         app.systemDidResume()
 
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(session.connectionState == .disconnected)
-        #expect(fixture.factory.transports.count == 1)
+        #expect(await RunningDeadline.holds(for: .milliseconds(500)) {
+            session.connectionState == .disconnected && fixture.factory.transports.count == 1
+        })
     }
 }

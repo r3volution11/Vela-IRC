@@ -445,7 +445,7 @@ export const FEATURES = {
     home: ['guide/accessibility'],
     code: [
       ui('Settings/AccessibilityPane.swift'),
-      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea,ShortcutOnly}.swift'),
+      ui('Foundation/{AccessibilityEnvironment,SystemContrast,TextSizeSupport,StatusAnnouncement,KeyboardFocusArea,FocusArea,ShortcutOnly,NamedMenuLabel,MenuPress}.swift'),
       ui('Chat/Messages/{MessageAccessibility,MessageRotors,MessageKeyboard,MessageKeyboardTouch}.swift'),
       ui('Components/AccessibilityDefaultAction.swift'),
       kit('VelaTheme/{ColorBlindNickPalette,ColorVision}.swift'),
@@ -524,7 +524,7 @@ export const INTERNAL = [
   ui('Notices/**'),
   ui('Components/{NoticeCapsule,ThemedScroller}.swift'),
   ui('Resources/DemoMedia/**'),
-  ui('Foundation/{Beep,DemoArguments,DemoMedia,MemoryPressure,PickedFiles,Platform,ScrollBenchmark,ScrollBenchmarkMedia,ScrollBenchmarkTouch,SnapshotSupport,UIState}.swift'),
+  ui('Foundation/{Beep,DemoArguments,DemoMedia,DemoMoon,MemoryPressure,PickedFiles,Platform,ScrollBenchmark,ScrollBenchmarkMedia,ScrollBenchmarkTouch,SnapshotSupport,UIState}.swift'),
   core('{VelaCore,AppModel,Models,PendingWork,BufferScopeList,WindowNotices,DemoClock,DemoContent,DemoContent+Busy,DemoScratch,DevSimulator,ScrollBenchmarkContent}.swift'),
   store('{AppPaths,FileSupport,LaunchRecord}.swift'),
   kit('VelaFoundation/{DeviceWords,EditDistance}.swift'),

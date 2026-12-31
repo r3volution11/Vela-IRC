@@ -112,7 +112,7 @@ To check that a run is silent, watch the alert sounds macOS plays while it runs.
 
 ### What CI Runs
 
-CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on a small, slow virtual Mac: Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour. So a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
+CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`, `next` and `vela-2`. Its Mac jobs run on GitHub's `xcode-27` runner, a small, slow virtual Mac: there Build & test and iOS core take about half an hour each, and the iOS accessibility audit about an hour, and GitHub runs only one or two of them at a time. A pull request's Mac jobs can run on the maintainer's Mac instead ([Where the Mac Jobs Run](#where-the-mac-jobs-run)), and you can run CI on your own Mac ([Running CI on Your Own Mac](#running-ci-on-your-own-mac)). Either way, a pull request runs only the jobs its files need. The first job, "What changed", decides with `scripts/ci-changes.mjs`:
 
 | Job | On a pull request, it runs when the change touches |
 | --- | --- |
@@ -121,6 +121,101 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 | Website | `website/`, `RELEASE-NOTES.md` (the changelog page), `CHANGELOG.md`, `docs/` and the Swift sources, which the generated reference pages read |
 
 Pushes always run every job, so whatever a pull request skipped still runs on the branch it merges into. Some docs are read by Swift tests, so changing them runs the app's jobs: `RELEASE-NOTES.md` (What's New, and the test that keeps each release's notes short) and `CHANGELOG.md` (whose releases it must match), `docs/THEMES.md` (the theme token table), `website/terms.md` (the terms the app shows) and `website/reference/media-sites.md`. When you add a test that reads another file outside `Packages/`, add the file to `isDocsOnly` in `scripts/ci-changes.mjs`. Its tests, which CI runs first (`node --test scripts/ci-changes.test.mjs`), find most such files themselves. To see what a branch would run: `BASE=origin/next node scripts/ci-changes.mjs`.
+
+The Mac jobs' test steps write their output to a file and print it from there as it grows (`scripts/ci-log.sh`), about a second behind. A runner that's slow to read a step's output then holds up only the printing, never a test writing it, which once stopped all of VelaCoreTests for over a minute ([#238](https://github.com/r3volution11/Vela-IRC/issues/238)). Run a new test step the same way.
+
+#### Where the Mac Jobs Run
+
+While the maintainer has it switched on, a pull request's Mac jobs run on the maintainer's Mac, each in a throwaway [Tart](https://github.com/openai/tart) VM made to match GitHub's `xcode-27` image, rather than waiting for GitHub's runners ([scripts/ci-runner/README.md](scripts/ci-runner/README.md)). "What changed" decides that too, with `.github/actions/mac-runner`, and its summary says which it chose and why. They run on the Mac when all of these hold:
+
+- local CI is on: the `LOCAL_CI` repository variable is `on`;
+- the Mac's runner was heard from in the last 15 minutes (`LOCAL_CI_HEARTBEAT`), so a Mac that's asleep or away never holds a pull request up;
+- the pull request comes from a branch of this repository. A fork's runs on GitHub's runners, always; to skip the wait, run CI on your own Mac first ([Running CI on Your Own Mac](#running-ci-on-your-own-mac)).
+
+Pushes to `main`, `next` and `vela-2`, the weekly media check and manual runs stay on GitHub's runners, so everything is still checked on GitHub's own image once it merges. The Mac runs one job at a time, and a pull request that runs every job takes about an hour there: Build & test about 16 minutes, iOS core 5, the Mac audit 10 and the iOS audit 25. On GitHub the same jobs take over two hours of runner time (31, 27, 17 and 57 minutes), after waiting an hour or more, on a busy day, for a runner.
+
+What's different on the Mac's VM:
+
+- **It's faster and bigger:** 8 CPUs and 16 GB, against GitHub's 3 CPUs and 7 GB. Size every wait for a hang, not for the speed you see: a test that's only slow on GitHub's runner shows up on the push after it merges.
+- **The same Xcode and Simulator:** Xcode 27.1 (27A9275), the iOS 27.2 Simulator (24B8117) with GitHub's iPhones and iPads (the audit runs on iPhone 18 Pro), and Xcode 27.3's Simulator service, as on GitHub's image. Its macOS is 27.0 (26A428), and GitHub's 27.0.1 (26A434).
+- **The same settings:** Reduce Motion and Reduce Transparency are on in the Mac VM and off in its Simulators, as on GitHub's runner.
+- **No SwiftPM cache:** each job builds the package from scratch, which takes a few minutes there.
+
+The VMs count against Apple's limit of two macOS VMs running at once on a Mac. A job's VM is named `vela-ci-job-…`; `scripts/ci-runner/ctl.sh status` shows what's running. Never stop or delete one: wait for it.
+
+### Running CI on Your Own Mac
+
+A pull request from a fork runs its Mac jobs on GitHub's runners, never on the maintainer's Mac, and on a busy day they can take a few hours. You needn't wait for them to know whether your change passes: run the quick checks as you work, and, if you like, the whole of CI on your own fork, with its Mac jobs on your own Mac.
+
+#### The Quick Checks
+
+Most of what CI runs is a command you can run in your checkout. `BASE=upstream/next node scripts/ci-changes.mjs` says which jobs your branch needs (`origin/next` in a clone of Vela's repository).
+
+| CI job | On your Mac |
+| --- | --- |
+| Build & test | `swift test --package-path Packages/VelaKit` (or `--filter <Suite>` for the suites you touched); `xcodebuild build -project Vela.xcodeproj -scheme Vela -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO`, and the same with `-scheme Vela-AppStore`; and `scripts/update-alfred-workflow.sh --check` |
+| iOS core | `cd Packages/VelaKit && xcodebuild test -scheme VelaKit-Core -destination 'platform=iOS Simulator,name=iPhone 17'`, then, back at the top, `xcodebuild build -project Vela.xcodeproj -scheme Vela-iOS -destination 'platform=iOS Simulator,name=iPhone 17'` |
+| iOS accessibility audit | The command in [Accessibility](#accessibility), on a Simulator you've booted (about 7 minutes) |
+| Mac accessibility audit | Only in CI, or in a macOS VM ([Accessibility](#accessibility)): it takes the keyboard and the pointer |
+| Website | `cd website && npm ci && npm test && npm run docs:build && npm run docs:check` |
+
+What CI adds on top of these:
+
+- **A clean Mac:** a fresh checkout and build, with none of your Mac's settings, caches, Simulators or `Config/*.xcconfig`.
+- **GitHub's versions:** Xcode 27.1 and the iOS 27.2 Simulator, where yours may be newer.
+- **Reduce Motion and Reduce Transparency:** CI's Mac has them on (its Simulators don't). A test that fails only in CI may have found a real Reduce Motion bug: turn them on in System Settings → Accessibility and run it again.
+- **A slower machine:** GitHub's runner has 3 CPUs and 7 GB, so a wait that's only just long enough on your Mac can run out there.
+- **The Mac accessibility audit,** above.
+- **Every job once it merges:** the push to the branch it merges into runs the jobs its files didn't need, too.
+
+#### Full CI on Your Fork
+
+The runner that runs the maintainer's pull requests ([scripts/ci-runner](scripts/ci-runner/README.md)) can run your fork's, on your Mac: the same scripts, and the same `vela-ci` image, made to match GitHub's runner. With it on, a pull request inside your fork (a branch into your fork's `next`) runs every CI job it needs, its Mac jobs on your Mac, each in a throwaway VM, one after another: about an hour for a pull request that needs them all. Your Mac runs only your fork's own pull requests.
+
+You need:
+
+- **An Apple silicon Mac with 32 GB of memory or more.** Each job's VM takes 8 CPUs and 16 GB while it runs. A smaller VM works too, more slowly, with `ci_cpu` and `ci_memory` in the runner's [settings](scripts/ci-runner/README.md#settings).
+- **About 200 GB of free disk space,** for the image the build starts from (an 80 GB download), `vela-ci` itself and the Simulator runtime.
+- **About 30 minutes** to build the image, after the download.
+- **[Tart](https://github.com/openai/tart)** (`brew install openai/tools/tart`), jq (`brew install jq`, if `command -v jq` finds none) and the [GitHub CLI](https://cli.github.com), logged in as the owner of your fork (`gh auth login`, with the `repo` scope it asks for).
+- **Xcode 27.3,** the newest on GitHub's image. The build downloads the iOS 27.2 Simulator runtime with it, which Xcode 27.1 can't, and copies its Simulator service into the image, as GitHub's image has.
+
+Then:
+
+1. **Fork Vela with its `next` branch, and clone your fork.** `gh repo fork r3volution11/Vela-IRC --clone` does both: it copies every branch, and makes your fork `origin` and Vela's repository `upstream`. On github.com, untick **Copy the `main` branch only**.
+2. **Turn on your fork's workflows.** GitHub leaves a fork's off: open its **Actions** tab and choose **I understand my workflows, go ahead and enable them**.
+3. **Build the image:** `scripts/ci-runner/build-image.sh`.
+4. **Install the runner for your fork:**
+   ```sh
+   scripts/ci-runner/ctl.sh install --repo <you>/Vela-IRC
+   ```
+   Without `--repo`, it takes your checkout's `origin`. It checks that `gh` is logged in as an admin of the repository, which on a fork only its owner is, records it, and installs a launchd agent that runs the runner from then on, at every login, without a window. It says so if your fork's workflows are still off.
+5. **Check it:** `scripts/ci-runner/ctl.sh status` names your fork and says whether local CI is on.
+6. **Open a pull request in your fork,** from your branch into its `next`: `gh pr create --repo <you>/Vela-IRC --base next`. Its "What changed" job says where the Mac jobs run, and why.
+
+You set no variables by hand. The runner keeps two on your fork, which are your fork's own (Vela's repository has its own, and neither sees the other's): `LOCAL_CI`, the switch, which it sets to `on` as it starts and `off` as it stops, and `LOCAL_CI_HEARTBEAT`, the time it was last heard from, every 5 minutes. Mac jobs come to your Mac only while `LOCAL_CI` is `on` and the heartbeat is less than 15 minutes old, so while your Mac sleeps or is offline, your fork's new runs go to GitHub's runners by themselves. `gh variable list --repo <you>/Vela-IRC` shows them.
+
+While it's on:
+
+- **Apple's limit is two macOS VMs at once** on a Mac, and a job's VM is one of them. The runner runs one job at a time and never starts a VM that would make three, so a VM of your own can run beside it. With `ci_max_vms=2` in its settings, it runs two jobs at a time while no other VM is running. Its VMs are named `vela-ci-job-…`: leave them to it.
+- **Your Mac stays awake while a job runs** (not its display).
+- **Pushes run on GitHub's runners,** as on Vela's repository: pushing your fork's `next`, `main` or `vela-2`, to keep it up to date, starts a run of every job there. Cancel it if you don't need it: `gh run cancel <run> --repo <you>/Vela-IRC`.
+
+To switch it off:
+
+```sh
+scripts/ci-runner/ctl.sh off         # your fork's Mac jobs go to GitHub's runners; the runner stops, and stays off at login
+scripts/ci-runner/ctl.sh on          # back on
+scripts/ci-runner/ctl.sh uninstall   # off, and the agent removed
+```
+
+`off` deletes a job's VM if one is running, so that job fails: re-run it. The runner's [README](scripts/ci-runner/README.md#uninstall) says how to delete the image and the downloads, to get the disk space back.
+
+Only your fork's own code runs on your Mac. A pull request into your fork from anyone else's fork, or from Vela's repository, runs on GitHub's runners, and the runner cancels any run from elsewhere that asks for your Mac. For more, set your fork's **Settings → Actions → General → Approval for running fork pull request workflows from contributors** to require approval for all outside contributors. Nothing secret goes into the VMs: `gh`'s token stays on your Mac, and each VM gets only a runner configuration good for one job, on its standard input.
+
+#### Pull Requests into Vela
+
+A pull request from your fork into r3volution11/Vela-IRC runs its Mac jobs on GitHub's `xcode-27` runners, whatever your runner or the maintainer's is doing: the maintainer's Mac runs only branches of Vela's own repository, and yours only your fork's. "What changed" says so: "this isn't a pull request from this repository". A first-time contributor's run waits for the maintainer to approve it. Run your fork's CI first, and the one on GitHub usually passes the first time.
 
 ## Running on iPhone and iPad
 
@@ -138,6 +233,8 @@ The Simulator needs no Apple account. The script runs it without opening Simulat
 The demo's seven channels fit in most tab rows and sidebars, so for tests of rows that scroll, add `--demo-busy` (with `--demo`, on the Mac too). Libera.Chat, open on #vela as ever, then has 32 channels, eight of them with names of 25 characters or more, and four private conversations, and three more networks follow Ergo Testnet, six in all, two with long names. Unread lines are spread across them, with mentions of you in the middle and at the end of Libera.Chat's channels and on another network, each in Activity. With `--layout tabsOnTop`, the tab row runs past the window on every iPhone, iPad and Mac: `xcrun simctl launch <udid> io.github.r3volution11.Vela.dev --demo --demo-busy --layout tabsOnTop`. Each added conversation has a few lines and no links, so launch stays quick and nothing is fetched. Without `--demo-busy`, the demo is just as the website's screenshots and clips need it (`DemoBusyTests` holds that).
 
 Demo mode needs no network. The pictures, GIFs, videos and link cards its lines link to are files bundled with the app, in `Packages/VelaKit/Sources/VelaUI/Resources/DemoMedia`, served by `DemoMedia.swift` (which lists where each came from) to the same code that would load them from the web: the demo, its screenshots and clips, and the tests that use it work offline and look the same every time. Its links use RFC 2606 example hosts (`img.example.net`, `notes.example.org` and the like), plus velairc.app for its own page; nothing on the demo's hosts is fetched, and other links go to the network as usual. To change one, change its line in `DemoContent.swift`, its file and its entry in `DemoMedia.files` together (`DemoMediaTests` checks that every link that previews has a file and every file a link), and its credit on [the License page](website/help/license.md#screenshots) and in `THIRD_PARTY_NOTICES.md`.
+
+The GIF ada posts in #vela runs through a month of the Moon's phases, so a still catches it on whatever frame was playing. For stills, add `--demo-moon-today` (with `--demo`, on the Mac too): the GIF holds the frame for the real Moon's phase on the demo's date, today, at `--demo-clock`'s time if it's given, so every screenshot of a day shows the same Moon, and the right one. `DemoMoon.swift` measures how much of each frame is lit and on which side (NASA's frames are north up, as the Moon looks from the northern hemisphere: lit on the right while it waxes), works out the phase after Meeus's *Astronomical Algorithms*, and serves the nearest frame on the Moon's side, at the same address, as a GIF of two frames, so it still has its GIF badge. The website's screenshot scripts pass it; clips leave it off, so the GIF plays (`DemoMoonTests`).
 
 Demo mode never opens the setup guide by itself, so the welcome screen's shots stay as they are. To see it and the nickname screens (on the Mac too, and with `scripts/demo-screenshot.sh`, whose header lists every demo argument):
 
@@ -238,7 +335,7 @@ open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-ac
 cat ~/Library/Containers/io.github.r3volution11.Vela.dev/Data/tmp/AutomationSelfTest.txt
 ```
 
-`--no-activate` keeps it from taking the focus. The code is `AutomationSelfTest` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, Debug builds only.
+`--no-activate` keeps it from taking the focus, and from asking for it: on the Mac, a sheet that opens while an app is in the background makes macOS bounce its Dock icon until it's clicked, so in demo mode with `--no-activate` Vela Dev drops those requests (`AttentionRequests`). `--no-activate` works only with `--demo`. The code is `AutomationSelfTest` in `Packages/VelaKit/Sources/VelaUI/DevTools/`, Debug builds only.
 
 Channel links (`https://velairc.app/join/…`) open Vela as universal links, which macOS hands a running app as a web page's activity. `--link-self-test` hands Vela Dev one the same way, through the app's delegate, and reports which of the window's handlers got it (`receivesLinks()`), without Launch Services, so no other copy of Vela Dev sees it:
 
@@ -251,7 +348,7 @@ To see what a link opens, start Vela with `--open-url <link>`: it goes the way e
 
 ### Showing touches and keys in recordings
 
-Screen recordings don't show touches, and neither shows the keys pressed. Start Vela Dev with `--show-touches` (on the Mac, an iPhone or an iPad, in demo mode or not) and it draws them over its windows: a mark under each finger for as long as it's down (a bold white ring with a thin rainbow band inside it and a dot at the point), following a drag and fading as it lifts (XCUITest's taps and swipes too), the same mark at the pointer while a mouse button is down on the Mac, and a caption at the bottom left with the keys as they're pressed ("⌥⌘1", "⇧⌘P", "Return", and typed text as it reads). It takes no touch, click or key and never the focus, so tests and recordings run as they would without it:
+Screen recordings don't show touches, and neither shows the keys pressed. Start Vela Dev with `--show-touches` (on the Mac, an iPhone or an iPad, in demo mode or not) and it draws them over its windows: a mark under each finger for as long as it's down (a bold white ring with a thin rainbow band inside it and a dot at the point), following a drag and fading as it lifts (XCUITest's taps and swipes too), the same mark at the pointer while a mouse button is down on the Mac (on the screen as the button goes down, before the click's own work, so a click that takes a while shows its mark growing in while Vela works on it), and a caption at the bottom left with the keys as they're pressed ("⌥⌘1", "⇧⌘P", "Return", and typed text as it reads). It takes no touch, click or key and never the focus, so tests and recordings run as they would without it:
 
 ```sh
 open -g -n build/DerivedData/Build/Products/Debug/Vela.app --args --demo --no-activate --show-touches
@@ -395,7 +492,7 @@ Then <Device mac>click</Device><Device touch>tap</Device> **Join**.
 - **Screenshots:** `<Screenshot src="/screenshots/<name>.webp" alt="…" caption="…" />` names the Mac's picture; the iPhone and iPad versions are found by name, `screenshots/ios/iphone-<name>.webp` and `ios/ipad-<name>.webp` (made by `website/scripts/screenshots-ios.sh`), framed like the device. With `light="/screenshots/<other>.webp"`, the light versions follow the same rule (`ios/iphone-<other>.webp`). `alt-iphone`, `alt-ipad`, `caption-iphone` and `caption-ipad` describe them when the Mac's words don't fit. `devices="mac"` marks a screen only the Mac has (the theme editor); a screenshot inside a device block takes the block's devices. A device whose picture isn't made yet shows the Mac's, labeled "On the Mac". A picture already made for one device, `<Screenshot device="iphone" src="/screenshots/ios/iphone-….webp">`, shows as it is, to everyone (put it in a device block, or give it `devices`, to keep it to that device). Artwork that is the same everywhere (the app icons) takes `shared`: one picture for every device, never labeled or flagged as missing.
 - **Clips:** `<DeviceVideo name="quick-connect" alt="…" caption="…" />` shows `website/public/videos/mac-quick-connect.mp4`, `iphone-…` or `ipad-…` for the visitor's device, each with its poster, the same name in `.webp`; `devices` and the `alt-`/`caption-` props work as for screenshots, and `label` names it on its Play/Pause button (by default from `name`: "Quick Connect"). Make them short, silent, looping H.264 MP4s with the index first (`ffmpeg … -c:v libx264 -pix_fmt yuv420p -an -movflags +faststart`). A clip loads only once it's on screen, plays while it's there, and waits for **Play** under Reduce Motion.
 - **Check what's missing:** `npm run docs:check` lists, as warnings, every screenshot and clip a page should have for a device it covers but doesn't yet; `npm run docs:check -- --strict-media` fails on them (and on clips with sound, not H.264 or not ready to stream).
-- **Recording the clips:** `website/scripts/videos.sh` records all of them from demo mode, or `videos.sh discover` one flow on every device, `videos.sh ipad-tabs mac` single clips and whole devices. `Vela-iOSUITests/WebsiteVideoTests` plays each iPhone and iPad flow at a person's pace on Simulators of the script's own while it records the screen; the Mac's run in the vela-27.0 Tart VM (`website/scripts/videos-mac.sh`, flows in `video-tools/mac-flows.zsh`), so nothing takes the focus on your Mac. Every clip is in Vela Night at 9:41, H.264 at 60 frames a second with no sound, its end faded into its first frame so it loops. Before a recording is encoded, `video-tools/cadence.zsh` checks how smoothly it moves: in steady motion (a scroll, an animation, a drag) a new picture should come every 16.7 ms, and a take that misses a tick there more than 15% of the time, comes more than 60% late wherever it moves (a recording at 30 fps), or freezes even once isn't made into a clip: a freeze is 100-650 ms with nothing drawn (demo mode's screens never sit that still: #vela's moon phases GIF changes every 67 ms) followed by a jump, so an animation is cut short or something just appears, and each one is printed with its time. Run it again when the Mac is quieter, or find what's holding up the app (`VELA_VIDEO_CADENCE=report` lets it through). A take whose recording stopped before its flow ended isn't made into a clip either, rather than having its last frame held to make up its length, which froze a clip part-way: screencapture in the VM now and then stops by itself a few seconds into a take, so `videos-mac.sh` records a Mac take again when screencapture is gone at the flow's end, or the recording is more than a second shorter than the flow, up to three takes (`VELA_VIDEO_TAKES`). An iPhone or iPad take whose Simulator recorder stopped early is reported, to record again. The iOS Simulator freezes on its own, though, whatever the Mac's load and with Vela's main thread idle: for 100-450 ms at a time while a GIF plays as a context menu, a scroll or a touch mark animates, and during any of the system's drags, so a flow with those can't pass in the Simulator. The Simulator writes a frame per layer it redraws, often two or three within a few milliseconds, so those count as one, and a GIF at 30 fps or the typing dots' rests don't count against a take. `cadence.zsh --report <file>` prints the numbers for any recording or clip. Pointer drags in the Mac's flows go at a hand's pace, about 600 points a second, and the iPad's at 400. The scripts set their iPad Simulator to Full Screen Apps, so neither clips nor screenshots show iPadOS's window corner. A new flow is a `WebsiteVideoTests` test and a `mac-flows.zsh` function, plus its name in both scripts (and in `videos.sh`'s `only_on` when only some devices have it). What's New's clips (2.5's `tiles`, `find-in-conversation` and `search-or-commands`, and 2.6's `custom-formats` and `narrow-window`) and 2.7's `window-sizes`, the home page's, show the input: their flows start Vela Dev with `--show-touches` (`launch_shown` on the Mac, which also turns macOS's inline predictions, completions and corrections off for that launch with arguments like `-NSAutomaticInlinePredictionEnabled NO`, leaving the VM's settings alone). Where a flow's window doesn't fill what it records (Settings on its own, or a window made narrower), `plain_backdrop` hides the other apps and puts a plain backdrop in Vela Night's `window.background` over the desktop (`vinput backdrop`).
+- **Recording the clips:** `website/scripts/videos.sh` records all of them from demo mode, or `videos.sh discover` one flow on every device, `videos.sh ipad-tabs mac` single clips and whole devices. `Vela-iOSUITests/WebsiteVideoTests` plays each iPhone and iPad flow at a person's pace on Simulators of the script's own while it records the screen; the Mac's run in the vela-27.0 Tart VM (`website/scripts/videos-mac.sh`, flows in `video-tools/mac-flows.zsh`), so nothing takes the focus on your Mac. Every clip is in Vela Night at 9:41, H.264 at 60 frames a second with no sound, its end faded into its first frame so it loops. Before a recording is encoded, `video-tools/cadence.zsh` checks how smoothly it moves: in steady motion (a scroll, an animation, a drag) a new picture should come every 16.7 ms, and a take that misses a tick there more than 15% of the time, comes more than 60% late wherever it moves (a recording at 30 fps), or freezes even once isn't made into a clip: a freeze is 100-650 ms with nothing drawn (demo mode's screens never sit that still: #vela's moon phases GIF changes every 67 ms) followed by a jump, so an animation is cut short or something just appears, and each one is printed with its time. Run it again when the Mac is quieter, or find what's holding up the app (`VELA_VIDEO_CADENCE=report` lets it through). A take whose recording stopped before its flow ended isn't made into a clip either, rather than having its last frame held to make up its length, which froze a clip part-way: screencapture in the VM now and then stops by itself a few seconds into a take, so `videos-mac.sh` records a Mac take again when screencapture is gone at the flow's end, or the recording is more than a second shorter than the flow, up to three takes (`VELA_VIDEO_TAKES`). An iPhone or iPad take whose Simulator recorder stopped early is reported, to record again. The iOS Simulator freezes on its own, though, whatever the Mac's load and with Vela's main thread idle: for 100-450 ms at a time while a GIF plays as a context menu, a scroll or a touch mark animates, and during any of the system's drags, so a flow with those can't pass in the Simulator. The Simulator writes a frame per layer it redraws, often two or three within a few milliseconds, so those count as one, and a GIF at 30 fps or the typing dots' rests don't count against a take. `cadence.zsh --report <file>` prints the numbers for any recording or clip. Pointer drags in the Mac's flows go at a hand's pace, about 600 points a second, and the iPad's at 400. The scripts set their iPad Simulator to Full Screen Apps, so neither clips nor screenshots show iPadOS's window corner. A new flow is a `WebsiteVideoTests` test and a `mac-flows.zsh` function, plus its name in both scripts (and in `videos.sh`'s `only_on` when only some devices have it). What's New's clips (2.5's `tiles`, `find-in-conversation` and `search-or-commands`, 2.6's `custom-formats` and `narrow-window`, and 2.7's `window-sizes`, the home page's too, and `nick-width`) show the input: their flows start Vela Dev with `--show-touches` (`launch_shown` on the Mac, which also turns macOS's inline predictions, completions and corrections off for that launch with arguments like `-NSAutomaticInlinePredictionEnabled NO`, leaving the VM's settings alone). Where a flow's window doesn't fill what it records (Settings on its own, or a window made narrower), `plain_backdrop` hides the other apps and puts a plain backdrop in Vela Night's `window.background` over the desktop (`vinput backdrop`). Nothing plays through a pause there, so the moment `vinput` rests on a point before it presses is a still screen that ends in the click's mark, and `cadence.zsh` counts one of 100-650 ms as a freeze: click as the pointer arrives instead, with a rest of 0 (`vinput click <x> <y> <seconds> 0`), as `nick-width` does.
 - **Never rename a page or change an anchor that something outside the site links to.** The apps link to `guide/alfred-and-raycast` (`#alfred`, `#raycast`), `guide/automation` (`#errors`), `guide/beta`, `guide/bouncers#why-a-bouncer`, `guide/icloud-sync`, `guide/install`, `guide/integrations#irc-links`, `guide/siri-shortcuts` (`#spotlight`), `guide/updates`, `help/license` (`#built-with`), `help/privacy` (`#updates`), `/changelog`, `/support`, `/terms` and `/join/`, and every copy of Vela checks `/appcast.xml` for updates. The Alfred workflow and the Raycast extension also link to `guide/automation#applescript` and `#links`. To find them all again: `grep -rhoE 'velairc\.app/[A-Za-z0-9_./#-]*' Vela Vela-iOS Packages/VelaKit/Sources | sort -u`, and the same in the extensions' repositories. Pin a changed heading's old anchor with `{#id}`.
 - **Search engines, visitors on other computers and browsers without JavaScript** see every device's steps, screenshots and clips, each labeled, so a page must read well that way too.
 

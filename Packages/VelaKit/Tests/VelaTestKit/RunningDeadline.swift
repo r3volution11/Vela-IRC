@@ -52,4 +52,17 @@ public struct RunningDeadline {
             try? await Task.sleep(for: interval)
         }
     }
+
+    /// Whether `condition` holds at every check, every `interval`, for
+    /// `duration` of running time: a check that nothing happens that
+    /// shouldn't. A stall can't cut it short as it can a sleep, which ran
+    /// out while neither the test nor the code it watches could run.
+    @MainActor
+    public static func holds(
+        for duration: Duration,
+        every interval: Duration = .milliseconds(20),
+        _ condition: () throws -> Bool
+    ) async rethrows -> Bool {
+        !(try await wait(timeout: duration, every: interval) { try !condition() })
+    }
 }

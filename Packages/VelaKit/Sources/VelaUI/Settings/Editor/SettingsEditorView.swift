@@ -157,6 +157,7 @@ struct SettingsEditorView: View {
         .fixedSize()
         .help("More")
         .accessibilityLabel("More")
+        .pressOpensMenu(identifier: "settings-more-menu")
     }
 
     private var resetConfirmation: some View {
@@ -707,13 +708,20 @@ struct ThemedSuggestionField<Trailing: View>: View {
         .overlay(
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .strokeBorder(
-                    isFocused ? theme[ThemeKey.focusBorder] : theme[ThemeKey.settingsBorder],
-                    lineWidth: isFocused ? 1.5 : 1
+                    showsFocusRing ? theme[ThemeKey.focusBorder] : theme[ThemeKey.settingsBorder],
+                    lineWidth: showsFocusRing ? 1.5 : 1
                 )
         )
         .contentShape(Rectangle())
         .onTapGesture { localFocus &+= 1 }
         .suggestionAnchor(anchor)
+    }
+
+    /// The focus ring, on the Mac. iPhone and iPad have never drawn one
+    /// around these fields, and how one would look there is the
+    /// maintainer's call (as `TokenField`'s).
+    private var showsFocusRing: Bool {
+        isFocused && Platform.isMac
     }
 }
 

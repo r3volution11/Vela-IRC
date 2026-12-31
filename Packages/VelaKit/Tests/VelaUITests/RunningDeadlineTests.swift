@@ -33,4 +33,22 @@ struct RunningDeadlineTests {
         // The other 750 ms, checked every 10 ms.
         #expect((74...76).contains(checks))
     }
+
+    @MainActor
+    @Test func holdsWatchesForTheWholeTimeAndStopsAtABreak() async {
+        var checks = 0
+        let held = await RunningDeadline.holds(for: .milliseconds(100), every: .milliseconds(10)) {
+            checks += 1
+            return true
+        }
+        #expect(held)
+        #expect(checks > 1, "checked more than once")
+        checks = 0
+        let broke = await RunningDeadline.holds(for: .seconds(30), every: .milliseconds(10)) {
+            checks += 1
+            return checks < 3
+        }
+        #expect(!broke)
+        #expect(checks == 3, "stopped at the check that broke")
+    }
 }

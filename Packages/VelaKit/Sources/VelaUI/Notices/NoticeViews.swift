@@ -574,6 +574,7 @@ private struct NoticeWindowSheet: ViewModifier {
                     NoticeButtons(primary: primary, secondary: secondary, shape: .sheet)
                 }
                 .sheetCorners()
+                .takesKeysFromBehind()
                 #endif
             }
     }

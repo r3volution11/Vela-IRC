@@ -64,8 +64,10 @@ private struct MainWindowSupport: ViewModifier {
             .onChange(of: app.settings[.intelligenceCatchUp]) { _, isOn in
                 if !isOn { intelligence.catchUp.closeAll() }
             }
+            // The window closing stops every video; a video's own full
+            // screen covering it on iPhone and iPad doesn't (#250).
             .onDisappear {
-                EmbedPlayerStore.shared.stopAll()
+                EmbedPlayerStore.shared.windowContentDisappeared()
             }
             .background { ChannelConfirmationDialog() }
             // Offers and lasting app status, as cards; on iPhone and iPad
@@ -95,6 +97,7 @@ private struct MainWindowSupport: ViewModifier {
                     #endif
                 }
                 .sheetCorners()
+                .takesKeysFromBehind()
             }
             .sheet(item: $uiState.joinChannelNetwork) { networkID in
                 // A sheet is outside the window `MobileRootView` lays out
@@ -105,22 +108,27 @@ private struct MainWindowSupport: ViewModifier {
                     .rebuildsForTextSize()
                     .channelBrowserDialogs()
                     .sheetCorners()
+                    .takesKeysFromBehind()
             }
             .sheet(item: $uiState.kickRequest) { request in
                 KickReasonSheet(request: request)
                     .sheetCorners()
+                    .takesKeysFromBehind()
             }
             .sheet(item: $uiState.reportRequest) { request in
                 ReportSheet(request: request)
                     .sheetCorners()
+                    .takesKeysFromBehind()
             }
             .sheet(item: $uiState.hideWordsRequest) { request in
                 HideWordsSheet(request: request)
                     .sheetCorners()
+                    .takesKeysFromBehind()
             }
             .sheet(item: $uiState.aiConsent) { request in
                 AIConsentSheet(request: request)
                     .sheetCorners()
+                    .takesKeysFromBehind()
             }
             .confirmationDialog(
                 "Remove \(uiState.networkPendingRemoval.flatMap { app.session(for: $0)?.displayName } ?? "network")?",

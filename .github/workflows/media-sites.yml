@@ -51,9 +51,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # GitHub's runners (xcode-27), or, for a pull request from this repository
+  # while local CI is on, the maintainer's Mac, in a throwaway VM
+  # (.github/actions/mac-runner, scripts/ci-runner).
+  where:
+    name: Where the Mac job runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.where.outputs.mac }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Where the Mac job runs
+        id: where
+        uses: ./.github/actions/mac-runner
+        with:
+          local-ci: ${{ vars.LOCAL_CI }}
+          heartbeat: ${{ vars.LOCAL_CI_HEARTBEAT }}
+
   check:
     name: Check media sites
-    runs-on: xcode-27
+    needs: where
+    runs-on: ${{ vars.LOCAL_CI == 'on' && needs.where.outputs.mac == 'local' && fromJSON('["self-hosted","vela-tart"]') || 'xcode-27' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
@@ -63,7 +85,9 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # GitHub's runners only, as in ci.yml.
       - name: Cache SwiftPM
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@v4
         with:
           path: Packages/VelaKit/.build

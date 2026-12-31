@@ -564,6 +564,10 @@ struct SuggestionTextField: View {
     var onSubmit: () -> Void = {}
     var onDeleteBackwardWhenEmpty: () -> Void = {}
     var onCancel: () -> Bool = { false }
+    /// The field took the keys, or gave them up (Tab, another field), as
+    /// the Mac's reports. A token field commits what's typed as it loses
+    /// them. It wasn't reported here, so leaving a field lost what was
+    /// typed in it.
     var onFocusChange: (Bool) -> Void = { _ in }
 
     @FocusState private var isFocused: Bool
@@ -575,6 +579,7 @@ struct SuggestionTextField: View {
             .autocorrectionDisabled()
             .focused($isFocused)
             .onChange(of: focusRequest) { isFocused = true }
+            .onChange(of: isFocused) { _, focused in onFocusChange(focused) }
             .onSubmit(onSubmit)
             .accessibilityLabel(accessibilityLabel)
             // Tall enough to tap: a token field gives it a line of 20

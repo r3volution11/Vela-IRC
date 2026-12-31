@@ -42,6 +42,8 @@ struct TokenField: View {
     let onChange: ([String]) -> Void
 
     @State private var text = ""
+    /// Whether the field has the keys: what's typed is committed as it
+    /// loses them.
     @State private var isFocused = false
     @State private var focusRequest = 0
     @State private var anchor = SuggestionAnchor()
@@ -100,8 +102,8 @@ struct TokenField: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .strokeBorder(
-                        problem != nil ? theme[ThemeKey.statusError] : (isFocused ? theme[ThemeKey.focusBorder] : theme[ThemeKey.settingsBorder]),
-                        lineWidth: isFocused ? 1.5 : 1
+                        problem != nil ? theme[ThemeKey.statusError] : (showsFocusRing ? theme[ThemeKey.focusBorder] : theme[ThemeKey.settingsBorder]),
+                        lineWidth: showsFocusRing ? 1.5 : 1
                     )
             )
             .contentShape(Rectangle())
@@ -120,6 +122,14 @@ struct TokenField: View {
             }
         }
         .onChange(of: values) { problem = nil }
+    }
+
+    /// The focus ring, on the Mac. iPhone and iPad have never drawn one
+    /// around these fields, and how one would look there is the
+    /// maintainer's call: their focus is reported only to commit what's
+    /// typed.
+    private var showsFocusRing: Bool {
+        isFocused && Platform.isMac
     }
 
     /// The typed text; with several values, commas commit what's before them.
