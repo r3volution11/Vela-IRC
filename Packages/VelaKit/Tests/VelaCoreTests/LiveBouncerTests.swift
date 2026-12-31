@@ -79,3 +79,47 @@ struct LiveBouncerTests {
         #expect(anyMembers, "NAMES should populate members")
     }
 }
+
+/// Read-only check against a real soju, logged in straight to one of its
+/// networks as `username/network` with no bouncer chosen: it stays one
+/// network. Nothing is sent to IRC beyond registration, and the networks
+/// file, database and Keychain are throwaways.
+///
+///     VELA_SOJU_HOST=… VELA_SOJU_PORT=… VELA_SOJU_ACCOUNT='user/network' \
+///     VELA_SOJU_PASS=… swift test --filter LiveSojuLogin
+@MainActor
+@Suite("Live soju login to one network", .enabled(if: ProcessInfo.processInfo.environment["VELA_SOJU_HOST"] != nil))
+struct LiveSojuLoginTests {
+    @Test(.timeLimit(.minutes(2)))
+    func aLoginToOneNetworkStaysOneNetwork() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let account = try #require(env["VELA_SOJU_ACCOUNT"])
+        let password = try #require(env["VELA_SOJU_PASS"])
+        let host = try #require(env["VELA_SOJU_HOST"])
+        let folder = FileManager.default.temporaryDirectory.appending(path: "VelaLiveSoju-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let config = NetworkConfig(
+            name: "One network", host: host, port: UInt16(env["VELA_SOJU_PORT"] ?? "6697") ?? 6697,
+            nick: String(account.prefix { $0 != "/" }), saslKind: .plain, saslAccount: account, autoConnect: false
+        )
+        let app = AppModel(
+            settings: SettingsStore(fileURL: folder.appending(path: "settings.json"), watchForChanges: false),
+            networkStore: NetworkConfigStore(fileURL: folder.appending(path: "networks.json")),
+            database: try VelaDatabase.inMemory(), keychain: .inMemory(), notifier: SilentNotifier()
+        )
+        app.start()
+        await app.ready()
+        app.addNetwork(config, secrets: NetworkSecrets(serverPassword: nil, saslPassword: password, nickServPassword: nil))
+        let session = try #require(app.session(for: config.id))
+        session.connect()
+        defer { for session in app.sessions { session.shutdown() } }
+
+        // The list comes right after the welcome, and the channels after it.
+        try await waitUntil(timeout: .seconds(60)) { !session.channels.isEmpty }
+        #expect(session.isupport.bouncerNetworkID != nil)
+        #expect(app.sessions.map(\.id) == [config.id])
+        #expect(app.networkStore.networks.map(\.id) == [config.id])
+    }
+}

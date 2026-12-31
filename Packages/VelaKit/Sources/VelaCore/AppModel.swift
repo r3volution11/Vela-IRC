@@ -717,7 +717,15 @@ public final class AppModel: SessionHost {
     /// ⌃⌘[ / ⌃⌘]: the previous or next network, in the order of the
     /// sidebar and the network tabs, wrapping around, on the buffer you
     /// were last on there.
+    /// Whether `session` is a soju bouncer whose networks are listed beside
+    /// it: one login for them all, with only a console of its own, so the
+    /// tabs and Next Network pass it by.
+    public func listsItsNetworks(_ session: NetworkSession) -> Bool {
+        session.isBouncerControl && sessions.contains { $0.config.parentNetworkID == session.id }
+    }
+
     public func selectAdjacentNetwork(forward: Bool) {
+        let sessions = sessions.filter { $0.id == selectedBufferID?.networkID || !listsItsNetworks($0) }
         guard !sessions.isEmpty else { return }
         guard let current = selectedSession, let index = sessions.firstIndex(where: { $0.id == current.id }) else {
             select(lastSelectedBuffer(in: sessions[forward ? 0 : sessions.count - 1]))
@@ -993,6 +1001,19 @@ public final class AppModel: SessionHost {
         for copy in copies where networkStore.network(id: copy.id) != nil {
             removeNetwork(id: copy.id)
         }
+    }
+
+    /// A network whose login goes straight to one of a soju bouncer's
+    /// networks: Vela up to 2.7's betas took soju's list of networks as
+    /// its own, and added the network again under it. Such a copy was made
+    /// from this entry, so it isn't set up as soju's either; a network that
+    /// was under it while it was a soju bouncer is, and stays, with its
+    /// history.
+    public func sessionIsBoundByLogin(_ session: NetworkSession) {
+        let copies = networkStore.networks.filter {
+            $0.parentNetworkID == session.id && $0.bouncerNetworkID != nil && $0.bouncerKind != .soju
+        }
+        for copy in copies { removeNetwork(id: copy.id) }
     }
 
     /// A bouncer network whose bouncer was removed. It isn't connected at

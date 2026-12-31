@@ -178,7 +178,17 @@ enum TabActions {
     /// The network whose channels the tab stack shows: the selected one, or
     /// the first.
     static func shownSession(app: AppModel) -> NetworkSession? {
-        app.selectedSession ?? app.sessions.first
+        app.selectedSession ?? networkTabs(app: app).first
+    }
+
+    /// The network row's tabs. A soju bouncer is one login for all its
+    /// networks, not a network, so it has no tab while its networks have
+    /// theirs: only while its console is on screen (from the command
+    /// palette, say), or while it's stopped at a login it turned down.
+    static func networkTabs(app: AppModel) -> [NetworkSession] {
+        app.sessions.filter { session in
+            !app.listsItsNetworks(session) || session.stoppedAtLogin != nil || app.selectedBufferID?.networkID == session.id
+        }
     }
 
     /// The channel row's tabs: the server console, then channels, then

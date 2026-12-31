@@ -84,10 +84,17 @@ struct TabStackView: View {
         .onDisappear { interaction.removeMiddleClickMonitor() }
     }
 
-    /// The network row: always with more than one network, or with tiles,
-    /// whose stack tab is in it.
+    /// The network row, by Network row. Tiles always bring it: their stack
+    /// tab is in it, and at the top it's the window's title strip.
     private var showsServers: Bool {
-        style.serverTabRow == .always || app.sessions.count > 1 || (TilingFeature.isEnabled && app.tileCount > 0)
+        if TilingFeature.isEnabled, app.tileCount > 0 { return true }
+        return switch style.serverTabRow {
+        case .always: true
+        // A bouncer has no tab beside its networks', so one network through
+        // it is one network.
+        case .auto: TabActions.networkTabs(app: app).count > 1
+        case .hidden: false
+        }
     }
 
     // MARK: Keyboard
@@ -127,7 +134,7 @@ struct TabStackView: View {
                 app.select(tabs[target])
                 KeyboardAnnouncement.post(TabDescriptions.spoken(tabs[target], in: session))
             case .networks:
-                let sessions = app.sessions
+                let sessions = TabActions.networkTabs(app: app)
                 let index = sessions.firstIndex { $0.id == app.selectedBufferID?.networkID }
                 guard let target = TabActions.keyboardTarget(key, from: index, count: sessions.count), target != index else { return true }
                 TabActions.selectNetwork(sessions[target], app: app)

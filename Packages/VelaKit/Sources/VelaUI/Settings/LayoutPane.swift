@@ -135,9 +135,11 @@ struct LayoutPane: View {
                 }
                 SettingsSegmentedRow(
                     title: "Network row",
-                    detail: "Auto hides the row of network tabs while you're connected to just one network.",
+                    detail: Platform.isMac
+                        ? "Auto hides the row of network tabs while you're connected to just one network. With Hidden, switch networks with ⌃⌘[ and ⌃⌘]. Tiles always show it."
+                        : "Auto hides the row of network tabs while you're connected to just one network. With Hidden, switch networks in Search or Commands. Tiles always show it.",
                     selection: $settings[.tabsServerRow],
-                    options: [(.auto, "Auto"), (.always, "Always")]
+                    options: [(.auto, "Auto"), (.always, "Always"), (.hidden, "Hidden")]
                 )
                 SettingsSliderRow(
                     title: "Tab height",

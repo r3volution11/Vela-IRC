@@ -257,7 +257,7 @@ export const FEATURES = {
     label: 'Reactions, replies and typing',
     home: ['guide/reactions-replies-typing'],
     code: [ui('Chat/Reactions/**'), ui('Chat/Messages/ReplyQuoteView.swift'), ui('Input/{TypingGate,TypingIndicatorView}.swift')],
-    settings: ['input.sendTypingIndicators'],
+    settings: ['input.sendTypingIndicators', 'input.showTypingIndicators'],
     changelog: [/reactions?|\breact\b/i, /\brepl(y|ies)\b/i, /typing (indicator|dots)|who's typing/i, /delet(e|ing) (your )?messages?/i],
   },
   'emoji-gifs': {

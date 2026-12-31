@@ -36,7 +36,7 @@ Vela isn't connected to these services. Check their plans and terms for what the
 
 ### Adding One on iPhone and iPad <Badge text="iPhone & iPad" /> {#adding-one-on-iphone-and-ipad}
 
-Tap **+** at the bottom of the sidebar and choose **Add Network…**. Vela asks how it should connect. Choose **Through a Bouncer** for **Connect a Bouncer**, a short form: soju or ZNC, the bouncer's address and port, **Use TLS**, and your username and password on it (for ZNC, the username is `username/network`, such as `doug/libera`). **Add Bouncer** adds it and connects. **Show All Settings** opens the full form, with everything a network can set, and **Back** goes back to the choice. **Directly to a Network** opens the full form for a network without a bouncer. On the first launch, **Set Up a Bouncer…**, beside **Continue** on [Choose a Nickname](/guide/first-launch#choose-a-nickname), opens **Connect a Bouncer** straight away.
+Tap **+** at the bottom of the sidebar and choose **Add Network…**. Vela asks how it should connect. Choose **Through a Bouncer** for **Connect a Bouncer**, a short form: soju or ZNC, the bouncer's address and port, **Use TLS**, and your username and password on it (for ZNC, the username is `username/network`, such as `alice/libera`). **Add Bouncer** adds it and connects. **Show All Settings** opens the full form, with everything a network can set, and **Back** goes back to the choice. **Directly to a Network** opens the full form for a network without a bouncer. On the first launch, **Set Up a Bouncer…**, beside **Continue** on [Choose a Nickname](/guide/first-launch#choose-a-nickname), opens **Connect a Bouncer** straight away.
 
 <Screenshot src="/screenshots/ios/iphone-add-bouncer.webp" device="iphone" alt="Connect a Bouncer on iPhone: the Bouncer section with soju and ZNC, Address, Port and Use TLS, then the Login section with Username and Password, Show All Settings, and the buttons Back, Cancel and Add Bouncer" caption="Connect a Bouncer, the short form for a bouncer." />
 
@@ -54,8 +54,8 @@ Use either method. Both tell ZNC which user and which network you want.
   username/network:password
   ```
 
-  For example `doug/libera:hunter2`, where `libera` is the network's name in ZNC.
-- **SASL PLAIN**: set **Account** to `username/network` (for example `doug/libera`) and **Password** to your ZNC password. If ZNC turns it down, Vela stops connecting and says so, rather than trying again and again: see [When the network turns your login down](/guide/adding-a-network#login-turned-down).
+  For example `alice/libera:hunter2`, where `libera` is the network's name in ZNC.
+- **SASL PLAIN**: set **Account** to `username/network` (for example `alice/libera`) and **Password** to your ZNC password. If ZNC turns it down, Vela stops connecting and says so, rather than trying again and again: see [When the network turns your login down](/guide/adding-a-network#login-turned-down).
 
 ### TLS and Certificates
 
@@ -93,7 +93,7 @@ soju uses **one connection for all your networks**. Add it once:
 **Through a Bouncer** asks for the same in its short form, with **soju** already chosen: see [Adding One on iPhone and iPad](#adding-one-on-iphone-and-ipad).
 :::
 
-Vela connects, asks soju for your networks, and adds each one under the bouncer in the sidebar, with its own channels and history. Networks you add or remove on soju (for example with `/msg BouncerServ network create`) appear and disappear in Vela automatically. The bouncer entry itself only shows its server console.
+Vela connects, asks soju for your networks, and adds each one under the bouncer in the sidebar, with its own channels and history. Networks you add or remove on soju (for example with `/msg BouncerServ network create`) appear and disappear in Vela automatically. The bouncer entry itself only shows its server console. With [tab stacks](/guide/tab-stacks#the-network-row), it has no tab beside its networks', and **Next Network** and **Previous Network** pass it by.
 
 The bouncer's networks always stay under it.
 
@@ -106,6 +106,10 @@ To change their order there, touch and hold one and choose **Move Network Up** o
 :::
 
 Each network provided by soju uses the bouncer's server, identity and login: if soju turns the login down, the bouncer and its networks stop connecting until you correct it in the bouncer's settings, and then connect again together (see [When the network turns your login down](/guide/adding-a-network#login-turned-down)). You can still rename it and give it its own perform commands, highlight words, ignore list and auto-connect setting; edit the bouncer to change everything else.
+
+### Just One Network
+
+To use soju the way ZNC works, with one entry for one network and none for the bouncer, log in straight to that network: set **Authentication → Method** to **SASL PLAIN**, with `username/network` as the **Account** (for example `alice/libera`, where `libera` is the network's name on soju), and leave **Bouncer → Type** on **None**. Vela still sees that it's soju, so history, read markers and leaving channels work as described here. Networks you add on soju later don't appear by themselves: add an entry for each.
 
 ### History
 

@@ -22,6 +22,7 @@ The tools for running, testing, measuring and releasing; the website's screensho
 | `update-alfred-workflow.sh` | Refreshes the Alfred workflow Vela bundles |
 | `verify-release.sh`, `verify-appstore.sh` | Check a built disk image or store build |
 | `ci-log.sh` | Runs a command with its output going to a file, and prints the file as it grows: CI's test steps run through it, so a runner slow to read their output never holds a test up. `scripts/ci-log.sh --help` |
+| `ci-log.test.mjs` | Tests that `ci-log.sh` prints all of a command's output, however fast it's written, and ends with its exit code (`node --test scripts/ci-log.test.mjs`; needs macOS) |
 | `ci-changes.mjs` | Says which CI jobs a pull request needs, from the files it changes ([What CI Runs](../CONTRIBUTING.md#what-ci-runs)). `node scripts/ci-changes.mjs --help` |
 | `ci-runner/ctl.sh status`, `ci-runner/ctl.sh logs` | Say which repository local CI serves, whether it's on, what its VMs are doing and which jobs wait for the Mac, and show its logs ([ci-runner/README.md](ci-runner/README.md)) |
 | `ci-runner/host.sh --dry-run` | Says what the local CI runner would start and cancel for the repository's queue right now, and does neither |
