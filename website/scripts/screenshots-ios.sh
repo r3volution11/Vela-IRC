@@ -194,10 +194,10 @@ shots=(
   'settings-timestamps        ipad   night  --settings-pane messages --settings-scroll 2783'
   'settings-typing            iphone night  --settings-pane messages --settings-scroll 4403'
   'settings-typing            ipad   night  --settings-pane messages --settings-scroll 4549'
-  'settings-history           iphone night  --settings-pane messages --settings-scroll 4975'
-  'settings-history           ipad   night  --settings-pane messages --settings-scroll 5012'
-  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5516 --set logging.enabled=true'
-  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 5529 --set logging.enabled=true'
+  'settings-history           iphone night  --settings-pane messages --settings-scroll 5066'
+  'settings-history           ipad   night  --settings-pane messages --settings-scroll 5088'
+  'settings-chat-logs         iphone night  --settings-pane messages --settings-scroll 5607 --set logging.enabled=true'
+  'settings-chat-logs         ipad   night  --settings-pane messages --settings-scroll 5605 --set logging.enabled=true'
   # Networks: Connection, then Channels. Notifications: the app icon's
   # badge, the Mac's Dock section's counterpart, and Highlight Words.
   'settings-channels          iphone night  --settings-pane networks --settings-scroll 884'

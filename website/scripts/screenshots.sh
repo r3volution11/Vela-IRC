@@ -370,8 +370,8 @@ pane settings-timestamps   820x606 messages --settings-scroll 1146
 # Typing and Memory; then the end of Typing, Memory and History (Save message
 # history, off as for a new install); Chat logs follows them at the end of
 # the pane.
-pane settings-typing       820x633 messages --settings-scroll 2182
-pane settings-history      820x560 messages --settings-scroll 2532
+pane settings-typing       820x745 messages --settings-scroll 2425
+pane settings-history      820x560 messages --settings-scroll 2950
 pane settings-chat-logs    820x575 messages --settings-scroll 9999 --set logging.enabled=true
 # Scrolled past Your Nickname, to the networks, Connection and Channels.
 pane settings-channels     820x736 networks --settings-scroll 400
