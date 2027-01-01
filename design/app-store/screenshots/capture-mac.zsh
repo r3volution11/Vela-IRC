@@ -37,9 +37,10 @@ mac_shot() {
   local tries=0 actual
   while true; do
     # --demo-moon-today: #vela's moon GIF holds the real Moon's phase on the
-    # demo's date, as on iPhone and iPad and in the website's screenshots.
+    # demo's date (or VELA_MOON_DATE's), as on iPhone and iPad and in the
+    # website's screenshots ($moon, render.sh).
     if ! "$root/scripts/demo-screenshot.sh" "$mac_app" "$png" --size "${width}x$(( height - mac_title_bar ))" \
-        --snapshot-delay 8 --demo-clock "$clock" --demo-moon-today --theme "$(theme_name "$theme")" --preset modern \
+        --snapshot-delay 8 --demo-clock "$clock" "${moon[@]}" --theme "$(theme_name "$theme")" --preset modern \
         --edition app-store "${select[@]}" "$@" >/dev/null; then
       echo "mac/$file: no snapshot" >&2
       return 1

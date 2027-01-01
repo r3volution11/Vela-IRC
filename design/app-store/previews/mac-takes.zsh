@@ -84,10 +84,10 @@ launch() {
   launched_at=$EPOCHREALTIME
   # #vela's Moon GIF holds the real Moon's phase (--demo-moon-today), as
   # in the site's screenshots, rather than running through a month every
-  # 2 s. Now and then Launch Services answers a quit app's relaunch with
+  # 2 s; VELA_MOON_DATE=2026-12-31 holds that day's (--demo-moon-date). Now and then Launch Services answers a quit app's relaunch with
   # -600 (no such process): once more, a moment later.
-  open -a "$app" --args --demo --demo-clock 9:41 --demo-moon-today --edition app-store --preset modern "${theme[@]}" "$@" ||
-    { sleep 1.5; open -a "$app" --args --demo --demo-clock 9:41 --demo-moon-today --edition app-store --preset modern "${theme[@]}" "$@" }
+  open -a "$app" --args --demo --demo-clock 9:41 --demo-moon-today ${VELA_MOON_DATE:+--demo-moon-date} ${VELA_MOON_DATE:-} --edition app-store --preset modern "${theme[@]}" "$@" ||
+    { sleep 1.5; open -a "$app" --args --demo --demo-clock 9:41 --demo-moon-today ${VELA_MOON_DATE:+--demo-moon-date} ${VELA_MOON_DATE:-} --edition app-store --preset modern "${theme[@]}" "$@" }
   local i
   for i in {1..80}; do
     osascript -e 'tell application "System Events" to tell process "Vela" to get name of window 1' >/dev/null 2>&1 && break

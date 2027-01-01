@@ -290,7 +290,7 @@ run_device() {
   record "$udid" "$dir" "$markers" &
   local recorder_job=$!
   if ! TEST_RUNNER_VELA_APP_PREVIEWS=1 TEST_RUNNER_VELA_VIDEO_MARKERS="$markers" \
-      TEST_RUNNER_VELA_PREVIEW_PEEK="${VELA_PREVIEW_PEEK:-}" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
+      TEST_RUNNER_VELA_PREVIEW_PEEK="${VELA_PREVIEW_PEEK:-}" TEST_RUNNER_VELA_MOON_DATE="${VELA_MOON_DATE:-}" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
       -configuration "$configuration" -destination "id=$udid" -derivedDataPath "$derived" \
       -resultBundlePath "$work/$device.xcresult" "${only[@]}" test-without-building >"$out/tests-$device.log" 2>&1; then
     echo "$device: a test failed (see $out/tests-$device.log)" >&2

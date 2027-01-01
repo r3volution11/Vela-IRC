@@ -199,7 +199,8 @@ takes=${VELA_VIDEO_TAKES:-3}
 # 1 when the flow failed.
 take() {
   local flow=$1 mov="$work/$1.mov" ran=0 recorded length
-  vmssh "mkdir -p /tmp/vela-videos && VELA_VIDEO_THEME=${(qq)theme} zsh ~/vtools/mac-flows.zsh $flow /tmp/vela-videos/$flow.mov" || ran=$?
+  # VELA_MOON_DATE goes in too, so #vela's Moon holds that day's phase (--demo-moon-date).
+  vmssh "mkdir -p /tmp/vela-videos && VELA_VIDEO_THEME=${(qq)theme} VELA_MOON_DATE=${(qq)VELA_MOON_DATE:-} zsh ~/vtools/mac-flows.zsh $flow /tmp/vela-videos/$flow.mov" || ran=$?
   (( ran == 0 )) || return $(( ran == 75 ? 75 : 1 ))
   vmget "/tmp/vela-videos/$flow.mov" "$mov" && vmget "/tmp/vela-videos/$flow.mov.rect" "$mov.rect" &&
     vmget "/tmp/vela-videos/$flow.mov.length" "$mov.length" || return 1

@@ -34,7 +34,7 @@ import VelaMedia
 ///   NASA's Scientific Visualization Studio (visualizations by Ernie
 ///   Wright), a frame a day for a month, north up. With
 ///   `--demo-moon-today` it holds the frame for the real Moon's phase
-///   (`DemoMoon`).
+///   (`DemoMoon`), and with `--demo-moon-date 2026-12-31` that day's.
 /// - `night-palettes.html`, `night-palettes.jpg` (#vela, theo): Vela's own,
 ///   the welcome scene's moonlit valley.
 /// - `liftoff.gif` (#macdev, irene): Vela's own, a launch from the welcome
@@ -93,14 +93,19 @@ nonisolated enum DemoMedia {
     /// `--demo-moon-today`: the moon GIF holds the real Moon's phase
     /// (`DemoMoon`). Set once, with `isInstalled`.
     nonisolated(unsafe) private(set) static var holdsTheMoon = false
+    /// `--demo-moon-date`'s day, whose Moon it holds in place of today's.
+    /// Set once, with `isInstalled`.
+    nonisolated(unsafe) private(set) static var moonDay: Date?
 
     /// Routes the media sessions through `DemoMediaURLProtocol`. Call
     /// before anything makes a media session, and only in demo mode;
-    /// `holdingTheMoon` for `--demo-moon-today`.
-    static func install(holdingTheMoon: Bool = false) {
+    /// `holdingTheMoon` for `--demo-moon-today`, and `moonDay` for
+    /// `--demo-moon-date`, which holds the Moon by itself.
+    static func install(holdingTheMoon: Bool = false, moonDay: Date? = nil) {
         guard !isInstalled else { return }
         isInstalled = true
-        holdsTheMoon = holdingTheMoon
+        holdsTheMoon = holdingTheMoon || moonDay != nil
+        self.moonDay = moonDay
         MediaSessionHooks.protocolClasses = [DemoMediaURLProtocol.self] + MediaSessionHooks.protocolClasses
     }
 

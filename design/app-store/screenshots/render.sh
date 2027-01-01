@@ -53,7 +53,9 @@
 # later, and network access (the demo's images load from the web). Never
 # opens Simulator.app and never takes the focus. A slow Mac may need more
 # time for each iOS shot to settle: VELA_SHOT_SETTLE=20 (seconds; default
-# 12). Exits 1 if a capture or a frame failed, 2 for a usage error.
+# 12). VELA_MOON_DATE=2026-12-31 holds #vela's Moon as it was that day, to
+# retake a few frames beside ones taken then (--demo-moon-date). Exits 1
+# if a capture or a frame failed, 2 for a usage error.
 set -euo pipefail
 zmodload zsh/parameter
 
@@ -92,6 +94,9 @@ step() { print -P "%F{magenta}==>%f %B$1%b" }
 
 # The demo's clock and the iOS status bar's time.
 clock="9:41"
+# #vela's moon GIF holds the real Moon's phase on the demo's date
+# (--demo-moon-today), or on VELA_MOON_DATE's day (--demo-moon-date).
+moon=(--demo-moon-today ${VELA_MOON_DATE:+--demo-moon-date} ${VELA_MOON_DATE:-})
 
 # theme_name <night|day>: the theme's name for --theme.
 theme_name() { [[ $1 == day ]] && print "Vela Day" || print "Vela Night" }

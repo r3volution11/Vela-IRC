@@ -83,6 +83,11 @@ nonisolated struct MoonPhase: Hashable, Sendable {
 /// still of a run, and of a day, then shows the same Moon. Without the flag
 /// the GIF plays as ever, for clips; outside demo mode nothing here runs.
 ///
+/// `--demo-moon-date 2026-12-31` holds the Moon of that day instead, at the
+/// demo's time of day, whatever today is: for retaking a few stills to sit
+/// beside ones taken that day, with the same Moon. It holds the Moon by
+/// itself, with or without `--demo-moon-today`.
+///
 /// The frames are measured, not assumed: each one's lit share of the disk,
 /// and which side is lit (`frames(of:)`). They're NASA SVS's "Moon Phase
 /// and Libration, 2025" in its north-up version: north at the top, as the
@@ -96,6 +101,8 @@ nonisolated struct MoonPhase: Hashable, Sendable {
 nonisolated enum DemoMoon {
     /// The launch argument. It takes no value.
     static let argument = "--demo-moon-today"
+    /// `--demo-moon-date 2026-12-31`: that day's Moon. It takes a value.
+    static let dateArgument = "--demo-moon-date"
     /// The bundled GIF it holds (`DemoMedia.files`).
     static let fileName = "moon-phases.gif"
 
@@ -229,22 +236,43 @@ nonisolated enum DemoMoon {
         return Hold(phase: phase, frame: frame, frameCount: frames.count, data: held)
     }
 
+    /// The day `--demo-moon-date 2026-12-31` names (noon that day in
+    /// `timeZone`); nil without it, or for anything but a real date.
+    static func day(from arguments: [String], timeZone: TimeZone = .current) -> Date? {
+        guard let index = arguments.firstIndex(of: dateArgument), arguments.indices.contains(index + 1) else { return nil }
+        return HolidayCalendar.date(fromArgument: arguments[index + 1], timeZone: timeZone)
+    }
+
+    /// `now`'s time of day on `day`'s date: the moment whose Moon
+    /// `--demo-moon-date` holds.
+    static func date(_ now: Date, on day: Date, calendar: Calendar = .current) -> Date {
+        var parts = calendar.dateComponents([.era, .year, .month, .day], from: day)
+        let time = calendar.dateComponents([.hour, .minute, .second], from: now)
+        parts.hour = time.hour
+        parts.minute = time.minute
+        parts.second = time.second
+        return calendar.date(from: parts) ?? day
+    }
+
     /// This run's hold, made the first time the GIF is served, for the
-    /// demo's date then (`DemoClock.now`).
+    /// demo's date then (`DemoClock.now`), or for its time of day on
+    /// `--demo-moon-date`'s day.
     private static let today = Mutex<Hold??>(nil)
 
-    /// The GIF to serve for `data` (the bundled moon GIF) in this run.
-    static func todaysGIF(from data: Data) -> Data? {
+    /// The GIF to serve for `data` (the bundled moon GIF) in this run;
+    /// `day` is `--demo-moon-date`'s.
+    static func todaysGIF(from data: Data, day: Date? = DemoMedia.moonDay) -> Data? {
         today.withLock { cached in
             if let cached { return cached?.data }
-            let hold = hold(data, at: DemoClock.now)
+            let moment = day.map { date(DemoClock.now, on: $0) } ?? DemoClock.now
+            let hold = hold(data, at: moment)
             cached = .some(hold)
             if let hold {
                 let line = String(
                     format: "demo: the moon GIF holds frame %d of %d (%.0f%% lit, %@) for the Moon on %@: %.0f%% lit, %@, %.1f days old\n",
                     hold.frame.index, hold.frameCount, hold.frame.litFraction * 100,
                     hold.frame.showsSide ? (hold.frame.litOnRight ? "lit on the right" : "lit on the left") : "no side shown",
-                    ISO8601DateFormatter().string(from: DemoClock.now), hold.phase.illuminatedFraction * 100,
+                    ISO8601DateFormatter().string(from: moment), hold.phase.illuminatedFraction * 100,
                     hold.phase.isWaxing ? "waxing" : "waning", hold.phase.age
                 )
                 FileHandle.standardError.write(Data(line.utf8))

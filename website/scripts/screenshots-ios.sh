@@ -298,8 +298,10 @@ clock="09:41"
 holiday="2026-05-12"
 # The moon GIF in #vela holds the real Moon's phase that morning, rather than
 # whichever frame was playing, so every shot of a run shows the same Moon
-# (WebsiteScreenshotTests' shots too).
-moon=--demo-moon-today
+# (WebsiteScreenshotTests' shots too). VELA_MOON_DATE=2026-12-31 holds that
+# day's Moon instead, to retake a few shots beside ones taken that day
+# (--demo-moon-date).
+moon=(--demo-moon-today ${VELA_MOON_DATE:+--demo-moon-date} ${VELA_MOON_DATE:-})
 
 work="$(mktemp -d -t vela-screenshots-ios)"
 created=()                   # the Simulators this run made, by UDID
@@ -514,7 +516,7 @@ shot() {
   shift 4
   appearance "$udid" "$theme"
   if ! xcrun simctl launch --terminate-running-process "$udid" "$bundle_id" \
-      --demo --demo-clock "$clock" --holiday-date "$holiday" "$moon" --window-sizes off --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
+      --demo --demo-clock "$clock" --holiday-date "$holiday" "${moon[@]}" --window-sizes off --theme "$(theme_name "$theme")" --preset modern "$@" >/dev/null ||
     ! sleep "$settle" ||
     ! { [[ $udid != "$ipad" ]] || { status_time "$udid" && sleep 1.5 } } ||
     ! xcrun simctl io "$udid" screenshot "$work/$name.png" >/dev/null 2>&1; then
@@ -534,7 +536,7 @@ shot() {
 # wait for a cold start or for the demo's images to download.
 warm_up() {
   appearance "$1" night
-  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" "$moon" \
+  xcrun simctl launch --terminate-running-process "$1" "$bundle_id" --demo --demo-clock "$clock" --holiday-date "$holiday" "${moon[@]}" \
     --window-sizes off --theme "Vela Night" --preset modern >/dev/null
   sleep $(( settle + 8 ))
 }
@@ -559,7 +561,7 @@ ui_tests() {
     keeper=$!
     jobs_started+=($keeper)
   fi
-  if ! TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1 TEST_RUNNER_VELA_WEBSITE_SHOTS="$*" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
+  if ! TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1 TEST_RUNNER_VELA_WEBSITE_SHOTS="$*" TEST_RUNNER_VELA_MOON_DATE="${VELA_MOON_DATE:-}" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
       -configuration Debug "${destinations[@]}" -derivedDataPath "$derived" \
       -resultBundlePath "$result" "-only-testing:Vela-iOSUITests/WebsiteScreenshotTests/$test" \
       test-without-building >"$work/tests-$test.log" 2>&1; then
