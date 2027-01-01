@@ -10,7 +10,7 @@ What's new in each release, in short. Every detail, for anyone working on Vela, 
 - **Nick width** lines Custom formats up in columns, as in irssi and WeeChat.
 - **Columns fits small screens** and the largest text sizes.
 
-**Fixes:** tapping a notification no longer crashes Vela on iPhone and iPad, Return sends after Writing Tools on the Mac, resizing a window keeps your place, changing the message layout no longer stalls a long conversation, you can hide the network row and the emoji button, the conversation holds still as people type, the font menus fit large text on iPhone and iPad, and more.
+**Fixes:** tapping a notification no longer crashes Vela on iPhone and iPad, Return and Tab no longer get stuck on the Mac, resizing a window keeps your place, changing the message layout no longer stalls a long conversation, you can hide the network row and the emoji button, the conversation holds still as people type, the font menus fit large text on iPhone and iPad, and more.
 
 ## 2.6 - 2026-12-24
 
