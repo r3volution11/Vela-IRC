@@ -59,7 +59,8 @@
 # the Dock hidden) are put back too, and the folder the script copies in
 # (~/vela-previews: Vela Dev, vinput and the takes) is removed.
 # Config/Secrets.xcconfig never goes into the VM: the build carries no GIF
-# key, and the takes don't need one.
+# key, and the takes don't need one. VELA_MOON_DATE=YYYY-MM-DD goes in with
+# each take, so #vela's Moon holds that day's phase (--demo-moon-date).
 #
 # Recordings are kept in build/app-store/previews/mac/takes (the window,
 # cut a point in from its edges with its corners squared, at 1920×960 and
@@ -187,7 +188,7 @@ print(vm["State"], vm["Display"])')
   local failed=()
   for take in "${takes[@]}"; do
     echo "Recording $take…"
-    if ! vmssh "mkdir -p /tmp/vela-previews && zsh $vm_dir/mac-takes.zsh $take /tmp/vela-previews/$take.mov"; then
+    if ! vmssh "mkdir -p /tmp/vela-previews && VELA_MOON_DATE=${(qq)VELA_MOON_DATE:-} zsh $vm_dir/mac-takes.zsh $take /tmp/vela-previews/$take.mov"; then
       failed+=("$take"); continue
     fi
     local mov="$work/$take.mov"
