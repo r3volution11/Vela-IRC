@@ -468,6 +468,22 @@ extension LinkSelectionTests {
             #expect(try await hosted.hides("Emoji and GIFs"))
         }
 
+        /// `input.showEmojiButton` off: no smiley, and ⇧⌘E still opens the
+        /// picker over the message box (#297).
+        @Test func withTheEmojiButtonHiddenThePickerStillOpens() async throws {
+            let hosted = try await host { $0.settings[.inputShowEmojiButton] = false }
+            defer { hosted.close() }
+            #expect(try await hosted.shows("Send message"))
+            #expect(try await hosted.hides("Emoji and GIFs"))
+            hosted.uiState.toggleComposerPicker()
+            #expect(try await hosted.wait { hosted.searchField?.currentEditor() != nil }, "the picker didn't open")
+            hosted.uiState.toggleComposerPicker()
+            #expect(try await hosted.wait { hosted.searchField == nil }, "the picker didn't close")
+            hosted.app.settings[.inputShowEmojiButton] = true
+            try await hosted.settle()
+            #expect(try await hosted.shows("Emoji and GIFs"))
+        }
+
         /// The smiley's tooltip and VoiceOver text mention GIFs only while
         /// the picker has them.
         @Test func theSmileyMentionsGIFsOnlyWithGIFSearch() {

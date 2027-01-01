@@ -860,7 +860,13 @@ struct ComposerTextView: NSViewRepresentable {
         // MARK: Completion
 
         private func complete(forward: Bool) -> Bool {
-            guard let textView, !textView.hasMarkedText() else { return true }
+            guard let textView else { return true }
+            // An input method that wants Tab (to go through its choices)
+            // keeps it; one that passes it on is done with what it
+            // composed, as with Return. Ignoring Tab here left the box
+            // dead to it, without a beep, for as long as it held marked
+            // text (#296).
+            commitComposition()
             // Nothing typed: Tab moves focus like it does elsewhere.
             if textView.string.isEmpty {
                 if forward {

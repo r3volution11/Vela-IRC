@@ -307,6 +307,11 @@ struct MessagesPane: View {
             )
             SettingsToggle("Writing Tools", detail: writingToolsDetail, isOn: $settings[.inputWritingTools])
             SettingsToggle(
+                "Show the emoji button",
+                detail: "The smiley at the end of the message box. \(Platform.isMac ? "⇧⌘E opens" : "Emoji… in Search or Commands opens") the picker either way.",
+                isOn: $settings[.inputShowEmojiButton]
+            )
+            SettingsToggle(
                 "Show the send button",
                 detail: "A button at the end of the message box that sends, like Return.",
                 isOn: $settings[.inputShowSendButton]

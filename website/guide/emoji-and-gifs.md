@@ -9,6 +9,10 @@ description: Vela's emoji and GIF picker for the message field, opened with the 
 
 With GIF search turned off (see [Turning GIFs Off](#turning-off)), the picker has emoji only, with no tabs.
 
+### Hiding the Button {#hide-button}
+
+If you don't use the smiley, or keep <Device mac>clicking</Device><Device touch>tapping</Device> it by mistake, turn off **Show the emoji button** in **Settings → Messages → Typing** ([`input.showEmojiButton`](/reference/settings#input.showEmojiButton)). The picker still opens with <kbd>⇧⌘E</kbd><Device touch> on a keyboard</Device>, and from [Search or Commands](/guide/command-palette#run-a-command).
+
 ## From the Keyboard {#keys}
 
 ::: device touch

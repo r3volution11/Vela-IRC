@@ -746,6 +746,10 @@ extension SettingKey where Value == Bool {
     public static var notifySound: SettingKey<Bool> {
         .init("notifications.sound", default: true, summary: "Play a sound with notifications.")
     }
+    public static var inputShowEmojiButton: SettingKey<Bool> {
+        .init("input.showEmojiButton", default: true,
+              summary: "Show the emoji button (the smiley) at the end of the message box. The Edit menu, ⇧⌘E and Search or Commands open the emoji picker either way.")
+    }
     public static var inputShowSendButton: SettingKey<Bool> {
         .init("input.showSendButton", default: true,
               summary: "Show a send button at the end of the message box. Return sends either way.")
@@ -1172,6 +1176,7 @@ public enum SettingsCatalog {
             SettingKey.activityShowButton.descriptor,
             SettingKey.activityKeepRead.descriptor,
             SettingKey.activityKeepUnread.descriptor,
+            SettingKey.inputShowEmojiButton.descriptor,
             SettingKey.inputShowSendButton.descriptor,
             SettingKey.inputSendTypingIndicators.descriptor,
             SettingKey.inputShowTypingIndicators.descriptor,
