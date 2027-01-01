@@ -9,6 +9,9 @@
 #   --max-late <percent>     fail when more moving gaps than this were late (60)
 #   --max-freezes <n>        fail when more freezes than this (0)
 #   --from <s> --to <s>      measure only that part, in seconds
+#   --held <file>            changes made on purpose after a still held on
+#                            purpose: seconds into the recording, one a line
+#                            (below)
 #   --report                 print the numbers and pass, whatever they are
 #
 # A recording (screencapture's, the Simulator's) has a frame only when the
@@ -33,8 +36,13 @@
 #            --demo-moon-today holds it, and the typing dots), so a gap
 #            that long is a hang. Each is printed with its time. With the
 #            Moon held, a shot that's still but for it is mostly late:
-#            judge it by its freezes. A gap of 650 ms or more is a flow pausing on a screen
-#            with nothing moving, and isn't judged.
+#            judge it by its freezes. A gap of 650 ms or more is a flow
+#            pausing on a screen with nothing moving, and isn't judged.
+#   held     with --held, a freeze that ends within 0.65 s after one of
+#            the file's times (at most one freeze each): a still the
+#            recording holds on purpose, ended by a change it made, like
+#            the App Store previews' text-size steps. Printed, not counted;
+#            any other freeze still counts
 #   stalled  a moving gap of 55-200 ms, and "fresh", the share of 60 Hz
 #            ticks that got a new picture: printed, not judged
 #
@@ -50,7 +58,7 @@
 # "cadence <file>: …", and exits 1 when the recording is too choppy.
 set -euo pipefail
 
-max_hitched=15 max_late=60 max_freezes=0 from=0 to=1e9 report=0
+max_hitched=15 max_late=60 max_freezes=0 from=0 to=1e9 report=0 held=""
 while (( $# )); do
   case $1 in
     --max-hitched) max_hitched=$2; shift 2 ;;
@@ -59,6 +67,7 @@ while (( $# )); do
     --from) from=$2; shift 2 ;;
     --to) to=$2; shift 2 ;;
     --report) report=1; shift ;;
+    --held) held=$2; shift 2 ;;
     -*) echo "cadence: no option $1" >&2; exit 2 ;;
     *) break ;;
   esac
@@ -66,6 +75,7 @@ done
 (( $# == 1 )) || { echo "usage: cadence.zsh [options] <recording>" >&2; exit 2 }
 video=$1
 [[ -s $video ]] || { echo "cadence: no video at $video" >&2; exit 2 }
+[[ -z $held || -r $held ]] || { echo "cadence: no file at $held" >&2; exit 2 }
 
 # Each frame's time and how much it differs from the one before: the mean
 # of their difference, 0-255, small and gray.
@@ -76,8 +86,9 @@ ffmpeg -nostdin -loglevel fatal -fflags +igndts -i "$video" -an -fps_mode passth
   -vf "scale=320:-2,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=$stats" \
   -f null - || { echo "cadence: couldn't read $video" >&2; exit 2 }
 
-awk -v name="${video:t}" -v from="$from" -v to="$to" -v report="$report" \
+awk -v name="${video:t}" -v from="$from" -v to="$to" -v report="$report" -v held_file="$held" \
     -v max_hitched="$max_hitched" -v max_late="$max_late" -v max_freezes="$max_freezes" '
+  BEGIN { if (held_file != "") while ((getline line < held_file) > 0) if (line ~ /[0-9]/) asked[++steps] = line + 0 }
   /pts_time:/ { for (i = 1; i <= NF; i++) if ($i ~ /^pts_time:/) { split($i, kv, ":"); t = kv[2] + 0 } }
   /YAVG=/ {
     split($0, kv, "="); d = kv[2] + 0
@@ -88,8 +99,14 @@ awk -v name="${video:t}" -v from="$from" -v to="$to" -v report="$report" \
   END {
     for (i = 2; i <= n; i++) gap[i] = (ref[i] - ref[i - 1]) * 1000
     for (i = 2; i <= n; i++) {
-      if (gap[i] >= 100 && gap[i] < 650 && change[i] >= 0.1 && ref[i - 1] >= ref[1] + 1 && ref[i] <= ref[n] - 1)
-        frozen[++freezes] = sprintf("%.2f s (%d ms)", ref[i - 1], gap[i])
+      if (gap[i] >= 100 && gap[i] < 650 && change[i] >= 0.1 && ref[i - 1] >= ref[1] + 1 && ref[i] <= ref[n] - 1) {
+        # Ended by a change the recording asked for (from a tenth of a
+        # second before it, as its times and the frames line up): held.
+        for (k = 1; k <= steps; k++)
+          if (!used[k] && ref[i] >= asked[k] - 0.1 && ref[i] <= asked[k] + 0.65) break
+        if (k <= steps) { used[k] = 1; kept[++holds] = sprintf("%.2f s (%d ms)", ref[i - 1], gap[i]) }
+        else frozen[++freezes] = sprintf("%.2f s (%d ms)", ref[i - 1], gap[i])
+      }
       if (gap[i] >= 200) continue                     # holding still
       moving++; seconds += gap[i] / 1000
       ticks += (gap[i] < 25 ? 1 : int(gap[i] / 16.667 + 0.5))
@@ -108,9 +125,11 @@ awk -v name="${video:t}" -v from="$from" -v to="$to" -v report="$report" \
     hp = 0; hs = "none"
     if (steady >= 20) { hp = 100 * hitched / steady; hs = sprintf("%.1f%%", hp) }
     fail = !report && (hp > max_hitched || lp > max_late || freezes > max_freezes)
-    printf "cadence %s: %.1f s moving, a new picture on %.0f%% of 60 Hz ticks; %s hitched in steady motion (max %s), %.1f%% late (max %s), %d freezes (max %s), %.1f%% stalled%s\n",
-      name, seconds, fp, hs, max_hitched, lp, max_late, freezes + 0, max_freezes, sp, (fail ? ": too choppy" : "")
+    printf "cadence %s: %.1f s moving, a new picture on %.0f%% of 60 Hz ticks; %s hitched in steady motion (max %s), %.1f%% late (max %s), %d freezes (max %s)%s, %.1f%% stalled%s\n",
+      name, seconds, fp, hs, max_hitched, lp, max_late, freezes + 0, max_freezes,
+      (holds ? sprintf(" and %d stills held on purpose", holds) : ""), sp, (fail ? ": too choppy" : "")
     for (k = 1; k <= freezes; k++) printf "  froze at %s\n", frozen[k]
+    for (k = 1; k <= holds; k++) printf "  held on purpose at %s\n", kept[k]
     exit fail
   }
 ' "$stats"
