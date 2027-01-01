@@ -154,8 +154,7 @@ struct ComposerSendButton: View {
                 // size, with their name large on a touch and hold.
                 .font(.ui(size: 19, upTo: 24, weight: .regular))
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.inputIconForeground])
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
+                .composerButtonArea()
         }
         .buttonStyle(.plain)
         .help("Send (Return)")

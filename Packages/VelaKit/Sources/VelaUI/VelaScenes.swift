@@ -265,6 +265,13 @@ final class AppInstances {
             // Settings → iCloud Sync).
             if arguments.contains("--icloud") { app.enableDemoCloudSync() }
             #if DEBUG
+            // --demo-notification 12 (Vela Dev only): a mention in #media
+            // after 12 seconds, notified through the system, which demo
+            // mode otherwise never does (`NotificationTapTests`).
+            if let index = arguments.firstIndex(of: "--demo-notification"), arguments.indices.contains(index + 1),
+               let seconds = Double(arguments[index + 1]) {
+                app.deliverDemoMention(in: "#media", after: seconds)
+            }
             // --demo-history 1000 (Vela Dev only): #vela with that many
             // older lines, for clips and measures of what a restyle costs
             // in a channel with history (the window sizes').

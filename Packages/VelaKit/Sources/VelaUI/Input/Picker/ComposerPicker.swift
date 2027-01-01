@@ -414,6 +414,7 @@ struct GIFAttributionBar: View {
 /// box is active (`isActive`: typing, or the picker open) and muted otherwise.
 struct ComposerPickerButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(AppModel.self) private var app
     @Binding var isPresented: Bool
     let isActive: Bool
@@ -423,20 +424,19 @@ struct ComposerPickerButton: View {
         Button {
             isPresented.toggle()
         } label: {
-            Image(systemName: SolidSmiley.name)
+            Image(systemName: SolidSmiley.name(in: colorScheme))
                 .symbolRenderingMode(.monochrome)
                 // The message box's buttons keep their size at every text
                 // size, with their name large on a touch and hold.
                 .font(.ui(size: 17, upTo: 24, weight: .regular))
                 .foregroundStyle(theme[isActive ? ThemeKey.accent : ThemeKey.inputIconForeground])
-                .frame(width: 24, height: 24)
-                .contentShape(Rectangle())
+                .composerButtonArea()
         }
         .buttonStyle(.plain)
         .help(labels.help)
         #if os(iOS)
         .accessibilityShowsLargeContentViewer {
-            Label(labels.label, systemImage: SolidSmiley.name)
+            Label(labels.label, systemImage: SolidSmiley.name(in: colorScheme))
         }
         #endif
         .accessibilityLabel(labels.label)
@@ -453,20 +453,65 @@ struct ComposerPickerButton: View {
     }
 }
 
+/// How much room the message box's buttons (the smiley, the send arrow)
+/// have. On iPhone and iPad they sit 36 points apart, each with an area 36
+/// wide and 44 tall to tap, so the smiley isn't tapped for the arrow
+/// (#297); the arrow stays where it was. On the Mac, 24 by 24, 4 apart.
+nonisolated enum ComposerButtonMetrics {
+    #if os(iOS)
+    static let width: CGFloat = 36
+    static let touchHeight: CGFloat = 44
+    #else
+    static let width: CGFloat = 24
+    static let touchHeight: CGFloat = 24
+    #endif
+    static let height: CGFloat = 24
+    /// Between what's at the end of the message box.
+    static let spacing: CGFloat = 4
+    /// The room inside the last one's area that's already its margin.
+    static var overhang: CGFloat { (width - height) / 2 }
+}
+
+extension View {
+    /// The area of one of the message box's buttons.
+    func composerButtonArea() -> some View {
+        frame(width: ComposerButtonMetrics.width, height: ComposerButtonMetrics.height)
+            .contentShape(ComposerButtonArea())
+    }
+}
+
+/// Taller than the button's place on the line, which the message box keeps
+/// as slim as its text.
+private struct ComposerButtonArea: Shape {
+    nonisolated func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -(ComposerButtonMetrics.touchHeight - ComposerButtonMetrics.height) / 2))
+    }
+}
+
 /// The solid smiley: a filled face with its eyes and smile cut out. Which
 /// symbol draws that has changed between macOS versions: on macOS 27,
 /// `face.smiling` is solid and `face.smiling.fill` (now another name for
-/// `face.smiling.inverse`) is the outline. So the first time it's needed,
-/// it draws each once, small, and takes the one that's filled in.
+/// `face.smiling.inverse`) is the outline, and there the two also trade
+/// places between light and dark. So the first time it's needed in each,
+/// it draws both once, small, and takes the one that's filled in. Worked
+/// out for one and kept for both, it was an outline with a dark theme on a
+/// device in light mode (#300).
 enum SolidSmiley {
-    static let name: String = candidates.first { isSolid($0) } ?? candidates[0]
+    static func name(in scheme: ColorScheme) -> String { scheme == .dark ? dark : light }
+
+    private static let light = solid(in: .light)
+    private static let dark = solid(in: .dark)
+
+    private static func solid(in scheme: ColorScheme) -> String {
+        candidates.first { isSolid($0, in: scheme) } ?? candidates[0]
+    }
 
     static let candidates = ["face.smiling", "face.smiling.inverse"]
 
     /// Whether `symbol` is filled in at a cheek: inside the face, clear of
     /// the eyes and the smile, where an outline face is empty.
     #if os(macOS)
-    static func isSolid(_ symbol: String) -> Bool {
+    static func isSolid(_ symbol: String, in scheme: ColorScheme) -> Bool {
         guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 32, weight: .regular)),
             let rep = NSBitmapImageRep(
@@ -480,12 +525,14 @@ enum SolidSmiley {
         let drawn = NSSize(width: size.width * scale, height: size.height * scale)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = context
-        image.draw(in: NSRect(x: (48 - drawn.width) / 2, y: (48 - drawn.height) / 2, width: drawn.width, height: drawn.height))
+        NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)?.performAsCurrentDrawingAppearance {
+            image.draw(in: NSRect(x: (48 - drawn.width) / 2, y: (48 - drawn.height) / 2, width: drawn.width, height: drawn.height))
+        }
         NSGraphicsContext.restoreGraphicsState()
         return (rep.colorAt(x: 11, y: 24)?.alphaComponent ?? 0) > 0.5
     }
     #else
-    static func isSolid(_ symbol: String) -> Bool {
+    static func isSolid(_ symbol: String, in scheme: ColorScheme) -> Bool {
         guard let image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 32, weight: .regular))
         else { return false }
         var pixels = [UInt8](repeating: 0, count: 48 * 48 * 4)
@@ -501,7 +548,9 @@ enum SolidSmiley {
             context.translateBy(x: 0, y: 48)
             context.scaleBy(x: 1, y: -1)
             UIGraphicsPushContext(context)
-            image.draw(in: CGRect(x: (48 - drawn.width) / 2, y: (48 - drawn.height) / 2, width: drawn.width, height: drawn.height))
+            UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light).performAsCurrent {
+                image.draw(in: CGRect(x: (48 - drawn.width) / 2, y: (48 - drawn.height) / 2, width: drawn.width, height: drawn.height))
+            }
             UIGraphicsPopContext()
             return true
         }

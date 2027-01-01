@@ -427,12 +427,15 @@ extension LinkSelectionTests {
             #expect(try await hosted.wait { hosted.window.firstResponder === composer }, "the message box didn't get the focus back")
         }
 
-        /// The smiley is solid on this macOS, whichever symbol name draws it.
-        @Test func theSmileyIsSolid() {
-            #expect(SolidSmiley.isSolid(SolidSmiley.name), "\(SolidSmiley.name) isn't filled in")
+        /// The smiley is solid on this macOS, in light and in dark,
+        /// whichever symbol name draws it there.
+        @Test(arguments: [ColorScheme.light, .dark])
+        func theSmileyIsSolid(in scheme: ColorScheme) {
+            let name = SolidSmiley.name(in: scheme)
+            #expect(SolidSmiley.isSolid(name, in: scheme), "\(name) isn't filled in")
             // The outline one isn't mistaken for it.
-            let outline = SolidSmiley.candidates.first { !SolidSmiley.isSolid($0) }
-            #expect(outline != SolidSmiley.name)
+            let outline = SolidSmiley.candidates.first { !SolidSmiley.isSolid($0, in: scheme) }
+            #expect(outline != name)
         }
 
         @Test func theButtonsFollowTheSettingAndTheConnection() async throws {
@@ -466,6 +469,22 @@ extension LinkSelectionTests {
             try await hosted.settle()
             #expect(try await hosted.shows("Emoji"))
             #expect(try await hosted.hides("Emoji and GIFs"))
+        }
+
+        /// `input.showEmojiButton` off: no smiley, and ⇧⌘E still opens the
+        /// picker over the message box (#297).
+        @Test func withTheEmojiButtonHiddenThePickerStillOpens() async throws {
+            let hosted = try await host { $0.settings[.inputShowEmojiButton] = false }
+            defer { hosted.close() }
+            #expect(try await hosted.shows("Send message"))
+            #expect(try await hosted.hides("Emoji and GIFs"))
+            hosted.uiState.toggleComposerPicker()
+            #expect(try await hosted.wait { hosted.searchField?.currentEditor() != nil }, "the picker didn't open")
+            hosted.uiState.toggleComposerPicker()
+            #expect(try await hosted.wait { hosted.searchField == nil }, "the picker didn't close")
+            hosted.app.settings[.inputShowEmojiButton] = true
+            try await hosted.settle()
+            #expect(try await hosted.shows("Emoji and GIFs"))
         }
 
         /// The smiley's tooltip and VoiceOver text mention GIFs only while

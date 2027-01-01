@@ -14,6 +14,7 @@ import VelaIRC
 /// - `:emo` → emoji from `EmojiShortcodes`
 /// - anything else → nicks in the buffer, people who spoke most recently
 ///   first; a nick completed at the start of a line gets `: ` appended.
+///   Until the member list is known, only those who spoke lately.
 ///   A leading `@` (a Discord/Slack habit) is dropped.
 enum TabCompletion {
     /// How far back to look for recent speakers.
@@ -71,18 +72,23 @@ enum TabCompletion {
         let foldedStem = mapping.fold(stem)
         let selfFolded = mapping.fold(session.nick)
 
-        let pool: [String] = switch buffer.kind {
-        case .channel: buffer.members.map(\.nick)
-        case .query: [buffer.name]
-        case .server: []
-        }
-
         // Rank people by how recently they spoke here.
         var recency: [String: Int] = [:]
+        var speakers: [String] = []
         for line in buffer.lines.reversed().prefix(recentSpeakerWindow) {
             guard line.kind.isConversation, !line.isSelf, let nick = line.nick else { continue }
             let folded = mapping.fold(nick)
-            if recency[folded] == nil { recency[folded] = recency.count }
+            guard recency[folded] == nil else { continue }
+            recency[folded] = recency.count
+            speakers.append(nick)
+        }
+
+        // Until the server lists who's in the channel (just after
+        // connecting again), the people who spoke lately (#296).
+        let pool: [String] = switch buffer.kind {
+        case .channel: buffer.members.isEmpty ? speakers : buffer.members.map(\.nick)
+        case .query: [buffer.name]
+        case .server: []
         }
 
         var matches: [(nick: String, folded: String)] = []

@@ -62,6 +62,32 @@ extension LinkSelectionTests {
             #expect(try count("from the button", hosted: hosted) == 1, "Return after it sends nothing again")
         }
 
+        /// Tab used to be swallowed without a word or a beep while the box
+        /// held marked text, and went on being so in that box for as long
+        /// as it did (#296). An input method that wants Tab keeps it, so
+        /// one that gets here completes what's been typed.
+        @Test func tabWhileComposingCompletesTheNick() async throws {
+            let (hosted, view) = try await hostComposing("", marked: "wr")
+            defer { hosted.close() }
+
+            try await hosted.press(.tab)
+            #expect(view.string == "wren: ")
+            #expect(!view.hasMarkedText())
+
+            try await hosted.press(.text("hi"))
+            try await hosted.press(.return)
+            try await expectSentOnce("wren: hi", hosted: hosted, view: view)
+        }
+
+        @Test func tabCompletesAWordOnlyPartlyComposed() async throws {
+            let (hosted, view) = try await hostComposing("hi w", marked: "r")
+            defer { hosted.close() }
+
+            try await hosted.press(.tab)
+            #expect(view.string == "hi wren ")
+            #expect(!view.hasMarkedText())
+        }
+
         // MARK: Helpers
 
         /// The main window with `typed` in #vela's message box, and then

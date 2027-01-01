@@ -57,6 +57,19 @@ extension LinkSelectionTests {
             try expectPlain(NSRange(location: 4, length: 2), in: view, hosted: hosted)
         }
 
+        /// Just after connecting again, before the server lists who's here,
+        /// Tab found nobody (#296).
+        @Test func beforeTheMemberListIsKnownTabCompletesThoseWhoSpoke() async throws {
+            let (hosted, view) = try await hostMessageBox { app in
+                app.sessions.first { $0.displayName == "Libera.Chat" }?.buffer(named: "#vela")?.removeAllMembers()
+            }
+            defer { hosted.close() }
+
+            try await hosted.press(.text("wr"))
+            try await hosted.press(.tab)
+            #expect(view.string == "wren: ")
+        }
+
         @Test func editingTheNickMakesItPlain() async throws {
             let (hosted, view) = try await hostMessageBox()
             defer { hosted.close() }
