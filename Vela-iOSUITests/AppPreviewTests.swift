@@ -427,7 +427,7 @@ final class AppPreviewTests: XCTestCase {
         finish()
     }
 
-    /// iPad, "Modern, Classic IRC or Columns.": the conversation in each
+    /// iPad, "Modern, Classic IRC, Columns or your own.": the conversation in each
     /// message style (Settings → Presets), one after another. Changed in
     /// Settings, the conversation changes behind it, dimmed: too faint to
     /// follow at this size.
