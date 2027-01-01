@@ -9,6 +9,8 @@
 // found by their accessibility label, so a flow needn't know coordinates.
 //
 //   vinput move <x> <y> [seconds]       glide the pointer (screen points)
+//   vinput sync <x> <y>                 put the pointer there at once, noted
+//                                       in VINPUT_LOG as sync (below)
 //   vinput click <x> <y> [seconds] [rest]
 //                                       glide there, rest a moment (0.12 s
 //                                       unless [rest] says), then click (also
@@ -44,6 +46,16 @@
 // (only that window, from 1, front to back), --offset dx,dy (from the
 // element's center), --app <name> (default Vela).
 // An element's label is its title, description, value or identifier.
+//
+// With VINPUT_LOG set to a file, each input it sends is noted there the
+// moment it's posted, as "<seconds since 1970> <kind>": a mouse button's
+// press and release (down, up), a key's press (key), each typed
+// character (type) and a scroll's start (scroll). A recording's gate
+// (cadence.zsh --inputs) can tell a still that a click or a key ended,
+// which is the flow's pace, from the app stopping drawing. A recording's
+// first frame comes a little after the recorder starts, so the log's
+// times are put on the recording's clock by `sync`, the pointer's jump to
+// a point, found in the frames.
 
 import AppKit
 import ApplicationServices
@@ -54,6 +66,19 @@ setvbuf(stdout, nil, _IONBF, 0)
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data("vinput: \(message)\n".utf8))
     exit(1)
+}
+
+// MARK: The log of inputs
+
+let inputLog: FileHandle? = ProcessInfo.processInfo.environment["VINPUT_LOG"].flatMap { path in
+    if !FileManager.default.fileExists(atPath: path) { FileManager.default.createFile(atPath: path, contents: nil) }
+    let handle = FileHandle(forWritingAtPath: path)
+    handle?.seekToEndOfFile()
+    return handle
+}
+
+func note(_ kind: String) {
+    inputLog?.write(Data((String(format: "%.3f ", Date().timeIntervalSince1970) + kind + "\n").utf8))
 }
 
 // MARK: The pointer
@@ -101,8 +126,10 @@ func click(at point: CGPoint, count: Int = 1, right: Bool = false, seconds: Doub
     if rest > 0 { usleep(useconds_t(rest * 1_000_000)) }
     for n in 1...count {
         post(right ? .rightMouseDown : .leftMouseDown, at: point, button: right ? .right : .left, clicks: Int64(n))
+        note("down")
         usleep(70_000)
         post(right ? .rightMouseUp : .leftMouseUp, at: point, button: right ? .right : .left, clicks: Int64(n))
+        note("up")
         if n < count { usleep(90_000) }
     }
 }
@@ -114,6 +141,7 @@ func drag(from start: CGPoint, to end: CGPoint, seconds: Double?) {
     glide(to: start)
     usleep(120_000)
     post(.leftMouseDown, at: start)
+    note("down")
     usleep(220_000)
     // A few points first, so a drag and drop starts where it was pressed.
     let nudge = CGPoint(x: start.x + (end.x > start.x ? 4 : -4), y: start.y + (end.y > start.y ? 4 : -4))
@@ -125,6 +153,7 @@ func drag(from start: CGPoint, to end: CGPoint, seconds: Double?) {
     post(.leftMouseDragged, at: end)
     usleep(100_000)
     post(.leftMouseUp, at: end)
+    note("up")
 }
 
 /// `drag`, in legs: each glides to its point at its pace and holds there,
@@ -134,6 +163,7 @@ func dragPath(from start: CGPoint, legs: [(point: CGPoint, seconds: Double, hold
     glide(to: start)
     usleep(120_000)
     post(.leftMouseDown, at: start)
+    note("down")
     usleep(220_000)
     let nudge = CGPoint(x: start.x + (first.point.x > start.x ? 4 : -4), y: start.y)
     post(.leftMouseDragged, at: nudge)
@@ -146,6 +176,7 @@ func dragPath(from start: CGPoint, legs: [(point: CGPoint, seconds: Double, hold
     post(.leftMouseDragged, at: last.point)
     usleep(100_000)
     post(.leftMouseUp, at: last.point)
+    note("up")
 }
 
 // MARK: The keyboard
@@ -176,6 +207,7 @@ func press(_ combo: String) {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!
         event.flags = flags
         event.post(tap: .cghidEventTap)
+        if down { note("key") }
         usleep(30_000)
     }
 }
@@ -188,6 +220,7 @@ func type(_ text: String, perKey: Double) {
             event.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
             event.flags = []
             event.post(tap: .cghidEventTap)
+            if down { note("type") }
             usleep(20_000)
         }
         // A little unevenly, as people type.
@@ -316,6 +349,9 @@ case "now":
     print(String(format: "%.3f", Date().timeIntervalSince1970))
 case "move":
     glide(to: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil)
+case "sync":
+    post(.mouseMoved, at: CGPoint(x: number(2), y: number(3)))
+    note("sync")
 case "click":
     click(at: CGPoint(x: number(2), y: number(3)), seconds: arguments.count > 4 ? number(4) : nil,
           rest: arguments.count > 5 ? number(5) : 0.12)
@@ -353,9 +389,11 @@ case "scroll":
     let lines = number(2)
     let steps = arguments.count > 3 ? Int(number(3)) : 24
     let pixels = Int32(lines * 16 / Double(steps))
-    for _ in 0..<steps {
+    for step in 0..<steps {
         CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -pixels, wheel2: 0, wheel3: 0)?
             .post(tap: .cghidEventTap)
+        // Only its start: a still that ends mid-scroll is a stall.
+        if step == 0 { note("scroll") }
         usleep(16_000)
     }
 case "type":

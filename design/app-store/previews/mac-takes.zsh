@@ -15,6 +15,22 @@
 #                      frames only where the screen changed)
 #   <out.mov>.marks    "<name> <seconds>" for moments previews-mac.sh cuts
 #                      at, counted from the start of the recording
+#   <out.mov>.inputs   "<seconds> <kind>" for every input vinput sent while
+#                      recording (a mouse button's down and up, a key, a
+#                      typed character, a scroll's start), counted the same
+#                      way, and last the pointer's three jumps in the frame
+#                      that end every take ("<seconds> sync <x> <y>", in
+#                      points from the frame's corner), for the gate:
+#                      previews-mac.sh finds the jumps in the frames, puts
+#                      the inputs on the recording's own clock and gives
+#                      them to cadence.zsh --inputs
+#
+# The marks and inputs count from when screencapture was started, and its
+# first frame comes about a tenth of a second later (0.08-0.13 s in the
+# VM, different in each take), so a moment shows in the recording about
+# that much before its mark. The cuts were timed on the marks as they are;
+# the inputs, which the gate needs to the frame, are put right by the
+# jumps.
 #
 #   zsh mac-takes.zsh <take> <out.mov>
 #   zsh mac-takes.zsh list
@@ -39,6 +55,8 @@ V=$tools/vinput
 app=$tools/app/"Vela Dev.app"
 frame=(80 100 1280 640)            # what's recorded: the main window, x y w h
 outside=(720 860)                  # where the pointer waits, out of the frame
+sync_at=(1320 700 1300 690)        # where it jumps as a take ends (finish), to
+                                   # and fro: near the frame's far corner
 
 # The pace.
 lead=1.6                           # still, from the start of a recording: a shot
@@ -136,8 +154,10 @@ recorder= started_at=
 # record: starts recording the frame, with the pointer and its clicks,
 # and holds still for the lead.
 record() {
-  rm -f "$out" "$out.marks"
+  rm -f "$out" "$out.marks" "$out.inputs" "$out.inputs.wall"
   : >"$out.marks"
+  : >"$out.inputs.wall"
+  export VINPUT_LOG=$out.inputs.wall   # vinput notes each input's time there
   screencapture -x -v -k -R"${(j:,:)frame}" "$out" &
   recorder=$! started_at=$EPOCHREALTIME
   sleep $lead
@@ -149,13 +169,31 @@ mark() {
 }
 
 # finish [seconds]: holds still, then stops recording, noting how long it
-# really ran.
+# really ran. After that, past the end of any shot cut from the take, the
+# pointer jumps in the frame three times, 0.6 s apart (vinput sync), for
+# the gate to line the inputs up with the frames: each shows on the next
+# frame the recorder takes, up to a 60 Hz tick later, so the one that
+# shows soonest after it's sent is the truest.
 finish() {
   sleep ${1:-1.5}
   print -r -- $(( EPOCHREALTIME - started_at )) >"$out.length"
+  local jump
+  for jump in 1 2 3; do
+    sleep 0.6
+    if (( jump == 2 )); then $V sync $sync_at[3,4]; else $V sync $sync_at[1,2]; fi
+  done
+  sleep 0.4
   kill -INT $recorder 2>/dev/null || true
   wait $recorder 2>/dev/null || true
   recorder=
+  unset VINPUT_LOG
+  # The jumps' points, from the frame's corner.
+  awk -v s=$started_at -v fx=$frame[1] -v fy=$frame[2] -v ax=$sync_at[1] -v ay=$sync_at[2] \
+      -v bx=$sync_at[3] -v by=$sync_at[4] '
+    { printf "%.3f %s", $1 - s, $2 }
+    $2 == "sync" { jumps++; printf " %d %d", (jumps == 2 ? bx : ax) - fx, (jumps == 2 ? by : ay) - fy }
+    { printf "\n" }' "$out.inputs.wall" >"$out.inputs"
+  rm -f "$out.inputs.wall"
   sleep 0.5
 }
 
