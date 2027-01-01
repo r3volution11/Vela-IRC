@@ -90,20 +90,27 @@
 
 /* ── Vela Night (dark) ───────────────────────────────────────────────── */
 
+/* The surfaces (the page, sidebar, popovers, embeds, borders, code and the
+   secondary buttons) are Vela Night's, moved down together to the night
+   scene's ground at the foot of the home page's hero, #10121a, so the hero
+   bleeds into the page with no seam (Doug C. Hardester's pick, 2026-12-31,
+   #271). Each keeps its step from the page in OKLab lightness, and takes
+   the scene's hue. The text and accent colours are Vela Night's own, and
+   each has more contrast on the darker surfaces. */
 .dark {
-  --vp-c-bg: #282e3f; /* window.background */
-  --vp-c-bg-alt: #222634; /* sidebar.background */
-  --vp-c-bg-elv: #2d3348; /* popover.background */
-  --vp-c-bg-soft: #2e3548; /* embed.background */
+  --vp-c-bg: #10121a; /* window.background, darkened */
+  --vp-c-bg-alt: #0b0b10; /* sidebar.background, darkened */
+  --vp-c-bg-elv: #141622; /* popover.background, darkened */
+  --vp-c-bg-soft: #151822; /* embed.background, darkened */
 
   --vp-c-text-1: #bec4d6; /* chat.foreground */
   --vp-c-text-2: #a5afce; /* sidebar.foreground */
   --vp-c-text-3: #8993b5; /* chat.secondaryForeground */
   --vela-heading: #eeffff; /* sidebar.unreadForeground */
 
-  --vp-c-border: #394159; /* embed.border */
-  --vp-c-divider: #353b51; /* chat.dayDivider */
-  --vp-c-gutter: #1f2332; /* pane.divider */
+  --vp-c-border: #1f2331; /* embed.border, darkened */
+  --vp-c-divider: #1c1e2a; /* chat.dayDivider, darkened */
+  --vp-c-gutter: #08090f; /* pane.divider, darkened */
 
   --vp-c-brand-1: #1ac3ff; /* accentText */
   --vp-c-brand-2: #1ac3ff; /* chat.mention */
@@ -119,9 +126,9 @@
   --vp-button-brand-active-border: transparent;
   --vp-button-brand-active-text: #07151e;
   --vp-button-brand-active-bg: #16a8db;
-  --vp-button-alt-bg: #353c52; /* button.secondaryBackground */
+  --vp-button-alt-bg: #1c1f2b; /* button.secondaryBackground, darkened */
   --vp-button-alt-text: #d4deef; /* button.secondaryForeground */
-  --vp-button-alt-hover-bg: #42495f;
+  --vp-button-alt-hover-bg: #282a37;
   --vp-button-alt-hover-text: #eeffff;
 
   --vp-c-tip-1: #1ac3ff;
@@ -140,16 +147,16 @@
   --vp-c-danger-soft: rgba(255, 83, 112, 0.13);
 
   --vp-code-color: #c3e88d; /* chat.codeForeground */
-  --vp-code-bg: #202431; /* chat.codeBackground */
-  --vp-code-block-bg: #202431; /* chat.codeBackground */
-  --vp-code-block-divider-color: #1f2332;
-  --vp-code-copy-code-bg: #2d3348;
-  --vp-code-tab-bg: #202431;
+  --vp-code-bg: #09090e; /* chat.codeBackground, darkened */
+  --vp-code-block-bg: #09090e; /* chat.codeBackground, darkened */
+  --vp-code-block-divider-color: #08090f;
+  --vp-code-copy-code-bg: #141622;
+  --vp-code-tab-bg: #09090e;
 
-  --vp-sidebar-bg-color: #222634;
-  --vp-nav-bg-color: #282e3f;
-  --vp-local-search-bg: #282e3f;
-  --vp-local-search-result-bg: #2d3348;
+  --vp-sidebar-bg-color: #0b0b10;
+  --vp-nav-bg-color: #10121a;
+  --vp-local-search-bg: #10121a;
+  --vp-local-search-result-bg: #141622;
 
   /* The app icon's V: its glint to cyan to blue, as in the dark favicon. */
   --vp-home-hero-name-background: linear-gradient(120deg, #b4faf4 0%, #66e6ee 35%, #34c6e6 65%, #2296da 100%);
@@ -789,38 +796,618 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   }
 }
 
-/* ── Home ────────────────────────────────────────────────────────────── */
+/* ── Home Hero ───────────────────────────────────────────────────────── */
 
-.VPHero .name {
-  letter-spacing: -0.03em;
+/* The hero (HomeHero.vue): the welcome scene, the lockup, the line and the
+   ways to get Vela, and the app on a Mac and an iPhone. At 1280 pixels wide
+   and up it's hero B of the 2.7 media, a 1440 × 900 picture scaled to the
+   window: every place and size below is in that picture's pixels (--u),
+   with a floor in rem for text and buttons, so zooming in still enlarges
+   them. Narrower, the text and the app stack, and the scene fills behind.
+
+   The text is Inter (SIL Open Font License 1.1, public/fonts/inter), as in
+   the intro and the App Store pictures: a Latin subset of the variable
+   font, its weights 400 to 700 and its optical sizes. */
+@font-face {
+  font-family: 'Inter Vela';
+  src: url('/fonts/inter/InterVariable-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
 }
 
-.VPHero .text {
-  color: var(--vela-heading);
-  letter-spacing: -0.02em;
+.vela-hero {
+  /* The colours the intro bakes in (the media's look.js), by day (Vela
+     Day) and by night (Vela Night). By day the line, the link and the
+     requirements are darker than the intro's (#4a5871, #0077a1 and
+     #5c748f), hue and chroma kept, so they meet WCAG AA's 4.5:1 on the
+     pale sky at every width and at every scroll while they're on the
+     screen, where they rise over the sky's deeper blue; by night a shade
+     behind the buttons does it (below). */
+  --vela-hero-sky: #6fa9d2;
+  --vela-hero-ink: #162133;
+  --vela-hero-sub: #34415a;
+  --vela-hero-meta: #39506a;
+  --vela-hero-link: #00527b;
+  --vela-hero-edge: rgba(30, 45, 60, 0.12);
+  --vela-hero-shadow: 0 calc(25.8 * var(--u)) calc(77.4 * var(--u)) rgba(40, 60, 80, 0.22),
+    0 calc(5.16 * var(--u)) calc(13.76 * var(--u)) rgba(40, 60, 80, 0.14);
+  --vela-hero-phone-shadow: 0 calc(6.42 * var(--u)) calc(19.26 * var(--u)) rgba(40, 60, 80, 0.243),
+    0 calc(1.284 * var(--u)) calc(3.424 * var(--u)) rgba(40, 60, 80, 0.14);
+  --vela-hero-scan: 0.035;
+
+  /* How far each layer falls behind the page as it scrolls, as a share of
+     the scroll: the sky most, the near banks not at all, so the land rises
+     past the sky as the intro's camera does (HomeHero.vue). Soft, so it's
+     felt more than seen (Doug C. Hardester's pick, 2026-12-31). The shade
+     behind the buttons by night moves with the far ridge. */
+  --vela-hero-lag-sky: 0.31;
+  --vela-hero-lag-far: 0.21;
+  --vela-hero-lag-shade: 0.21;
+  --vela-hero-lag-masses: 0.14;
+  --vela-hero-lag-valley: 0.07;
+
+  /* One pixel of the 1440-wide picture. */
+  --u: calc(100cqw / 1440);
+
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  margin-top: calc((var(--vp-nav-height) + var(--vp-layout-top-height, 0px)) * -1);
+  padding: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 40px) 24px 48px;
+  overflow-x: clip;
+  background: var(--vela-hero-sky);
+  font-family: 'Inter Vela', var(--vp-font-family-base);
+  font-optical-sizing: auto;
 }
 
-/* The large icon's size, which its Santa hat follows (Holidays). */
-.VPHero {
-  --vela-hero-icon: 200px;
+.dark .vela-hero {
+  --vela-hero-sky: #04060c;
+  --vela-hero-ink: #eef3ff;
+  --vela-hero-sub: #aab5cf;
+  --vela-hero-meta: #8993b5;
+  --vela-hero-link: #1ac3ff;
+  --vela-hero-edge: rgba(255, 255, 255, 0.1);
+  --vela-hero-shadow: 0 calc(25.8 * var(--u)) calc(77.4 * var(--u)) rgba(2, 4, 12, 0.62),
+    0 calc(5.16 * var(--u)) calc(13.76 * var(--u)) rgba(0, 0, 0, 0.4);
+  --vela-hero-phone-shadow: 0 calc(6.42 * var(--u)) calc(19.26 * var(--u)) rgba(2, 4, 12, 0.682),
+    0 calc(1.284 * var(--u)) calc(3.424 * var(--u)) rgba(0, 0, 0, 0.4);
+  --vela-hero-scan: 0.045;
 }
 
 @media (min-width: 640px) {
-  .VPHero {
-    --vela-hero-icon: 256px;
+  .vela-hero {
+    padding: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 64px) 48px 56px;
   }
 }
 
-@media (min-width: 960px) {
-  .VPHero {
-    --vela-hero-icon: 300px;
+/* The scene: a 1440 × 900 stage that covers the hero, its land along the
+   bottom. Its pictures are the theme's (Vela Day's by day, Vela Night's by
+   night). */
+.vela-hero__scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  container-type: size;
+  pointer-events: none;
+}
+
+.vela-hero__stage {
+  /* One of the stage's pixels: as wide as the hero, or wider to fill it. */
+  --su: calc(max(100cqw, 160cqh) / 1440);
+  --focus: 0.5;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: calc(1440 * var(--su));
+  height: calc(900 * var(--su));
+  translate: calc(var(--focus) * -100%) 0;
+}
+
+@media (max-width: 639px) {
+  /* On a phone, Vela's stars over the text, a little left of the middle. */
+  .vela-hero__stage {
+    --focus: 0.34;
   }
 }
 
-.VPHero .image-src {
-  max-width: var(--vela-hero-icon);
-  max-height: var(--vela-hero-icon);
+.vela-hero__layer,
+.vela-hero__fill,
+.vela-hero__vignette {
+  position: absolute;
+  inset: 0;
 }
+
+.vela-hero__fill,
+.vela-hero__land,
+.vela-hero__moon {
+  background: no-repeat 0 0 / 100% 100%;
+}
+
+.vela-hero__sky-ground {
+  background-image: url('/hero/day/sky.webp');
+}
+
+.vela-hero__stars {
+  background-image: image-set(url('/hero/day/stars.webp') 1x, url('/hero/day/stars@2x.webp') 2x);
+}
+
+.vela-hero__mid {
+  background-image: url('/hero/day/mid.webp');
+}
+
+.dark .vela-hero__sky-ground {
+  background-image: url('/hero/night/sky.webp');
+}
+
+.dark .vela-hero__stars {
+  background-image: image-set(url('/hero/night/stars.webp') 1x, url('/hero/night/stars@2x.webp') 2x);
+}
+
+.dark .vela-hero__mid {
+  background-image: url('/hero/night/mid.webp');
+}
+
+/* The moon, the welcome scene's own, on the light; by day the sun is in
+   the sky's picture. */
+.vela-hero__moon {
+  display: none;
+  position: absolute;
+  left: calc(965 * var(--su));
+  top: calc(-88 * var(--su));
+  width: calc(650 * var(--su));
+  height: calc(412 * var(--su));
+}
+
+.dark .vela-hero__moon {
+  display: block;
+  background-image: url('/hero/night/moon.svg');
+}
+
+/* The land: the welcome scene's layers, 1440 × 912 from 30 pixels down. */
+.vela-hero__land {
+  position: absolute;
+  top: calc(30 * var(--su));
+  left: 0;
+  width: 100%;
+  height: calc(912 * var(--su));
+  mask: no-repeat 0 0 / 100% 100%;
+}
+
+.vela-hero__land--far { background-image: url('/hero/day/far.svg'); }
+.vela-hero__land--masses { background-image: url('/hero/day/masses.svg'); }
+.vela-hero__land--valley { background-image: url('/hero/day/valley.svg'); }
+.vela-hero__land--spurs { background-image: url('/hero/day/spurs.svg'); }
+.vela-hero__land--banks { background-image: url('/hero/day/banks.svg'); }
+.vela-hero__land--figure { background-image: url('/hero/day/figure.svg'); }
+.vela-hero__land--front { background-image: url('/hero/day/front.svg'); }
+.dark .vela-hero__land--far { background-image: url('/hero/night/far.svg'); }
+.dark .vela-hero__land--masses { background-image: url('/hero/night/masses.svg'); }
+.dark .vela-hero__land--valley { background-image: url('/hero/night/valley.svg'); }
+.dark .vela-hero__land--spurs { background-image: url('/hero/night/spurs.svg'); }
+.dark .vela-hero__land--banks { background-image: url('/hero/night/banks.svg'); }
+.dark .vela-hero__land--figure { background-image: url('/hero/night/figure.svg'); }
+.dark .vela-hero__land--front { background-image: url('/hero/night/front.svg'); }
+
+/* The scan lines over the land only, faint, each layer's in its own shape. */
+.vela-hero__scan {
+  background-image: url('/hero/day/scan@2x.webp');
+  opacity: var(--vela-hero-scan);
+}
+
+.dark .vela-hero__scan {
+  background-image: url('/hero/night/scan@2x.webp');
+}
+
+.vela-hero__scan--far { mask-image: url('/hero/day/far.svg'); }
+.vela-hero__scan--masses { mask-image: url('/hero/day/masses.svg'); }
+.vela-hero__scan--valley { mask-image: url('/hero/day/valley.svg'), url('/hero/day/spurs.svg'); }
+.vela-hero__scan--near { mask-image: url('/hero/day/banks.svg'), url('/hero/day/front.svg'); }
+.dark .vela-hero__scan--far { mask-image: url('/hero/night/far.svg'); }
+.dark .vela-hero__scan--masses { mask-image: url('/hero/night/masses.svg'); }
+.dark .vela-hero__scan--valley { mask-image: url('/hero/night/valley.svg'), url('/hero/night/spurs.svg'); }
+.dark .vela-hero__scan--near { mask-image: url('/hero/night/banks.svg'), url('/hero/night/front.svg'); }
+
+/* By day, the morning catching the slopes on the sun's side. */
+.vela-hero__light {
+  background-image: radial-gradient(
+    circle calc(892.8 * var(--su)) at calc(1290 * var(--su)) calc(348 * var(--su)),
+    rgba(255, 226, 184, 0.42),
+    rgba(255, 226, 184, 0.168) 55%,
+    rgba(255, 226, 184, 0)
+  );
+}
+
+.vela-hero__light--far { mask-image: url('/hero/day/far.svg'); }
+.vela-hero__light--masses { mask-image: url('/hero/day/masses.svg'); }
+.vela-hero__light--valley { mask-image: url('/hero/day/valley.svg'), url('/hero/day/spurs.svg'); }
+.vela-hero__light--near { mask-image: url('/hero/day/banks.svg'); }
+
+.dark .vela-hero__light {
+  display: none;
+}
+
+/* By night, the corners darker. */
+.dark .vela-hero__vignette {
+  background: radial-gradient(circle calc(1052.8 * var(--su)) at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.3));
+}
+
+/* The scene fades into the page at the bottom of the hero. */
+.vela-hero__bleed {
+  position: absolute;
+  inset: auto 0 0;
+  height: clamp(96px, 16cqh, 180px);
+  background: linear-gradient(to bottom, transparent, var(--vp-c-bg));
+}
+
+/* The crane: each layer falls behind the page by its lag. */
+@keyframes vela-hero-crane {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 0 calc(var(--lag) * 100vh);
+  }
+}
+
+.vela-hero__sky { --lag: var(--vela-hero-lag-sky); }
+.vela-hero__far { --lag: var(--vela-hero-lag-far); }
+.vela-hero__masses { --lag: var(--vela-hero-lag-masses); }
+.vela-hero__valley { --lag: var(--vela-hero-lag-valley); }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .vela-hero :is(.vela-hero__sky, .vela-hero__far, .vela-hero__masses, .vela-hero__valley) {
+      animation: vela-hero-crane linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
+      will-change: translate;
+    }
+  }
+
+  .vela-hero--scripted :is(.vela-hero__sky, .vela-hero__far, .vela-hero__masses, .vela-hero__valley) {
+    translate: 0 calc(var(--lag) * var(--vela-hero-scroll, 0px));
+    will-change: translate;
+  }
+}
+
+/* December's snow, over the scene and under the text and the app. */
+.vela-hero .holiday-snow {
+  z-index: 1;
+}
+
+/* The words. */
+.vela-hero__text {
+  position: relative;
+  z-index: 3;
+}
+
+.vela-hero__lockup {
+  position: relative;
+  margin: 0;
+  padding-left: 1.4151em;
+  color: var(--vela-hero-ink);
+  font-size: 3.25rem;
+  font-weight: 700;
+  font-variation-settings: 'opsz' 32;
+  line-height: 1.0739;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+/* The V, its glow padded around it (mark.svg), in the word's units, where
+   the intro puts it: centred on the caps. */
+.vela-hero__mark {
+  position: absolute;
+  top: -0.3743em;
+  left: -0.2853em;
+  width: 1.6759em;
+  height: 1.6816em;
+  max-width: none;
+}
+
+.vela-hero__tagline {
+  margin: 20px 0 0;
+  color: var(--vela-hero-sub);
+  font-size: 1.125rem;
+  font-weight: 450;
+  font-variation-settings: 'opsz' 24;
+  line-height: 1.32;
+  text-wrap: balance;
+}
+
+.vela-hero .home-downloads {
+  justify-content: flex-start;
+  padding-top: 28px;
+}
+
+.vela-hero .vela-button {
+  font-variation-settings: 'opsz' 24;
+}
+
+.vela-hero .home-downloads a.home-downloads__also {
+  color: var(--vela-hero-link);
+  font-variation-settings: 'opsz' 24;
+}
+
+.vela-hero .home-requirements {
+  position: relative;
+  justify-content: flex-start;
+  margin-top: 18px;
+  color: var(--vela-hero-meta);
+  font-variation-settings: 'opsz' 24;
+}
+
+/* By night the buttons and the requirements sit on the far ridge, which is
+   lighter than the sky: a soft shade of the night sky behind them, in the
+   text's own units, darkens the ridge there just enough for 4.5:1 (it
+   can't be seen against the sky itself). As the page scrolls it's part of
+   the parallax (below). */
+.dark .vela-hero .home-requirements::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -10.55em;
+  left: -15em;
+  width: 64em;
+  height: 17.7em;
+  background: radial-gradient(closest-side, rgb(4 6 12 / 0.72), rgb(4 6 12 / 0.64) 50%, rgb(4 6 12 / 0.3) 78%, rgb(4 6 12 / 0));
+  pointer-events: none;
+}
+
+/* The shade in the parallax: it lies on the far ridge, so it moves with
+   the ridge (--vela-hero-lag-shade, the ridge's own share of the scroll),
+   and as the page scrolls the text rises out of it while it stays part of
+   the land, and leaves the view with it. Any faster, or fading while the
+   text is up, and the requirements drop under 4.5:1 on the ridge before
+   they've gone under the nav bar; at the ridge's pace every line keeps
+   4.5:1 at every scroll while it's on the screen (measured at 1920, 1440,
+   1280, 1024 and 390 wide). The script's fallback (HomeHero.vue) does the
+   same from --vela-hero-scroll. */
+@keyframes vela-hero-shade {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: 0 calc(var(--vela-hero-lag-shade) * 100vh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .dark .vela-hero .home-requirements::before {
+      animation: vela-hero-shade linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 100vh;
+      will-change: translate;
+    }
+  }
+
+  .dark .vela-hero--scripted .home-requirements::before {
+    translate: 0 calc(var(--vela-hero-lag-shade) * var(--vela-hero-scroll, 0px));
+    will-change: translate;
+  }
+}
+
+/* With Increase Contrast, the line and the requirements take the lockup's
+   colour. */
+@media (prefers-contrast: more) {
+  .vela-hero,
+  .dark .vela-hero {
+    --vela-hero-sub: var(--vela-hero-ink);
+    --vela-hero-meta: var(--vela-hero-ink);
+  }
+}
+
+@media (min-width: 640px) {
+  .vela-hero__lockup {
+    font-size: clamp(3.75rem, 9cqw, 5rem);
+  }
+
+  .vela-hero__tagline {
+    font-size: 1.3125rem;
+  }
+}
+
+/* The app: the Mac's window, and the iPhone in front of its lower left
+   corner. Just the screens, with rounded corners, a hairline and a shadow:
+   never a drawn device. */
+.vela-hero__devices {
+  position: relative;
+  z-index: 2;
+  max-width: 1040px;
+  margin-top: 40px;
+  aspect-ratio: 1 / 0.82;
+}
+
+.vela-hero__mac,
+.vela-hero__iphone {
+  position: absolute;
+  overflow: hidden;
+}
+
+.vela-hero__mac::after,
+.vela-hero__iphone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--vela-hero-edge);
+  pointer-events: none;
+}
+
+.vela-hero__mac img,
+.vela-hero__iphone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.vela-hero__mac {
+  top: 0;
+  right: 0;
+  width: 90%;
+  aspect-ratio: 2560 / 1504;
+  border-radius: 1.28% / 2.18%;
+  box-shadow: var(--vela-hero-shadow);
+}
+
+.vela-hero__iphone {
+  z-index: 1;
+  top: 25%;
+  left: 0;
+  width: 26%;
+  aspect-ratio: 1320 / 2868;
+  border-radius: 11.5% / 5.3%;
+  box-shadow: var(--vela-hero-phone-shadow);
+}
+
+@media (max-width: 639px) {
+  .vela-hero__devices {
+    margin-top: 32px;
+    aspect-ratio: 1 / 0.96;
+  }
+
+  .vela-hero__mac {
+    width: 92%;
+  }
+
+  .vela-hero__iphone {
+    top: 22%;
+    width: 36%;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1279px) {
+  .vela-hero__devices {
+    margin-inline: auto 0;
+  }
+}
+
+/* 1280 pixels and wider: hero B, the picture itself. */
+@media (min-width: 1280px) {
+  .vela-hero {
+    height: 62.5vw;
+    padding: 0;
+  }
+
+  .vela-hero__text,
+  .vela-hero__devices {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    margin: 0;
+    aspect-ratio: auto;
+    pointer-events: none;
+  }
+
+  .vela-hero__text > *,
+  .vela-hero__devices > * {
+    pointer-events: auto;
+  }
+
+  .vela-hero__lockup {
+    position: absolute;
+    top: calc(139.16 * var(--u));
+    left: calc(100 * var(--u));
+    font-size: max(calc(89.098 * var(--u)), 3.5rem);
+  }
+
+  .vela-hero__tagline {
+    position: absolute;
+    top: calc(277.63 * var(--u));
+    left: calc(100 * var(--u));
+    margin: 0;
+    font-size: max(calc(23.243 * var(--u)), 1.125rem);
+    white-space: nowrap;
+  }
+
+  .vela-hero .home-downloads {
+    position: absolute;
+    top: calc(368 * var(--u));
+    left: calc(100 * var(--u));
+    flex-wrap: nowrap;
+    gap: max(calc(16 * var(--u)), 12px);
+    padding: 0;
+  }
+
+  .vela-hero .vela-button {
+    height: max(calc(44 * var(--u)), 40px);
+    padding: 0 max(calc(22 * var(--u)), 18px);
+    border-radius: 999px;
+    font-size: max(calc(15.4953 * var(--u)), 14px);
+  }
+
+  .vela-hero .app-store-badge img {
+    height: max(calc(44 * var(--u)), 40px);
+  }
+
+  .vela-hero .home-downloads a.home-downloads__also {
+    font-size: max(calc(13.5584 * var(--u)), 13px);
+  }
+
+  .vela-hero .home-requirements {
+    position: absolute;
+    top: calc(433 * var(--u));
+    left: calc(100 * var(--u));
+    gap: 0 max(calc(7.5 * var(--u)), 6px);
+    margin: 0;
+    font-size: max(calc(13.5584 * var(--u)), 13px);
+    line-height: 1.32;
+    white-space: nowrap;
+  }
+
+  .vela-hero__mac {
+    top: calc(334 * var(--u));
+    left: calc(700 * var(--u));
+    right: auto;
+    width: calc(860 * var(--u));
+    border-radius: calc(11 * var(--u));
+  }
+
+  .vela-hero__iphone {
+    top: calc(474 * var(--u));
+    left: calc(590 * var(--u));
+    width: calc(214 * var(--u));
+    border-radius: calc(24.61 * var(--u));
+  }
+
+  /* The scene runs on under the picture as far as the land does (942 of
+     the picture's pixels), and fades into the page there, below the
+     stargazer's hill and the kayaker. */
+  .vela-hero__scene {
+    bottom: calc(-42 * var(--u));
+  }
+
+  .vela-hero__stage {
+    --su: calc(100cqw / 1440);
+    top: 0;
+    bottom: auto;
+  }
+
+  .vela-hero__bleed {
+    height: calc(62 * var(--u));
+    background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--vp-c-bg) 55%, transparent) 45%, var(--vp-c-bg));
+  }
+
+  /* Under the scene's last 42 pixels (the hero's --u isn't set out here:
+     the hero is the page's width, so it's the viewport's). */
+  .VPHome .vela-hero ~ .VPFeatures {
+    margin-top: calc(42 * 100vw / 1440 + 48px);
+  }
+}
+
+/* The nav bar over the morning sky, at the top of the home page: the
+   hero's own ink, so its links keep their contrast. */
+html:not(.dark) .VPNavBar.home.top {
+  --vp-c-text-1: #162133;
+  --vp-c-text-2: #24324a;
+}
+
+/* ── Home ────────────────────────────────────────────────────────────── */
 
 .home-requirements {
   display: flex;
@@ -847,50 +1434,24 @@ html[data-showing='ipad'] .device-switch button[data-device='ipad'] {
   }
 }
 
-.home-hero-shot {
-  position: relative;
-  max-width: 1280px; /* 1152px of content, like the hero and features */
-  margin: 8px auto 0;
-  padding: 0 24px;
-}
-
-@media (min-width: 768px) {
-  .home-hero-shot {
-    padding: 0 48px;
-  }
-}
-
-@media (min-width: 960px) {
-  .home-hero-shot {
-    padding: 0 64px;
-  }
-}
-
-.home-hero-shot__glow {
-  position: absolute;
-  inset: -8% 0 0;
-  background: var(--vela-glow);
-  filter: blur(24px);
-  pointer-events: none;
-}
-
-.home-hero-shot__img {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 14px;
-  box-shadow: var(--vela-shot-shadow);
-  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 12%, transparent);
-  outline-offset: -1px;
-}
-
 .VPHome .VPFeatures {
   margin-top: 72px;
 }
 
+/* The feature cards are drawn by their fill alone (VitePress's border is
+   the fill's colour too), so it keeps them at least 1.11:1 against the
+   page, as on Vela Night's page before it went down to the night scene's:
+   a hair darker than the embeds by day, and a little lighter by night
+   (OKLab lightness -0.005 and +0.022, hue and chroma kept). Set as the
+   card's own --vp-c-bg-soft, so its border follows and its hover keeps
+   the accent. */
 .VPFeature {
+  --vp-c-bg-soft: #eef0f2;
   background-color: var(--vp-c-bg-soft) !important;
+}
+
+.dark .VPFeature {
+  --vp-c-bg-soft: #1a1d27;
 }
 
 .VPFeature .title {
@@ -1853,79 +2414,6 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
   white-space: nowrap;
 }
 
-/* The hero: the Mac's window, with the iPad in front of its lower left
-   corner and the iPhone in front of its lower right (HomeHeroShot.vue).
-   Sizes are shares of the stage's width, so it scales as one picture. */
-.home-hero-shot__stage {
-  position: relative;
-  padding-bottom: 12%; /* room for the iPad and iPhone below the window */
-}
-
-.home-hero-shot .home-hero-shot__mac {
-  width: 84%;
-  margin-left: 8%;
-}
-
-/* The iPad and iPhone: just the screen, in its own rounded corners, with
-   the hairline and shadow the Mac's window has. No drawn bezel. */
-.home-hero-shot__device {
-  position: absolute;
-  bottom: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  background: var(--vp-c-bg-alt);
-  box-shadow: var(--vela-shot-shadow);
-  outline: 1px solid color-mix(in srgb, var(--vp-c-text-1) 12%, transparent);
-  outline-offset: -1px;
-}
-
-.home-hero-shot__device img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: cover;
-  object-position: top;
-}
-
-.home-hero-shot__ipad {
-  left: 0;
-  width: 36%;
-  border-radius: 2.6% / 3.5%;
-}
-
-/* Until a shot's size is known (scripts/generate.mjs measures it): an iPad
-   on its side and an iPhone upright. */
-.home-hero-shot__ipad img:not([width]) {
-  aspect-ratio: 4 / 3;
-}
-
-.home-hero-shot__iphone {
-  right: 1%;
-  width: 14.5%;
-  border-radius: 13% / 6%;
-}
-
-.home-hero-shot__iphone img:not([width]) {
-  aspect-ratio: 1206 / 2622;
-}
-
-/* At phone width the iPad steps aside: the Mac and the iPhone. */
-@media (max-width: 639px) {
-  .home-hero-shot .home-hero-shot__mac {
-    width: 86%;
-    margin-left: 0;
-  }
-
-  .home-hero-shot__ipad {
-    display: none;
-  }
-
-  .home-hero-shot__iphone {
-    right: 0;
-    width: 30%;
-  }
-}
-
 /* What each device needs, under the downloads and on the Install page's
    cards: small text, so it takes the second text color, which meets WCAG
    AA's 4.5:1 in both modes (the third is 4.45:1 on Vela Night). */
@@ -2032,28 +2520,3 @@ html:not([data-device]) [data-vela-for]:not([data-vela-for~='none']) {
   z-index: 2;
 }
 
-/* The Santa hat on the home page's large icon (HolidayHeroImage.vue,
-   santaHat.ts), drawn in detail. Like the nav bar's, it takes no room, so
-   nothing moves: its two layers share the icon's box, in the icon's own
-   128-point units, the crown, tip and pompom under the icon and the brim
-   over it, all in front of the hero's glow. */
-.holiday-hero-hat {
-  position: absolute;
-  top: 50%;
-  /*rtl:ignore*/
-  left: 50%;
-  width: var(--vela-hero-icon);
-  height: var(--vela-hero-icon);
-  /*rtl:ignore*/
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.holiday-hero-hat svg {
-  position: absolute;
-  top: calc(var(--vela-hero-icon) * -32 / 128);
-  left: calc(var(--vela-hero-icon) * -8 / 128);
-  width: calc(var(--vela-hero-icon) * 152 / 128);
-  height: calc(var(--vela-hero-icon) * 120 / 128);
-  overflow: visible;
-}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="912" viewBox="0 0 1440 912">
+<defs>
+<clipPath id="clip1"><path d="M0 0L1440 0L1440 912L0 912Z"/></clipPath>
+<linearGradient id="lg3" gradientUnits="userSpaceOnUse" x1="720" y1="756.96" x2="720" y2="912"><stop offset="0" stop-color="#8a97a3"/><stop offset="1" stop-color="#707a85"/></linearGradient>
+<linearGradient id="lg4" gradientUnits="userSpaceOnUse" x1="720" y1="756.96" x2="720" y2="912"><stop offset="0" stop-color="#8a97a3"/><stop offset="1" stop-color="#707a85"/></linearGradient>
+</defs>
+<g clip-path="url(#clip1)">
+<path d="M-28.8 957.6L-28.8 766.08L-10.8 772.61L7.2 777.4L25.2 783.62L43.2 787.89L61.2 786.84L79.2 786.99L97.2 786.12L115.2 784.32L129.6 791.39L144 800.57L158.4 809.9L172.8 820.35L187.2 823.78L201.6 828.82L216 832.96L230.4 839.04L241.2 853.97L252 870.3L262.8 886.26L273.6 898.57L284.4 910.64L295.2 925.15L306 939.83L316.8 957.6L316.8 957.6Z" fill="url(#lg3)"/>
+<path d="M921.6 957.6L921.6 957.6L936 949.95L950.4 941.82L964.8 930.21L979.2 921.58L993.6 902.18L1008 881.46L1022.4 859.48L1036.8 839.04L1058.4 834.18L1080 832.74L1101.6 825.31L1123.2 816.28L1144.8 808.72L1166.4 800.7L1188 792.48L1209.6 784.32L1242 778.81L1274.4 768.61L1306.8 764.4L1339.2 756.31L1371.6 758.35L1404 758.81L1436.4 757.54L1468.8 756.96L1468.8 957.6Z" fill="url(#lg4)"/>
+</g>
+</svg>

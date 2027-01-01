@@ -3,9 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Draws the background of the disk image's window to look like velairc.app in
-// dark mode: Palenight, the hero's lilac and blue glow, the "Vela" wordmark in
-// the hero's gradient, an arrow from the app to the Applications folder, and
-// a plate under each icon's name.
+// dark mode: its page, a lilac and blue glow, the "Vela" wordmark in a lilac
+// to blue gradient, an arrow from the app to the Applications folder, and a
+// plate under each icon's name.
 //
 //   swift scripts/dmg/background.swift scripts/dmg/layout.json <out-prefix>
 //
@@ -50,7 +50,7 @@ func color(_ hex: UInt32, _ alpha: CGFloat = 1) -> CGColor {
 }
 
 // The website's dark palette (website/.vitepress/theme/vela.css).
-let windowBackground: UInt32 = 0x292D3E // --vp-c-bg
+let windowBackground: UInt32 = 0x10121A // --vp-c-bg: the night scene's ground
 let lilac: UInt32 = 0xC792EA // --vp-c-brand-1, and the hero gradient's start
 let blue: UInt32 = 0x82AAFF // the hero gradient's end
 let captionColor: UInt32 = 0xA6ACCD // --vp-c-text-2
