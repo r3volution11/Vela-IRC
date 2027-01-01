@@ -13,7 +13,8 @@
 // diagonal, under a Vela Night band (the hook).
 //
 // screen.args: demo arguments (DemoArguments.swift, SnapshotSupport.swift).
-// Every capture also gets --demo-clock 9:41, the theme, --preset modern
+// Every capture also gets --demo-clock 9:41, --demo-moon-today (#vela's
+// moon GIF on the real Moon's phase that day), the theme, --preset modern
 // and #vela unless the arguments --select another conversation; the Mac's
 // get --edition app-store, as the Mac App Store edition (no Updates).
 // screen.window (Mac): a Settings pane drawn as its own window, at that
@@ -151,7 +152,9 @@ export const frames = {
       title: '29 Themes, One Tap Each',
       line: 'Switched at sunset, or with Dark Mode.',
       theme: 'day',
-      screen: { args: ['--settings-pane', 'appearance', '--settings-scroll', '2740'] },
+      // Vela Day's row whole under the bar, with the row above's names
+      // just behind it, as 2.6's frame had it.
+      screen: { args: ['--settings-pane', 'appearance', '--settings-scroll', '2670'] },
     },
     {
       section: 'Smart',

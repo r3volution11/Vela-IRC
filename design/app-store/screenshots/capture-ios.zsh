@@ -173,8 +173,11 @@ ios_shot() {
   xcrun simctl ui "$udid" appearance "$([[ $theme == day ]] && echo light || echo dark)"
   [[ $content != - ]] && xcrun simctl ui "$udid" content_size "$content"
   local ok=1
+  # --demo-moon-today: #vela's moon GIF holds the real Moon's phase on the
+  # demo's date, not whichever frame was playing, so every frame of a run
+  # shows the same Moon, as the website's screenshots do.
   if xcrun simctl launch --terminate-running-process "$udid" "$ios_bundle" \
-      --demo --demo-clock "$clock" --theme "$(theme_name "$theme")" --preset modern "${select[@]}" "$@" >/dev/null; then
+      --demo --demo-clock "$clock" --demo-moon-today --theme "$(theme_name "$theme")" --preset modern "${select[@]}" "$@" >/dev/null; then
     sleep "${VELA_SHOT_SETTLE:-12}"
     [[ $device == ipad ]] && { ios_status_time "$udid"; sleep 1.5 }
     xcrun simctl io "$udid" screenshot "$png" >/dev/null 2>&1 || ok=0
@@ -250,7 +253,7 @@ ios_device_job() {
   # A first launch, unkept, so the shots don't wait for a cold start or
   # for the demo's images to download.
   xcrun simctl ui "$udid" appearance dark
-  xcrun simctl launch --terminate-running-process "$udid" "$ios_bundle" --demo --demo-clock "$clock" \
+  xcrun simctl launch --terminate-running-process "$udid" "$ios_bundle" --demo --demo-clock "$clock" --demo-moon-today \
     --theme "Vela Night" --preset modern >/dev/null
   sleep $(( ${VELA_SHOT_SETTLE:-12} + 8 ))
   local result
