@@ -77,10 +77,19 @@ export function looksLikeBot(headers: Headers): boolean {
   return /bot\b|bot\/|crawl|spider|preview|facebookexternalhit|embedly|slurp|headless|lighthouse|\+https?:\/\//i.test(agent)
 }
 
-/** A name for a link that wasn't given one, without look-alike characters. */
+/**
+ * Three random letters for a link that wasn't given a name: 8,000 of them,
+ * less the few nobody should post. Without vowels they don't spell words,
+ * and without "l" none is mistaken for a "1" or an "i".
+ */
 export function randomSlug(): string {
-  const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
-  return Array.from(crypto.getRandomValues(new Uint8Array(5)), (byte) => letters[byte % letters.length]).join('')
+  const letters = 'bcdfghjkmnpqrstvwxyz'
+  for (;;) {
+    // 240 is the last multiple of 20 in a byte, so every letter is as likely.
+    const bytes = [...crypto.getRandomValues(new Uint8Array(16))].filter((byte) => byte < 240)
+    const slug = bytes.slice(0, 3).map((byte) => letters[byte % letters.length]).join('')
+    if (slug.length === 3 && !['fgt', 'kkk', 'kys'].includes(slug)) return slug
+  }
 }
 
 export function today(now = new Date()): string {
