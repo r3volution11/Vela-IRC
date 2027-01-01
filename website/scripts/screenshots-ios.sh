@@ -202,14 +202,14 @@ shots=(
   # badge, the Mac's Dock section's counterpart, and Highlight Words.
   'settings-channels          iphone night  --settings-pane networks --settings-scroll 884'
   'settings-channels          ipad   night  --settings-pane networks --settings-scroll 812'
-  'settings-dock              iphone night  --settings-pane notifications --settings-scroll 350'
+  'settings-dock              iphone night  --settings-pane notifications --settings-scroll 335'
   'settings-dock              ipad   night  --settings-pane notifications --settings-scroll 300'
   # Appearance: the last theme cards, then Day and Night; and Add Themes,
   # with what Settings says about a theme file with three mistakes
   # (screenshot-themes/harbor.json; THEMES is that folder), then App Icon.
-  'settings-themes            iphone night  --settings-pane appearance --settings-scroll 3240'
+  'settings-themes            iphone night  --settings-pane appearance --settings-scroll 3225'
   'settings-themes            ipad   night  --settings-pane appearance --settings-scroll 2390'
-  'settings-theme-problems    iphone night  --settings-pane appearance --settings-scroll 4210 --themes-dir THEMES'
+  'settings-theme-problems    iphone night  --settings-pane appearance --settings-scroll 4195 --themes-dir THEMES'
   'settings-theme-problems    ipad   night  --settings-pane appearance --settings-scroll 3165 --themes-dir THEMES'
 )
 

@@ -249,7 +249,7 @@ final class WebsiteScreenshotTests: XCTestCase {
 
     /// How far Settings → Appearance scrolls for its Message Box section
     /// at the top, with the accent row under it (`--settings-scroll`).
-    private var accentScroll: String { isPad ? "610" : "650" }
+    private var accentScroll: String { isPad ? "610" : "635" }
 
     /// Picks an accent other than Vela Night's default in Settings →
     /// Appearance, scrolled to it (`accentScroll`).
