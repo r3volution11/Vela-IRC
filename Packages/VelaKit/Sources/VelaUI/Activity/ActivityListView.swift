@@ -698,7 +698,7 @@ private struct ActivityKeyCatcher: UIViewRepresentable {
     }
 }
 
-final class ActivityKeyUIView: UIView {
+final class ActivityKeyUIView: KeyHolderView {
     var onKey: (ActivityKey) -> Bool = { _ in false }
     var takesFocus = true
     /// Keys handled here, whose releases UIKit mustn't see either.
@@ -712,10 +712,6 @@ final class ActivityKeyUIView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override var canBecomeFirstResponder: Bool { true }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
     /// Takes the keyboard again if nothing that edits text has it.
     func reclaimFocus() {

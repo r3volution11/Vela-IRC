@@ -104,7 +104,7 @@ private struct MessageKeyViewHost: UIViewRepresentable {
 
 /// The view that's the first responder while the messages have the focus.
 /// Draws nothing and lets every touch through.
-final class MessageKeyView: UIView {
+final class MessageKeyView: KeyHolderView {
     var handler: MessageKeyHandler?
     /// Leaving the window with the focus (the channel switched): the
     /// messages keep it, and the next channel's list takes it over.
@@ -121,10 +121,6 @@ final class MessageKeyView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    override var canBecomeFirstResponder: Bool { true }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
     var hasFocus: Bool { window != nil && isFirstResponder }
 
