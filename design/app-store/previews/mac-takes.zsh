@@ -56,6 +56,11 @@ glide=0.8                          # the pointer's way to what it clicks
 # Vela Night unless the arguments pick a theme or theme switching.
 launch() {
   quit_vela
+  # Settings opens on the pane it showed last (Vela.settingsPane): on
+  # Presets, its first, in every take, so that `settings` finds the pane's
+  # row in the sidebar, not a button of the same name in the pane left
+  # showing (Advanced's categories: Accessibility, iCloud Sync).
+  defaults delete io.github.r3volution11.Vela.dev Vela.settingsPane 2>/dev/null || true
   local theme=(--theme "Vela Night")
   [[ " $* " == *" --theme "* || " $* " == *appearance.switching* ]] && theme=()
   launched_at=$EPOCHREALTIME
