@@ -6,6 +6,7 @@ import AppKit
 import SwiftUI
 import Testing
 @testable import VelaCore
+import VelaTestKit
 import VelaTheme
 @testable import VelaUI
 
@@ -27,8 +28,10 @@ extension LinkSelectionTests {
         }
 
         /// The title's and the link's frames, found as VoiceOver finds them,
-        /// with the header `width` points wide.
-        private func frames(width: CGFloat) async throws -> Frames {
+        /// with the header `width` points wide: polled until they're there
+        /// and `settled` holds of them (or 30 seconds of running time pass,
+        /// for a hang), so a busy Mac's late layout is waited for.
+        private func frames(width: CGFloat, settled: (Frames) -> Bool) async throws -> Frames {
             let view = SettingsPageHeader(
                 title: "Accessibility",
                 subtitle: "Make Vela easier to see, hear and use.",
@@ -47,9 +50,6 @@ extension LinkSelectionTests {
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: view)
             defer { window.contentView = nil }
-            try await Task.sleep(for: .milliseconds(120))
-            window.contentView?.layoutSubtreeIfNeeded()
-            try await Task.sleep(for: .milliseconds(40))
 
             EnhancedAccessibility.begin()
             defer { EnhancedAccessibility.end() }
@@ -60,19 +60,27 @@ extension LinkSelectionTests {
                 }
                 return nil
             }
-            let title = try #require(find("Accessibility", in: window))
-            let link = try #require(find("Show in Settings Editor", in: window))
-            return Frames(
-                title: try #require(title.accessibilityFrame?()),
-                link: try #require(link.accessibilityFrame?()),
-                hint: link.accessibilityHelp?() ?? nil
-            )
+            var latest: Frames?
+            _ = await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(50)) {
+                window.contentView?.layoutSubtreeIfNeeded()
+                guard let title = find("Accessibility", in: window),
+                      let link = find("Show in Settings Editor", in: window),
+                      let titleFrame = title.accessibilityFrame?(), let linkFrame = link.accessibilityFrame?(),
+                      !titleFrame.isEmpty, !linkFrame.isEmpty
+                else { return false }
+                latest = Frames(title: titleFrame, link: linkFrame, hint: link.accessibilityHelp?() ?? nil)
+                return latest.map(settled) ?? false
+            }
+            return try #require(latest, "the title and the link, found by their VoiceOver names")
         }
 
+        private static func beside(_ frames: Frames) -> Bool { frames.link.minX > frames.title.maxX }
+        private static func under(_ frames: Frames) -> Bool { frames.link.maxY <= frames.title.minY + 1 }
+
         @Test func theLinkShortensBesideTheTitleThenGoesUnderIt() async throws {
-            let wide = try await frames(width: 700)
-            let narrow = try await frames(width: 290)
-            let narrowest = try await frames(width: 200)
+            let wide = try await frames(width: 700, settled: Self.beside)
+            let narrow = try await frames(width: 290, settled: Self.beside)
+            let narrowest = try await frames(width: 200, settled: Self.under)
 
             // VoiceOver's name (found above) and hint are the same at every width.
             for frames in [wide, narrow, narrowest] {

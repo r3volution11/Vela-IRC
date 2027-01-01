@@ -283,7 +283,9 @@ struct SettingsPageHeader: View {
     }
 
     private func linkButton(_ label: String, _ action: @escaping () -> Void) -> some View {
-        SettingsLinkButton(label, systemImage: "slider.horizontal.3", action: action)
+        // A whole 44-point touch target on iPhone and iPad, at the top of
+        // the page where nothing else is near enough to take the touch.
+        SettingsLinkButton(label, systemImage: "slider.horizontal.3", touchInset: Platform.fullTouchInset(forTextOfSize: 12), action: action)
             .help("See this pane's settings in Advanced, as they're stored in settings.json")
             .accessibilityLabel(Self.linkAccessibilityLabel)
             .accessibilityHint(pane.map { "Opens Advanced, filtered to the \($0.title) settings." } ?? "")
@@ -1586,11 +1588,15 @@ struct SettingsLinkButton: View {
     @Environment(\.theme) private var theme
     let title: String
     var systemImage: String?
+    /// Room above and below the label that takes touches too on iPhone and
+    /// iPad (`touchTargetInset`), without moving anything around it.
+    var touchInset: CGFloat = 6
     let action: () -> Void
 
-    init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
+    init(_ title: String, systemImage: String? = nil, touchInset: CGFloat = 6, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
+        self.touchInset = touchInset
         self.action = action
     }
 
@@ -1604,14 +1610,12 @@ struct SettingsLinkButton: View {
             .foregroundStyle(theme[ThemeKey.accentText])
             .contentShape(Rectangle())
             // A line of small text is too short to tap reliably.
-            .touchTargetInset(Self.touchInset)
+            .touchTargetInset(touchInset)
         }
         .buttonStyle(.plain)
         .linkPointer()
-        .touchTargetOutset(Self.touchInset)
+        .touchTargetOutset(touchInset)
     }
-
-    private static let touchInset: CGFloat = 6
 }
 
 // MARK: - Helpers
