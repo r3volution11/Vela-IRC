@@ -1,11 +1,11 @@
 // What the site needs to know about its pictures and clips, read from the
-// files themselves with no tools: a WebP's or PNG's pixel size (so pages
-// reserve their space), and an MP4's size, codec, whether it has a sound
+// files themselves with no tools: a WebP's, AVIF's or PNG's pixel size (so
+// pages reserve their space), and an MP4's size, codec, whether it has a sound
 // track and whether it can start playing before it has all downloaded.
 // scripts/generate.mjs measures public/screenshots and public/videos with
 // these; scripts/check-site.mjs checks the clips.
 
-/** Pixel size of a WebP or PNG file, from its header. */
+/** Pixel size of a WebP, AVIF or PNG file, from its header. */
 export function imageSize(bytes) {
   if (bytes.length >= 30 && bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP') {
     const chunk = bytes.toString('ascii', 12, 16)
@@ -17,6 +17,12 @@ export function imageSize(bytes) {
     if (chunk === 'VP8X') return { width: bytes.readUIntLE(24, 3) + 1, height: bytes.readUIntLE(27, 3) + 1 }
   }
   if (bytes.length >= 24 && bytes.readUInt32BE(0) === 0x89504e47) return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+  // AVIF: an ftyp box with the avif brand, then the image's size in its
+  // ispe (image spatial extents) property, in the meta box near the start.
+  if (bytes.length >= 12 && bytes.toString('latin1', 4, 8) === 'ftyp' && bytes.toString('latin1', 8, 12) === 'avif') {
+    const at = bytes.indexOf('ispe', 12, 'latin1')
+    if (at > 0 && at + 16 <= bytes.length) return { width: bytes.readUInt32BE(at + 8), height: bytes.readUInt32BE(at + 12) }
+  }
   return undefined
 }
 
