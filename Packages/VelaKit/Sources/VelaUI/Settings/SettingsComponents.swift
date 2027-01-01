@@ -101,7 +101,7 @@ struct SettingsPage<Content: View>: View {
             .scrollIndicators(.automatic)
             #if os(iOS)
             .modifier(DemoSettingsScroll())
-            .modifier(SettingsBarTitle(title: title, titleBottom: titleBottom))
+            .modifier(SettingsBarTitle(titleBottom: titleBottom))
             #endif
             .background(theme[ThemeKey.settingsBackground])
             .devTag("Settings page", tokens: [ThemeKey.settingsBackground, ThemeKey.settingsForeground])
@@ -124,13 +124,13 @@ struct SettingsPage<Content: View>: View {
 /// The page's name in the navigation bar, once the large title has scrolled
 /// out from under it, as in Apple's apps: at the top of the page the large
 /// title says it, and the bar's own copy right above it said it twice. The
-/// bar keeps its title (`navigationTitle`) for UIKit and only draws this
-/// one in its place. A pane without a large title, such as Advanced, has no
+/// bar's own title is taken out at the top, rather than drawn over: with a
+/// view in its place, even an empty one, UIKit still gives VoiceOver the
+/// name there. A pane without a large title, such as Advanced, has no
 /// `SettingsPage`, so its bar always shows its name.
 private struct SettingsBarTitle: ViewModifier {
     static let pageSpace = "Settings page"
 
-    let title: String
     let titleBottom: CGFloat?
 
     @Environment(\.reducesMotion) private var reduceMotion
@@ -144,24 +144,7 @@ private struct SettingsBarTitle: ViewModifier {
             } action: { _, isPast in
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isPastTitle = isPast }
             }
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    // Gone, not see-through, at the top: the bar gives
-                    // VoiceOver a title that's only transparent, hidden
-                    // from it or not. Something has to stand in for it, or
-                    // the bar draws its own.
-                    ZStack {
-                        Color.clear.frame(width: 1, height: 1)
-                        if isPastTitle {
-                            Text(title)
-                                .font(.headline)
-                                .lineLimit(1)
-                                .accessibilityAddTraits(.isHeader)
-                                .transition(.opacity)
-                        }
-                    }
-                }
-            }
+            .toolbar(removing: isPastTitle ? nil : .title)
     }
 }
 
