@@ -230,7 +230,7 @@ public final class AppModel: SessionHost {
     /// How often it looks.
     @ObservationIgnored var passwordWatchInterval: Duration = .seconds(3)
 
-    @ObservationIgnored let notifier: Notifier
+    @ObservationIgnored private(set) var notifier: Notifier
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
     /// Sleep and wake, and app activation (``AppLifecycle``).
     @ObservationIgnored private var lifecycleObservation: AppLifecycle.Observation?
@@ -1262,6 +1262,29 @@ public final class AppModel: SessionHost {
     /// A notification was clicked: shows its message. The scene layer
     /// selects the buffer, activates Vela, opens the main window if it's
     /// closed and scrolls to the line (loading older history to find it).
+    #if DEBUG
+    /// `--demo-notification` (Vela Dev only): demo mode, which posts no
+    /// notifications, posts them through the system, for the UI test that
+    /// taps one.
+    func usesSystemNotificationsInDemo() {
+        let notifier = UserNotificationNotifier()
+        notifier.onActivate = { [weak self] bufferID, line in self?.notificationClicked(bufferID, line: line) }
+        self.notifier = notifier
+    }
+
+    /// A mention from wren in `channel`, as the server would send it, after
+    /// `seconds`.
+    public func deliverDemoMention(in channel: String, after seconds: Double) {
+        usesSystemNotificationsInDemo()
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let session = self?.sessions.first(where: { $0.buffer(named: channel) != nil }) else { return }
+            guard let message = IRCMessage(line: ":wren!wren@user/wren PRIVMSG \(channel) :\(session.nick): could you look at this?") else { return }
+            session.handle(.message(message, batch: nil))
+        }
+    }
+    #endif
+
     func notificationClicked(_ bufferID: BufferID, line: LineReference?) {
         requestShow(bufferID, line: line)
     }

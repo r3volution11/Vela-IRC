@@ -325,6 +325,7 @@ enum SettingCommands {
         "highlight.replies": "Counts replies to your messages as mentions of you",
         "activity.keepRead": "Chooses how long mentions you've read stay in Activity",
         "activity.keepUnread": "Chooses how long mentions you haven't read stay in Activity",
+        "input.showEmojiButton": "Shows the emoji button at the end of the message box",
         "input.showSendButton": "Shows a send button at the end of the message box",
         "input.sendTypingIndicators": "Tells people in a conversation when you're typing",
         "input.showTypingIndicators": "Shows when others in a conversation are typing",

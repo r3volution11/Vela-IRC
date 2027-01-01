@@ -23,7 +23,8 @@ import VelaTheme
 /// message), Page Up/Down, Home and End scroll the messages. Drafts are
 /// kept per buffer in `UIState`.
 ///
-/// At its end: the emoji and GIF picker's smiley (⇧⌘E), and a send button
+/// At its end: the emoji and GIF picker's smiley (⇧⌘E;
+/// `input.showEmojiButton`), and a send button
 /// (`input.showSendButton`) that does what Return does. A GIF picked there
 /// shows as a chip above the text and is sent as its link after it.
 struct InputBar: View {
@@ -375,18 +376,19 @@ struct InputBar: View {
     }
 
     /// Left to right: the split hint ("2 messages"), the emoji and GIF
-    /// picker's smiley (always: emoji go in offline too), then the send
+    /// picker's smiley (offline too: emoji still go in), then the send
     /// button, or Reconnect, Join or a spinner while chatting isn't possible.
     /// Above the message box (`PopoverEdge`).
     private static var pickerArrowEdge: Edge { PopoverEdge.above }
 
     private var trailingAccessory: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: ComposerButtonMetrics.spacing) {
             if availability == .ready {
                 MessageSplitHint(text: text, target: buffer.name)
                     .padding(.trailing, 2)
             }
-            ComposerPickerButton(isPresented: $isPickerShown, isActive: isFocused || isPickerShown)
+            pickerButton
+                .padding(.trailing, pickerButtonInset)
                 .popover(isPresented: $isPickerShown, arrowEdge: Self.pickerArrowEdge) {
                     if isPickerShown || keepsPickerContent {
                         picker
@@ -414,8 +416,30 @@ struct InputBar: View {
                         submit()
                         uiState.focusInput(tile: tileID)
                     }
+                    .padding(.trailing, -ComposerButtonMetrics.overhang)
                 }
             }
+        }
+    }
+
+    /// The smiley's area touches the send button's, or ends where that one
+    /// would without it.
+    private var pickerButtonInset: CGFloat {
+        guard availability == .ready, app.settings[.inputShowEmojiButton], ComposerButtonMetrics.overhang > 0 else { return 0 }
+        return app.settings[.inputShowSendButton] ? -ComposerButtonMetrics.spacing : -ComposerButtonMetrics.overhang
+    }
+
+    /// The smiley, or with `input.showEmojiButton` off, a spot where it
+    /// would be, for the picker ⇧⌘E opens to point at.
+    @ViewBuilder
+    private var pickerButton: some View {
+        if app.settings[.inputShowEmojiButton] {
+            ComposerPickerButton(isPresented: $isPickerShown, isActive: isFocused || isPickerShown)
+        } else {
+            Color.clear
+                .frame(width: 1, height: 24)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
     }
 
@@ -519,7 +543,8 @@ struct InputBar: View {
                 guard uiState.composerGIFs[buffer.id] != nil else { return false }
                 uiState.composerGIFs[buffer.id] = nil
                 return true
-            }
+            },
+            picker: (GIFAvailability.isOn(in: app.settings) ? "Emoji & GIFs…" : "Emoji…", { isPickerShown = true })
         )
     }
 
