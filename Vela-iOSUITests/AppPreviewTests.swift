@@ -139,10 +139,13 @@ final class AppPreviewTests: XCTestCase {
 
     /// The demo at 9:41 with the Modern preset, in Vela Night unless
     /// `theme` is nil (the arguments then choose), the iPad in landscape.
+    /// #vela's Moon GIF holds the real Moon's phase (`--demo-moon-today`),
+    /// as in the site's screenshots, rather than running through a month
+    /// every 2 s.
     private func launch(_ arguments: [String] = [], theme: String? = "Vela Night") {
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--preset", "modern"]
+        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--demo-moon-today", "--preset", "modern"]
             + (theme.map { ["--theme", $0] } ?? []) + arguments
         app.launch()
         self.app = app
