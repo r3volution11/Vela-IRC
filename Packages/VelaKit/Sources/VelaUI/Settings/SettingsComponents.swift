@@ -146,12 +146,20 @@ private struct SettingsBarTitle: ViewModifier {
             }
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text(title)
-                        .font(.headline)
-                        .lineLimit(1)
-                        .opacity(isPastTitle ? 1 : 0)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityHidden(true, isEnabled: !isPastTitle)
+                    // Gone, not see-through, at the top: the bar gives
+                    // VoiceOver a title that's only transparent, hidden
+                    // from it or not. Something has to stand in for it, or
+                    // the bar draws its own.
+                    ZStack {
+                        Color.clear.frame(width: 1, height: 1)
+                        if isPastTitle {
+                            Text(title)
+                                .font(.headline)
+                                .lineLimit(1)
+                                .accessibilityAddTraits(.isHeader)
+                                .transition(.opacity)
+                        }
+                    }
                 }
             }
     }
