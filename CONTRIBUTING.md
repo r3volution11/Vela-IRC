@@ -438,14 +438,15 @@ The Alfred workflow and the Raycast extension live in their own repositories, [v
 
 ## Website analytics
 
-velairc.app uses Google Analytics. **The app has none, and must never get any:** no analytics, usage tracking or anything else that phones home. The one request Vela makes on its own is the daily update check (Sparkle), which sends only Vela's version, never a system profile, and can be turned off; keep it that way (see [Privacy](https://velairc.app/help/privacy#updates)).
+velairc.app uses Google Analytics, and Cloudflare Web Analytics beside it for page counts without cookies. **The app has none, and must never get any:** no analytics, usage tracking or anything else that phones home. The one request Vela makes on its own is the daily update check (Sparkle), which sends only Vela's version, never a system profile, and can be turned off; keep it that way (see [Privacy](https://velairc.app/help/privacy#updates)).
 
 - **Where it lives:** `website/.vitepress/theme/analytics.ts` (loading, consent and events) and `analyticsRules.ts` (the rules, tested by `npm test` in `website/`). It runs only on velairc.app, never on a local preview.
 - **Consent:**
-  - Visitors whose time zone is in Europe get a banner, and Google's tag doesn't load until they choose **Allow**.
+  - Visitors whose time zone is in Europe get a banner, and neither loads until they choose **Allow**.
   - Global Privacy Control counts as a no.
   - Anyone can change their choice on the [Privacy page](https://velairc.app/help/privacy#this-website).
-  - `npm run docs:check` fails if a page loads Google's tag directly.
+  - `npm run docs:check` fails if a page loads either one directly.
+  - Cloudflare's counter reads the page's address itself, so it never loads on `/join/`, whose address names a server and a channel (`cloudflareMayLoad`).
 - **Events:** Google's tag counts the first page view, scrolling and outbound clicks itself. `analytics.ts` adds:
   - `page_view` for each page after the first;
   - `vela_download` for a Vela.dmg link (`file_name`, `edition: direct`, `placement`) or a link to Vela's App Store page (`edition: app_store`, `placement`);
@@ -457,6 +458,10 @@ velairc.app uses Google Analytics. **The app has none, and must never get any:**
   Clicks carry `placement`, where on the page the link is (`PLACEMENTS` in `analyticsRules.ts`): `hero`, `home_cta`, `nav_download`, `download_card` and so on. The device the guide shows steps for stays in the visitor's browser and is never sent.
 - **Try it:** add `?analytics=debug` to any URL. It works locally too. Events are logged to the console instead of sent, for as long as the tab stays open.
 - **When you change what's measured,** update the Privacy page's "This website" section to match.
+
+### Short Links
+
+The links in Vela's posts, such as `https://go.velairc.app/hi-x`, are a small Cloudflare Worker in [`links/`](links/README.md). It keeps **one total per link per day** and a second one for bots, and nothing about who clicked: no address, browser, country, time or cookie. Keep it that way. They're for posts only: the app and the site's own pages link straight to where they're going.
 
 ## Writing for Mac, iPhone and iPad
 
