@@ -357,7 +357,7 @@ After you've switched, delete `build/Vela.app`, or at least don't keep both copi
 
 ## The disk image window
 
-The DMG opens to a window drawn like the website in dark mode: Palenight, the hero's glow and gradient "Vela", and an arrow from the app to the Applications folder. `scripts/make-dmg.sh` makes it, and `scripts/release.sh` runs it.
+The DMG opens to a window drawn like the website in dark mode: its page colour (the night scene's ground, #10121a), a lilac and blue glow, a gradient "Vela", and an arrow from the app to the Applications folder. `scripts/make-dmg.sh` makes it, and `scripts/release.sh` runs it.
 
 - **`scripts/dmg/layout.json`** sets the window size and where the two icons go. Both of the files below read it.
 - **`scripts/dmg/background.swift`** draws the background at 1x and 2x. `make-dmg.sh` joins them into one TIFF.

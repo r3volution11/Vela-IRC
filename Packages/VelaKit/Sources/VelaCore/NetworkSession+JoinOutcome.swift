@@ -60,22 +60,31 @@ nonisolated public struct LoginRefusal: Sendable, Equatable {
     /// such as a bouncer's) that isn't in this device's keychain, so Vela
     /// didn't connect at all.
     public var isPasswordMissing: Bool
+    /// The missing password may still be on its way from another device:
+    /// passwords sync here, through iCloud Keychain. Vela keeps looking
+    /// for it (``AppModel/watchForPasswords()``).
+    public var mayArrive: Bool
 
-    public init(reason: String, isOffered: Bool, usesCertificate: Bool = false, isPasswordMissing: Bool = false) {
+    public init(reason: String, isOffered: Bool, usesCertificate: Bool = false, isPasswordMissing: Bool = false, mayArrive: Bool = false) {
         self.reason = reason
         self.isOffered = isOffered
         self.usesCertificate = usesCertificate
         self.isPasswordMissing = isPasswordMissing
+        self.mayArrive = mayArrive
     }
 
-    /// The network's login needs a password this device doesn't have:
-    /// none was entered, or it hasn't arrived from another device through
-    /// iCloud Keychain yet.
+    /// The network's login needs a password this device doesn't have, and
+    /// passwords don't sync here: none was entered.
     public static let passwordMissing = LoginRefusal(reason: "No password saved", isOffered: true, isPasswordMissing: true)
+
+    /// The same where passwords sync: it may not have arrived from another
+    /// device through iCloud Keychain yet.
+    public static let passwordNotHereYet = LoginRefusal(reason: "No password saved", isOffered: true, isPasswordMissing: true, mayArrive: true)
 
     /// What went wrong, in a few words, for the connection bubble:
     /// "Libera.Chat didn't accept your login".
     public func summary(network: String) -> String {
+        if mayArrive { return "Waiting for \(network)'s password from iCloud" }
         if isPasswordMissing { return "\(network) needs your password" }
         return isOffered ? "\(network) didn't accept your login" : "\(network) doesn't offer logging in"
     }
@@ -86,7 +95,9 @@ nonisolated public struct LoginRefusal: Sendable, Equatable {
     public func explanation(network: String) -> String {
         if isPasswordMissing {
             return "Vela doesn't have your password for \(network) on this \(DeviceWords.device), so it didn't connect rather than join without logging you in. "
-                + "Enter it in Edit Network… and Vela connects. If it's on its way from another device through iCloud Keychain, Vela looks again whenever you come back to it, or choose Reconnect."
+                + (mayArrive
+                    ? "It may be on its way from another device through iCloud Keychain: Vela connects as soon as it's here. Or enter it in Edit Network…, which also changes it on your other devices."
+                    : "Enter it in Edit Network… and Vela connects.")
         }
         let problem = if !isOffered {
             "\(network) doesn't offer logging in as you connect"

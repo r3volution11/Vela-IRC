@@ -398,7 +398,7 @@ struct KeyboardFocusArea: UIViewRepresentable {
 /// the other keys come to it as presses; Esc as a key command, which
 /// something above would otherwise take first (as for the messages'
 /// `MessageKeyView`).
-final class KeyboardFocusUIView: UIView {
+final class KeyboardFocusUIView: KeyHolderView {
     var onFocusChange: (Bool) -> Void = { _ in }
     var onKey: (NavigationKey, TimeInterval) -> Bool = { _, _ in false }
     weak var handle: KeyboardFocusHandle?
@@ -418,10 +418,6 @@ final class KeyboardFocusUIView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-    override var canBecomeFirstResponder: Bool { true }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
     func takeFocus() {
         handle?.wantsFocus = false

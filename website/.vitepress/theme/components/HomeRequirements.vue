@@ -1,7 +1,6 @@
 <script setup lang="ts">
-// Under the home page's hero text (the home-hero-actions-after slot): the
-// ways to get Vela for the visitor's device (HomeDownloads), then what it
-// needs there. Like the downloads, every line is in the page and CSS shows
+// Under the home page's hero text (HomeHero.vue): the ways to get Vela for
+// the visitor's device (HomeDownloads), then what it needs there. Like the downloads, every line is in the page and CSS shows
 // the visitor's (`data-vela-for`, vela.css); with no device, the line
 // covers all three.
 import { useData } from 'vitepress'

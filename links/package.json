@@ -1,0 +1,19 @@
+{
+  "name": "vela-links",
+  "private": true,
+  "description": "go.velairc.app: Vela's short links and the private page that makes them (a Cloudflare Worker)",
+  "license": "MPL-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply vela-links --local && wrangler dev --host links.velairc.app",
+    "dev:go": "wrangler dev --host go.velairc.app --port 8788",
+    "deploy": "wrangler deploy",
+    "test": "node --no-warnings=ExperimentalWarning --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

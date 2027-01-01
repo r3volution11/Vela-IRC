@@ -98,9 +98,9 @@ Correct the login with **Edit Network…** and save it: Vela connects again by i
 
 ### When Vela Doesn't Have Your Password {#password-missing}
 
-A login needs its password on this device. If it isn't in the keychain (it was never entered, or you added the network on another device and iCloud Keychain hasn't brought the password yet), Vela doesn't connect at all, rather than connect without logging you in. The same goes for a server password, such as a bouncer's. The bubble over the network's conversations says "Libera.Chat needs your password", with **Edit Network…**, and the console says why.
+A login needs its password on this device. If it isn't in the keychain (it was never entered, or you added the network on another device and iCloud Keychain hasn't brought the password yet), Vela doesn't connect at all, rather than connect without logging you in. The same goes for a server password, such as a bouncer's. The bubble over the network's conversations says "Libera.Chat needs your password", or with [iCloud sync](/guide/icloud-sync) on for passwords, "Waiting for Libera.Chat's password from iCloud", with **Edit Network…**, and the console says why.
 
-Enter the password with **Edit Network…** and save it: Vela connects. If the password is on its way from another device, Vela looks again whenever you come back to it, and connects once it's there; **Reconnect** looks right away.
+Enter the password with **Edit Network…** and save it: Vela connects. If the password is on its way from another device, Vela keeps looking for it and connects by itself once it's there. A password you enter while passwords sync replaces the one on your other devices too.
 
 ## Bouncer
 

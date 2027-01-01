@@ -38,7 +38,13 @@
 # Simulators at once. Each shot is scaled
 # to 1170 pixels wide (iPhone) or 1640 (iPad) and encoded as WebP.
 #
-# Needs cwebp (`brew install webp`) and an iOS Simulator runtime (Xcode →
+# Each iPad shot keeps a large copy too, for the site's lightbox, before
+# it's scaled: screenshots/large/ios/ipad-<name>.avif, the capture (2752
+# pixels wide) narrowed to 2560, as screenshots.sh's are. The iPhone's
+# need none: a capture is 1206 pixels wide, about the 1170 kept.
+#
+# Needs cwebp (`brew install webp`), avifenc (`brew install libavif`) and
+# an iOS Simulator runtime (Xcode →
 # Settings → Components); not the network: the demo's pictures, GIFs,
 # videos and link cards are bundled with the app (DemoMedia.swift). A slow
 # Mac may need more time for each shot to settle: VELA_SHOT_SETTLE=20
@@ -279,6 +285,10 @@ if ! command -v cwebp >/dev/null; then
   echo "cwebp not found. Install it with: brew install webp" >&2
   exit 1
 fi
+if ! command -v avifenc >/dev/null; then
+  echo "avifenc not found. Install it with: brew install libavif" >&2
+  exit 1
+fi
 
 # The time on the status bar, and on the demo's clock (24-hour, HH:MM).
 clock="09:41"
@@ -458,9 +468,26 @@ print({3: 180, 6: 90, 8: 270}.get(orientation, 0))
   return 0
 }
 
-# save <png> <name> <width>: scales a capture and encodes it as WebP.
+# large_copy <png> <name>: screenshots/large/ios/<name>.avif, the capture
+# narrowed to 2560 pixels if it's wider, never widened, in full colour
+# (4:4:4), as screenshots.sh's large copies are.
+large_width=2560
+large_copy() {
+  local png=$1 name=$2
+  local big="${png:r}-large.png" large="$out/../large/ios/$name.avif"
+  cp "$png" "$big"
+  local width=$(sips -g pixelWidth "$big" | awk '/pixelWidth/ { print $2 }')
+  (( width > large_width )) && sips --resampleWidth "$large_width" "$big" >/dev/null
+  mkdir -p "${large:h}"
+  avifenc -q 60 -s 6 --yuv 444 -j 2 "$big" "$large" >/dev/null
+  rm -f "$big"
+}
+
+# save <png> <name> <width>: scales a capture and encodes it as WebP, after
+# keeping a large copy of an iPad's.
 save() {
   local png=$1 name=$2 width=$3
+  [[ $name == ipad-* ]] && large_copy "$png" "$name"
   sips --resampleWidth "$width" "$png" >/dev/null
   cwebp -quiet -q 82 -m 6 -sharp_yuv "$png" -o "$out/$name.webp"
   printf '%-36s %4d KB\n' "$name.webp" $(( ($(stat -f %z "$out/$name.webp") + 512) / 1024 ))

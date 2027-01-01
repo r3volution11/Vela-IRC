@@ -6,12 +6,18 @@
 // (_generated/presets.json); the themes and the cards from
 // layoutShowcase.json.
 //
+// The big picture and each card open large (Lightbox.vue), with the same
+// choices, so two can be compared at full size; the lightbox changes the
+// page's picks, so the page shows what it showed last.
+//
 //   <LayoutShowcase eyebrow="…" title="…" link="/guide/presets" linkText="…">
 //   Markdown introduction…
 //   </LayoutShowcase>
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import FadeImage from './FadeImage.vue'
+import ZoomTrigger from './ZoomTrigger.vue'
+import { LightboxDialog, type LightboxGallery, type LightboxGroup } from '../lightbox'
 import showcase from '../layoutShowcase.json'
 import presets from '../../../_generated/presets.json'
 import themeSwatches from '../../../_generated/theme-swatches.json'
@@ -172,9 +178,61 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDown)
 const tweaks = showcase.tweaks
 const tweakPicks = reactive<Record<string, string>>(Object.fromEntries(tweaks.map((t) => [t.id, t.default])))
 const tweakShot = (tweak: string, option: string) => (theme: string) => `/screenshots/tweaks/${theme}-${tweak}-${option}.webp`
-const tweakPictures = (tweak: (typeof tweaks)[number]) => {
-  const option = tweak.options.find((o) => o.id === tweakPicks[tweak.id])!
-  return pictures(tweakShot(tweak.id, option.id), (name) => `${tweak.title}, ${option.label}: a small Vela window in the ${name} theme`)
+const tweakAlt = (tweak: (typeof tweaks)[number], optionId: string) => (name: string) =>
+  `${tweak.title}, ${tweak.options.find((o) => o.id === optionId)!.label}: a small Vela window in the ${name} theme`
+const tweakPictures = (tweak: (typeof tweaks)[number]) =>
+  pictures(tweakShot(tweak.id, tweakPicks[tweak.id]), tweakAlt(tweak, tweakPicks[tweak.id]))
+
+// ── Large (Lightbox.vue) ───────────────────────────────────────────────
+
+const lightbox = shallowRef<LightboxGallery | null>(null)
+const themeGroup: LightboxGroup = {
+  id: 'theme',
+  title: 'Theme',
+  options: themes.map((t) => ({ id: t.id, label: t.name, colors: t.colors })),
+}
+const setTheme = (id: string) => (picked.value = id)
+const choiceGroup = (axis: string, title: string): LightboxGroup => ({
+  id: axis,
+  title,
+  options: presets.filter((c) => c.axis === axis).map((c) => ({ id: c.id, label: c.name })),
+})
+
+function openStage(opener: HTMLElement) {
+  lightbox.value = {
+    title: 'Layouts & Presets',
+    groups: [...rows.map((row) => choiceGroup(row.axis, row.title)), choiceGroup('density', 'Density'), themeGroup],
+    get: () => ({ windowLayout: picks.windowLayout, messageStyle: picks.messageStyle, density: picks.density, theme: theme.value }),
+    set: (group, option) => (group === 'theme' ? setTheme(option) : (picks[group] = option)),
+    picture: (v) => {
+      const name = (axis: string) => presets.find((c) => c.axis === axis && c.id === v[axis])!.name
+      return {
+        src: shot(v.theme, v.windowLayout, v.messageStyle, v.density),
+        alt: `Vela with the ${name('windowLayout')} layout, ${name('messageStyle')} messages and ${name('density')} density, in the ${themeName(v.theme)} theme`,
+        // A 1280 × 832-point window (scripts/screenshots.sh).
+        width: 1280,
+        height: 832,
+      }
+    },
+    opener,
+  }
+}
+
+function openTweak(tweak: (typeof tweaks)[number], opener: HTMLElement) {
+  lightbox.value = {
+    title: tweak.title,
+    groups: [{ id: tweak.id, title: tweak.title, options: tweak.options.map((o) => ({ id: o.id, label: o.label })) }, themeGroup],
+    get: () => ({ [tweak.id]: tweakPicks[tweak.id], theme: theme.value }),
+    set: (group, option) => (group === 'theme' ? setTheme(option) : (tweakPicks[tweak.id] = option)),
+    picture: (v) => ({
+      src: tweakShot(tweak.id, v[tweak.id])(v.theme),
+      alt: tweakAlt(tweak, v[tweak.id])(themeName(v.theme)),
+      // A 640 × 452-point window.
+      width: 640,
+      height: 452,
+    }),
+    opener,
+  }
 }
 </script>
 
@@ -190,7 +248,9 @@ const tweakPictures = (tweak: (typeof tweaks)[number]) => {
     </header>
 
     <div class="layout-explorer">
-      <FadeImage class="layout-explorer__stage" v-bind="stage" :width="1600" :height="1040" />
+      <FadeImage class="layout-explorer__stage" v-bind="stage" :width="1600" :height="1040">
+        <ZoomTrigger label="Layouts & Presets" @open="openStage" />
+      </FadeImage>
 
       <p class="layout-explorer__caption" aria-live="polite">
         <strong>{{ chosen('windowLayout').name }}:</strong> {{ chosen('windowLayout').summary }}
@@ -356,7 +416,9 @@ const tweakPictures = (tweak: (typeof tweaks)[number]) => {
       </p>
       <div class="tweaks__grid">
         <article v-for="tweak in tweaks" :key="tweak.id" class="tweak-card">
-          <FadeImage class="tweak-card__shot" v-bind="tweakPictures(tweak)" :width="720" :height="504" />
+          <FadeImage class="tweak-card__shot" v-bind="tweakPictures(tweak)" :width="720" :height="504">
+            <ZoomTrigger :label="tweak.title" @open="(opener) => openTweak(tweak, opener)" />
+          </FadeImage>
           <h4 class="tweak-card__title">{{ tweak.title }}</h4>
           <p class="tweak-card__text">
             {{ tweak.text }}
@@ -384,5 +446,7 @@ const tweakPictures = (tweak: (typeof tweaks)[number]) => {
         </article>
       </div>
     </div>
+
+    <LightboxDialog v-if="lightbox" :gallery="lightbox" @close="lightbox = null" />
   </section>
 </template>

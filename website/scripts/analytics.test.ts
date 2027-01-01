@@ -6,6 +6,7 @@ import {
   APP_STORE_ID,
   PLACEMENTS,
   asksForConsent,
+  cloudflareMayLoad,
   codeLanguage,
   decide,
   eventForLink,
@@ -110,7 +111,10 @@ test('the download components have their placements', () => {
   // The nav's button before the nav bar that holds it.
   assert.ok(index('.nav-download') < index('.VPNavBar'))
   // The home page's downloads keep the placements its buttons had, hero
-  // and home_cta, so HomeDownloads' own comes after them.
+  // and home_cta, so HomeDownloads' own comes after them. The hero is the
+  // theme's own (HomeHero.vue), and its clicks stay `hero`.
+  assert.equal(placement('.vela-hero'), 'hero')
+  assert.ok(index('.vela-hero') < index('.home-downloads'))
   assert.ok(index('.VPHero') < index('.home-downloads'))
   assert.ok(index('.home-cta') < index('.home-downloads'))
   // All of them before the doc content's catch-all.
@@ -265,4 +269,13 @@ test('the join page has its own placement', () => {
   assert.equal(PLACEMENTS[index][1], 'join_page')
   // Before the doc content's catch-all, which would claim it first.
   assert.ok(index < PLACEMENTS.findIndex(([selector]) => selector === '.vp-doc'))
+})
+
+test('Cloudflare never sees a channel link', () => {
+  const link = 'https://velairc.app/join/?server=irc.libera.chat&channel=%23vela'
+  assert.equal(cloudflareMayLoad(BASE, ''), true)
+  assert.equal(cloudflareMayLoad(BASE, 'https://mastodon.social/'), true)
+  assert.equal(cloudflareMayLoad(link, ''), false)
+  assert.equal(cloudflareMayLoad('https://velairc.app/join#x', ''), false)
+  assert.equal(cloudflareMayLoad(BASE, link), false)
 })
