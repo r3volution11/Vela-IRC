@@ -1,7 +1,7 @@
-// A Santa hat for the large Vela icon at the top of the home page
-// (HolidayHeroImage.vue), in the app's illustration style: shaded and lit from
-// the top left, with no outlines. Drawn plain, it fits the small icon in the
-// nav bar too (HolidayHat.vue).
+// A Santa hat for the Vela icon in the nav bar (HolidayHat.vue), in the app's
+// illustration style: shaded and lit from the top left, with no outlines.
+// `detail` draws it for a large icon, as the home page's hero icon wore it
+// until the 2.7 hero.
 // The icon wears it: the fur brim wraps the icon's top, in front of it, and
 // the tip flops back and down to the right, behind it and out past its edge.
 // On the large icon, slouched, the crown goes behind it too (SLOUCH). So the

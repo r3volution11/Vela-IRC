@@ -221,15 +221,27 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
   let onScreen = false
   let shown = false
 
-  // Where the canvas goes: from the hero's top down through the top of the
-  // devices under it, fading out over the devices so no flake is cut off,
-  // from the pictures' top edge down, so the snow on that edge stays bright.
+  // The box around the boxes of these elements (only those showing).
+  function union(els: Element[]) {
+    const boxes = els.map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0)
+    if (!boxes.length) return undefined
+    const top = Math.min(...boxes.map((b) => b.top))
+    const left = Math.min(...boxes.map((b) => b.left))
+    const right = Math.max(...boxes.map((b) => b.right))
+    const bottom = Math.max(...boxes.map((b) => b.bottom))
+    return { top, left, right, bottom, height: bottom - top }
+  }
+
+  // Where the canvas goes: from the hero's top (HomeHero.vue) down through
+  // the top of the app's pictures, fading out over them so no flake is cut
+  // off, from the pictures' top edge down, so the snow on that edge stays
+  // bright. The pictures and the lines are placed one by one on wide
+  // windows, so their boxes come from them, not from their containers.
   function layout() {
-    const hero = document.querySelector<HTMLElement>('.VPHero')
-    const shot = document.querySelector<HTMLElement>('.home-hero-shot')
+    const hero = document.querySelector<HTMLElement>('.vela-hero')
     if (!hero) return
     const heroBox = hero.getBoundingClientRect()
-    const shotBox = shot?.getBoundingClientRect()
+    const shotBox = union([...hero.querySelectorAll('.vela-hero__mac, .vela-hero__iphone')])
     const top = heroBox.top
     const shotTop = shotBox ? shotBox.top - top : heroBox.height
     const newWidth = Math.round(document.documentElement.clientWidth)
@@ -242,13 +254,13 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
     canvas.style.left = `${Math.round(-origin.left)}px`
     fadeFrom = Math.max(0, shotTop)
     // Where the hero's text and buttons are, so flakes stay quiet behind them.
-    const text = hero.querySelector('.main')?.getBoundingClientRect()
+    const text = union([...hero.querySelectorAll('.vela-hero__text > *, .vela-hero__text .home-downloads, .vela-hero__text .home-requirements')])
     const placed = canvas.getBoundingClientRect()
     calm = text
       ? { left: text.left - placed.left, top: text.top - placed.top, right: text.right - placed.left, bottom: text.bottom - placed.top }
       : { left: 0, top: 0, right: 0, bottom: 0 }
     // The pictures under the hero that flakes flow around (only those showing).
-    const pictures = [...document.querySelectorAll('.home-hero-shot__mac, .home-hero-shot__device')]
+    const pictures = [...hero.querySelectorAll('.vela-hero__mac, .vela-hero__iphone')]
       .map((el) => ({ el, box: el.getBoundingClientRect() }))
       .filter(({ box }) => box.width > 0)
       .map(({ el, box }) => ({
@@ -816,7 +828,7 @@ export function startSnow(canvas: HTMLCanvasElement): () => void {
   layout()
 
   const sizes = new ResizeObserver(() => layout())
-  for (const el of document.querySelectorAll('.VPHero, .home-hero-shot')) sizes.observe(el)
+  for (const el of document.querySelectorAll('.vela-hero, .vela-hero__mac, .vela-hero__iphone')) sizes.observe(el)
   window.addEventListener('resize', layout)
   const seen = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting

@@ -90,7 +90,7 @@ export const PLACEMENTS: [selector: string, placement: string][] = [
   ['.VPNavScreen', 'mobile_menu'],
   ['.VPSocialLinks', 'social_links'],
   ['.VPNavBar', 'nav'],
-  ['.VPHero, .VPHomeHero', 'hero'],
+  ['.vela-hero, .VPHero, .VPHomeHero', 'hero'],
   ['.home-cta', 'home_cta'],
   ['.home-downloads', 'home_downloads'],
   ['.download-card, .install-badge', 'download_card'],

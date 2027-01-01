@@ -312,7 +312,7 @@ test('reads an MP4: size, codec, sound and where its index is', () => {
   assert.equal(mp4Info(Buffer.from('not a video at all')), undefined)
 })
 
-test('reads a WebP’s and a PNG’s size', () => {
+test('reads a WebP’s, an AVIF’s and a PNG’s size', () => {
   const png = Buffer.alloc(24)
   png.writeUInt32BE(0x89504e47, 0)
   png.writeUInt32BE(640, 16)
@@ -324,6 +324,17 @@ test('reads a WebP’s and a PNG’s size', () => {
   webp.writeUIntLE(1599, 24, 3)
   webp.writeUIntLE(1039, 27, 3)
   assert.deepEqual(imageSize(webp), { width: 1600, height: 1040 })
+  // ftyp (brand avif), then a meta box holding ispe: version and flags, width, height.
+  const avif = Buffer.alloc(64)
+  avif.writeUInt32BE(24, 0)
+  avif.write('ftypavif', 4, 'latin1')
+  avif.write('ispe', 40, 'latin1')
+  avif.writeUInt32BE(2560, 48)
+  avif.writeUInt32BE(1664, 52)
+  assert.deepEqual(imageSize(avif), { width: 2560, height: 1664 })
+  const sizeless = Buffer.alloc(40)
+  sizeless.write('ftypavif', 4, 'latin1')
+  assert.equal(imageSize(sizeless), undefined)
 })
 
 // ─── docs:check ──────────────────────────────────────────────────────────

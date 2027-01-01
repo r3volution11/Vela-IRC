@@ -2,7 +2,8 @@
 // A screenshot that changes without flashing: a new picture is loaded and
 // decoded first, then faded in over the old one. With `light`, the site's
 // light mode shows that picture instead of `src` (CSS picks, so the page
-// is right before any script runs).
+// is right before any script runs). Its default slot goes over the
+// pictures, for a button that opens them large (ZoomTrigger.vue).
 //
 //   <FadeImage :src="…" :light="…" alt="…" :width="1600" :height="1040" />
 import { ref, watch } from 'vue'
@@ -72,5 +73,6 @@ watch(
         />
       </div>
     </Transition>
+    <slot />
   </div>
 </template>
