@@ -29,9 +29,11 @@
 #            than a second from either end: the app stopped drawing, and
 #            then the picture jumps, so an animation is cut short or
 #            something just appears. Demo mode's screens keep changing
-#            while they're still (the moon phases GIF every 67 ms, the
-#            typing dots), so a gap that long is a hang. Each is printed with its
-#            time. A gap of 650 ms or more is a flow pausing on a screen
+#            while they're still (the moon phases GIF every 67 ms, unless
+#            --demo-moon-today holds it, and the typing dots), so a gap
+#            that long is a hang. Each is printed with its time. With the
+#            Moon held, a shot that's still but for it is mostly late:
+#            judge it by its freezes. A gap of 650 ms or more is a flow pausing on a screen
 #            with nothing moving, and isn't judged.
 #   stalled  a moving gap of 55-200 ms, and "fresh", the share of 60 Hz
 #            ticks that got a new picture: printed, not judged
