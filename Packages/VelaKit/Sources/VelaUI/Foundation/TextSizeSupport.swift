@@ -28,6 +28,20 @@ extension Platform {
         (points * textScale).rounded()
         #endif
     }
+
+    /// The `touchTargetInset(_:edges:)` that makes one line of `.ui(size:)`
+    /// text a 44-point touch target on iPhone and iPad, at the current text
+    /// size, and never less than `minimum`. `minimum` on the Mac, where the
+    /// inset does nothing.
+    @MainActor
+    static func fullTouchInset(forTextOfSize points: CGFloat, minimum: CGFloat = 6) -> CGFloat {
+        #if os(macOS)
+        minimum
+        #else
+        let line = UIFont.systemFont(ofSize: uiSize(points), weight: .medium).lineHeight
+        return max(minimum, ((44 - line) / 2).rounded(.up))
+        #endif
+    }
 }
 
 extension Font {
