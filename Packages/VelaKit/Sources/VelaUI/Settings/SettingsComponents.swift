@@ -63,6 +63,11 @@ struct SettingsPage<Content: View>: View {
     var subtitle: String?
     var pane: SettingsPane?
     let content: Content
+    #if os(iOS)
+    /// Where the large title ends, from the page's top: scrolled past it,
+    /// the navigation bar shows the title (`SettingsBarTitle`).
+    @State private var titleBottom: CGFloat?
+    #endif
 
     init(_ title: String, subtitle: String? = nil, pane: SettingsPane? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -81,6 +86,9 @@ struct SettingsPage<Content: View>: View {
                 .frame(maxWidth: 720, alignment: .leading)
                 .devTag("Settings page content", padding: EdgeInsets(top: 14, leading: 28, bottom: 32, trailing: 28))
                 .frame(maxWidth: .infinity)
+                #if os(iOS)
+                .coordinateSpace(.named(SettingsBarTitle.pageSpace))
+                #endif
                 // Never wider than the scroll view: a row too wide for the
                 // screen runs off the trailing edge by itself, rather than
                 // widening the page (`SettingsColumnLayout`). Not
@@ -93,6 +101,7 @@ struct SettingsPage<Content: View>: View {
             .scrollIndicators(.automatic)
             #if os(iOS)
             .modifier(DemoSettingsScroll())
+            .modifier(SettingsBarTitle(titleBottom: titleBottom))
             #endif
             .background(theme[ThemeKey.settingsBackground])
             .devTag("Settings page", tokens: [ThemeKey.settingsBackground, ThemeKey.settingsForeground])
@@ -112,6 +121,33 @@ struct SettingsPage<Content: View>: View {
 }
 
 #if os(iOS)
+/// The page's name in the navigation bar, once the large title has scrolled
+/// out from under it, as in Apple's apps: at the top of the page the large
+/// title says it, and the bar's own copy right above it said it twice. The
+/// bar's own title is taken out at the top, rather than drawn over: with a
+/// view in its place, even an empty one, UIKit still gives VoiceOver the
+/// name there. A pane without a large title, such as Advanced, has no
+/// `SettingsPage`, so its bar always shows its name.
+private struct SettingsBarTitle: ViewModifier {
+    static let pageSpace = "Settings page"
+
+    let titleBottom: CGFloat?
+
+    @Environment(\.reducesMotion) private var reduceMotion
+    @State private var isPastTitle = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { [titleBottom] geometry in
+                guard let titleBottom else { return false }
+                return geometry.contentOffset.y + geometry.contentInsets.top >= titleBottom
+            } action: { _, isPast in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isPastTitle = isPast }
+            }
+            .toolbar(removing: isPastTitle ? nil : .title)
+    }
+}
+
 /// Demo mode's `--settings-scroll <points>` on iPhone and iPad, as a Mac
 /// snapshot's: the Settings pane `--settings-pane` opens is scrolled down
 /// that far once it's laid out, or to its end for 9999 or more (for the
@@ -148,6 +184,9 @@ extension SettingsPage {
         #if os(iOS)
         SettingsColumnLayout(spacing: 26) {
             SettingsPageHeader(title: title, subtitle: subtitle, pane: pane)
+                .onPreferenceChange(SettingsTitleBottom.self) { bottom in
+                    Task { @MainActor in titleBottom = bottom }
+                }
             content
         }
         #else
@@ -158,6 +197,14 @@ extension SettingsPage {
         #endif
     }
 }
+
+#if os(iOS)
+/// Where a page's large title ends, in the page (`SettingsBarTitle`).
+private struct SettingsTitleBottom: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
+}
+#endif
 
 /// Rows one under the other from the leading edge, each offered the width
 /// the column is given and laid out in it, as wide as that width however
@@ -184,8 +231,16 @@ nonisolated struct SettingsColumnLayout: Layout {
     }
 }
 
-/// A settings page's large title and subtitle, plus the "Show in settings
-/// editor" link for panes with settings in settings.json.
+/// A settings page's large title and subtitle, plus the "Show in Settings
+/// Editor" link for panes with settings in settings.json.
+///
+/// Like a responsive website's header, it fits the room it has: the link
+/// sits beside the title on the title's baseline, reading "Show in
+/// Settings Editor" where that fits on one line and "Settings Editor"
+/// where it doesn't, as on iPhone and in a narrow iPad or Mac window; it
+/// never wraps beside the title, where its second line hung below it.
+/// Where neither fits, and at the accessibility text sizes, it goes under
+/// the title. VoiceOver always reads it as "Show in Settings Editor".
 struct SettingsPageHeader: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState: UIState?
@@ -194,30 +249,36 @@ struct SettingsPageHeader: View {
     var subtitle: String?
     var pane: SettingsPane?
 
+    /// The link's labels, longest first: the first that fits is shown.
+    static let linkTitles = ["Show in Settings Editor", "Settings Editor"]
+    static let linkAccessibilityLabel = "Show in Settings Editor"
+
     var body: some View {
-        // At the accessibility text sizes on iPhone and iPad the link goes
-        // under the title: side by side they'd be wider than the screen.
-        // The title keeps to a line there, smaller if it has to, rather
-        // than breaking a word ("Appeara / nce").
-        let layout = isLargeText
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         VStack(alignment: .leading, spacing: 5) {
-            layout {
-                Text(title)
-                    .font(.ui(size: 22, weight: .bold))
-                    .foregroundStyle(theme[ThemeKey.settingsForeground])
-                    .lineLimit(isLargeText ? 1 : nil)
-                    .minimumScaleFactor(isLargeText ? 0.4 : 1)
-                    .accessibilityAddTraits(.isHeader)
-                if let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty {
-                    if !isLargeText { Spacer(minLength: 8) }
-                    SettingsLinkButton("Show in Settings Editor", systemImage: "slider.horizontal.3") {
-                        uiState.settingsEditor.showInEditor("\(SettingsQuery.panePrefix)\(pane.rawValue)")
+            if let link = editorLink {
+                if isLargeText {
+                    // At the accessibility text sizes on iPhone and iPad the
+                    // link goes under the title: side by side they'd be wider
+                    // than the screen. The title keeps to a line there,
+                    // smaller if it has to, rather than breaking a word
+                    // ("Appeara / nce").
+                    VStack(alignment: .leading, spacing: 8) {
+                        titleText
+                        fittingLink(link)
                     }
-                    .help("See this pane's settings in Advanced, as they're stored in settings.json")
-                    .accessibilityHint("Opens Advanced, filtered to the \(pane.title) settings.")
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        besideTitle(Self.linkTitles[0], link)
+                        besideTitle(Self.linkTitles[1], link)
+                        // Neither fits beside the title: under it.
+                        VStack(alignment: .leading, spacing: 8) {
+                            titleText
+                            fittingLink(link)
+                        }
+                    }
                 }
+            } else {
+                titleText
             }
             if let subtitle {
                 Text(subtitle)
@@ -231,6 +292,79 @@ struct SettingsPageHeader: View {
             tokens: [ThemeKey.settingsForeground, ThemeKey.settingsSecondaryForeground],
             font: .system(size: 22, weight: .bold)
         )
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.ui(size: 22, weight: .bold))
+            .foregroundStyle(theme[ThemeKey.settingsForeground])
+            .lineLimit(isLargeText ? 1 : nil)
+            .minimumScaleFactor(isLargeText ? 0.4 : 1)
+            .accessibilityAddTraits(.isHeader)
+            #if os(iOS)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: SettingsTitleBottom.self, value: proxy.frame(in: .named(SettingsBarTitle.pageSpace)).maxY)
+                }
+            }
+            #endif
+    }
+
+    /// What the link opens, for a pane with settings in settings.json.
+    private var editorLink: (() -> Void)? {
+        guard let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty else { return nil }
+        return { uiState.settingsEditor.showInEditor("\(SettingsQuery.panePrefix)\(pane.rawValue)") }
+    }
+
+    /// The title and, on its baseline at the far side, the link, both on
+    /// one line each: what `ViewThatFits` measures, with room for the
+    /// widest pane title (`titleSlot`).
+    private func besideTitle(_ label: String, _ action: @escaping () -> Void) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            titleSlot.fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
+            linkButton(label, action).fixedSize()
+        }
+    }
+
+    /// The titles of the panes with the link.
+    private static let linkPaneTitles = SettingsPane.allCases
+        .filter { !SettingsCategory.categories(forPane: $0.rawValue).isEmpty }
+        .map(\.title)
+
+    /// The title, as `ViewThatFits` measures it: as wide as the widest
+    /// title of a pane with the link, so every pane shows the same label at
+    /// a given width, and goes under the title at the same width. Hidden
+    /// copies of the titles, in the title's font, under it and no taller.
+    private var titleSlot: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            titleText
+            ForEach(Self.linkPaneTitles, id: \.self) { other in
+                Text(other).font(.ui(size: 22, weight: .bold))
+                    .frame(height: 0)
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// The link on a line of its own: the longest label that fits, and the
+    /// shortest, wrapped, where none does.
+    private func fittingLink(_ action: @escaping () -> Void) -> some View {
+        ViewThatFits(in: .horizontal) {
+            linkButton(Self.linkTitles[0], action).fixedSize()
+            linkButton(Self.linkTitles[1], action).fixedSize()
+            linkButton(Self.linkTitles[1], action)
+        }
+    }
+
+    private func linkButton(_ label: String, _ action: @escaping () -> Void) -> some View {
+        // A whole 44-point touch target on iPhone and iPad, at the top of
+        // the page where nothing else is near enough to take the touch.
+        SettingsLinkButton(label, systemImage: "slider.horizontal.3", touchInset: Platform.fullTouchInset(forTextOfSize: 12), action: action)
+            .help("See this pane's settings in Advanced, as they're stored in settings.json")
+            .accessibilityLabel(Self.linkAccessibilityLabel)
+            .accessibilityHint(pane.map { "Opens Advanced, filtered to the \($0.title) settings." } ?? "")
     }
 }
 
@@ -1530,11 +1664,15 @@ struct SettingsLinkButton: View {
     @Environment(\.theme) private var theme
     let title: String
     var systemImage: String?
+    /// Room above and below the label that takes touches too on iPhone and
+    /// iPad (`touchTargetInset`), without moving anything around it.
+    var touchInset: CGFloat = 6
     let action: () -> Void
 
-    init(_ title: String, systemImage: String? = nil, action: @escaping () -> Void) {
+    init(_ title: String, systemImage: String? = nil, touchInset: CGFloat = 6, action: @escaping () -> Void) {
         self.title = title
         self.systemImage = systemImage
+        self.touchInset = touchInset
         self.action = action
     }
 
@@ -1548,14 +1686,12 @@ struct SettingsLinkButton: View {
             .foregroundStyle(theme[ThemeKey.accentText])
             .contentShape(Rectangle())
             // A line of small text is too short to tap reliably.
-            .touchTargetInset(Self.touchInset)
+            .touchTargetInset(touchInset)
         }
         .buttonStyle(.plain)
         .linkPointer()
-        .touchTargetOutset(Self.touchInset)
+        .touchTargetOutset(touchInset)
     }
-
-    private static let touchInset: CGFloat = 6
 }
 
 // MARK: - Helpers

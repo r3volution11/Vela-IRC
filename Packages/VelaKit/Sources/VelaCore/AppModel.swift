@@ -225,6 +225,10 @@ public final class AppModel: SessionHost {
     /// Whether Vela is the active app, for notifications: none for a
     /// conversation on screen in the active app. Tests swap it.
     @ObservationIgnored var isAppActive: @MainActor () -> Bool = { AppLifecycle.isActive }
+    /// Looking for a password iCloud Keychain may bring (`watchForPasswords()`).
+    @ObservationIgnored private var passwordWatch: Task<Void, Never>?
+    /// How often it looks.
+    @ObservationIgnored var passwordWatchInterval: Duration = .seconds(3)
 
     @ObservationIgnored let notifier: Notifier
     @ObservationIgnored private var pathMonitor: NWPathMonitor?
@@ -558,17 +562,44 @@ public final class AppModel: SessionHost {
         func has(_ purpose: Keychain.SecretPurpose) -> Bool {
             !(keychain.secret(account: Keychain.account(networkID: base.id, purpose: purpose)) ?? "").isEmpty
         }
-        if base.saslKind == .plain, !has(.saslPassword) { return .passwordMissing }
-        if base.hasServerPassword, !has(.serverPassword) { return .passwordMissing }
-        return nil
+        let missing = (base.saslKind == .plain && !has(.saslPassword)) || (base.hasServerPassword && !has(.serverPassword))
+        guard missing else { return nil }
+        return keychain.syncsSecrets ? .passwordNotHereYet : .passwordMissing
     }
 
     /// Networks stopped for a password this device didn't have connect
     /// once it's here: iCloud Keychain may have brought it since. Checked
-    /// as Vela comes back to the front, not on a timer.
+    /// as Vela comes back to the front, and while Vela waits for one
+    /// (``watchForPasswords()``).
     func connectNetworksWhosePasswordArrived() {
-        for session in sessions where session.stoppedAtLogin?.isPasswordMissing == true && session.expectsConnection {
-            if missingLogin(for: session) == nil { session.connect() }
+        for session in sessionsWithoutPassword where missingLogin(for: session) == nil {
+            session.connect()
+        }
+    }
+
+    /// Stopped for want of a password, and still meant to be connected.
+    private var sessionsWithoutPassword: [NetworkSession] {
+        sessions.filter { $0.stoppedAtLogin?.isPasswordMissing == true && $0.expectsConnection }
+    }
+
+    /// While a network waits for a password that iCloud Keychain may still
+    /// bring, looks for it every few seconds: iCloud Keychain doesn't tell
+    /// apps when one arrives, and on a new device it's often after the
+    /// network itself, with Vela open (#285). Each look is a lookup or two
+    /// in the keychain, and nothing runs while no network waits, or where
+    /// passwords don't sync.
+    private func watchForPasswords() {
+        guard passwordWatch == nil, sessionsWithoutPassword.contains(where: { $0.stoppedAtLogin?.mayArrive == true }) else { return }
+        passwordWatch = Task { [weak self] in
+            while let interval = self?.passwordWatchInterval {
+                try? await Task.sleep(for: interval)
+                guard !Task.isCancelled, let self else { return }
+                self.connectNetworksWhosePasswordArrived()
+                guard self.sessionsWithoutPassword.contains(where: { $0.stoppedAtLogin?.mayArrive == true }) else {
+                    self.passwordWatch = nil
+                    return
+                }
+            }
         }
     }
 
@@ -650,6 +681,7 @@ public final class AppModel: SessionHost {
     public func sessionDidChangeConnection(_ session: NetworkSession) {
         updateOfflineMark()
         chatLogs.connectionChanged(session)
+        if session.stoppedAtLogin?.mayArrive == true { watchForPasswords() }
     }
 
     // MARK: Selection

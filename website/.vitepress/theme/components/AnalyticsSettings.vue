@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The Privacy page's switch for this website's Google Analytics: shows where
+// The Privacy page's switch for this website's analytics: shows where
 // the visitor stands and lets them change it at any time.
 import { onMounted, ref } from 'vue'
 import { analyticsStatus, offByPrivacyControl, setChoice } from '../analytics'
@@ -14,12 +14,12 @@ onMounted(() => {
   <div class="analytics-settings">
     <template v-if="mounted && analyticsStatus !== 'unavailable'">
       <p class="analytics-settings__status">
-        <template v-if="analyticsStatus === 'on'">Google Analytics is <strong>on</strong> for you on this website.</template>
+        <template v-if="analyticsStatus === 'on'">Analytics is <strong>on</strong> for you on this website.</template>
         <template v-else-if="analyticsStatus === 'ask'">You haven't chosen yet, so nothing is being measured.</template>
         <template v-else-if="offByPrivacyControl">
-          Google Analytics is <strong>off</strong> for you, because your browser sends Global Privacy Control.
+          Analytics is <strong>off</strong> for you, because your browser sends Global Privacy Control.
         </template>
-        <template v-else>Google Analytics is <strong>off</strong> for you on this website.</template>
+        <template v-else>Analytics is <strong>off</strong> for you on this website.</template>
       </p>
       <div class="analytics-settings__actions">
         <button v-if="analyticsStatus !== 'off'" type="button" class="analytics-settings__button" @click="setChoice('denied')">

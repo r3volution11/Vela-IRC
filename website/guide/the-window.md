@@ -67,7 +67,7 @@ With VoiceOver or Full Keyboard Access, use the **Move Up** and **Move Down** ac
 
 ## The Conversation
 
-The header shows the channel name, how many people are in it and the topic. Click the topic to read all of it. When you may change it (you're a channel operator or half-operator, or the channel isn't set to `+t`, which lets only them), it opens as a field: edit it and press <kbd>Return</kbd> or **Set Topic**. Leave it empty to clear the topic. Colors and bold in a topic aren't shown there, so a topic you change loses them. On the right:
+The header shows the channel name, how many people are in it and the topic. Click the topic to read all of it. When you may change it (you're a channel operator or half-operator, or the channel isn't set to `+t`, which lets only them), it opens as a field: edit it and press <kbd>Return</kbd>, <kbd>⌘Return</kbd> or **Set Topic**. Leave it empty to clear the topic.<Device mac> It stays open, with what you typed, while you're in another app; click elsewhere in the window or press <kbd>Esc</kbd> to close it.</Device> Colors and bold in a topic aren't shown there, so a topic you change loses them. On the right:
 
 - **Search or Commands** is a field that searches your messages, or with <kbd>></kbd> typed first, lists every command and setting (<kbd>⇧⌘F</kbd>, <kbd>⇧⌘P</kbd>). In a narrow window, and with tabs in the title bar, it's a magnifying glass. See [Search or Commands](/guide/command-palette#search-or-commands).
 - **Media** (picture icon) turns inline images and previews on or off for this channel. See [Inline media & privacy](/guide/inline-media).
