@@ -306,6 +306,9 @@ check_shots() {
     shot=${f:t:r} held=()
     if (( ${held_shots[(Ie)$shot]} )) && [[ -s $dir/$shot.sims ]]; then held=(--held "$dir/$shot.sims"); fi
     print -rn -- "$device "
+    # --max-late 100: where the only motion is the typing dots, "late"
+    # measures their rhythm, not choppiness; hitches and freezes still
+    # catch a choppy shot.
     zsh "$root/website/scripts/video-tools/cadence.zsh" --max-late 100 "${held[@]}" "$f" || choppy+=($shot)
   done
   (( ${#choppy} == 0 )) || echo "$device: too choppy, record again when the Mac is quieter: ${choppy[*]}" >&2
