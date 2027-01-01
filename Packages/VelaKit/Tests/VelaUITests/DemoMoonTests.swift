@@ -150,6 +150,7 @@ struct DemoMoonTests {
     @Test(arguments: [
         ("2026-12-30T14:41:00Z", [22]),       // the stills: waning, 52% lit
         ("2026-12-30T18:59:00Z", [22]),       // last quarter
+        ("2026-12-31T14:41:00Z", [23]),       // 2.7 (21)'s stills, the store's and the site's
         ("2026-12-03T00:00:00Z", [24]),       // waning, 32% lit
         ("2026-12-12T12:00:00Z", [3]),        // a waxing crescent, 10% lit
         ("2026-12-17T05:42:00Z", [6, 7]),     // first quarter, between the two
@@ -229,6 +230,38 @@ struct DemoMoonTests {
         #expect(DemoMoon.argument == "--demo-moon-today")
         let settings = AppModel.demo().settings
         DemoArguments.apply(["Vela", "--demo", DemoMoon.argument, "--theme", "Nord"], to: settings)
+        #expect(settings[.appearanceTheme] == "Nord")
+    }
+
+    // MARK: A day's Moon
+
+    /// `--demo-moon-date 2026-12-31` names that day, and holds its Moon at
+    /// the demo's time of day: two days on, 9:41 AM Eastern still holds
+    /// December 31's frame, as 2.7 (21)'s stills show it.
+    @Test func theDateFlagHoldsThatDaysMoon() throws {
+        let eastern = try #require(TimeZone(identifier: "America/New_York"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = eastern
+        let day = try #require(DemoMoon.day(from: ["Vela", "--demo", DemoMoon.dateArgument, "2026-12-31"], timeZone: eastern))
+        let moment = DemoMoon.date(Self.date("2027-01-02T14:41:00Z"), on: day, calendar: calendar)
+        #expect(moment == Self.date("2026-12-31T14:41:00Z"))
+        let hold = try #require(DemoMoon.hold(try Self.moonGIF(), at: moment))
+        #expect(hold.frame.index == 23)
+    }
+
+    /// Anything but a real date, or no value, names no day.
+    @Test(arguments: [["--demo-moon-date", "2026-12-32"], ["--demo-moon-date", "tomorrow"], ["--demo-moon-date"], ["--demo-moon-today"]])
+    func theDateFlagNeedsARealDate(_ arguments: [String]) {
+        #expect(DemoMoon.day(from: ["Vela", "--demo"] + arguments) == nil)
+    }
+
+    /// It takes a value, which isn't read as an argument of its own.
+    @Test func theDateFlagTakesAValue() {
+        #expect(DemoMoon.dateArgument == "--demo-moon-date")
+        let settings = AppModel.demo().settings
+        DemoArguments.apply(["Vela", "--demo", DemoMoon.dateArgument, "--theme", "Nord"], to: settings)
+        #expect(settings[.appearanceTheme] != "Nord")
+        DemoArguments.apply(["Vela", "--demo", DemoMoon.dateArgument, "2026-12-31", "--theme", "Nord"], to: settings)
         #expect(settings[.appearanceTheme] == "Nord")
     }
 

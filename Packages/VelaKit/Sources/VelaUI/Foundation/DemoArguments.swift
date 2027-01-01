@@ -81,6 +81,8 @@ import VelaTheme
 /// if given), so every still shows the same Moon, and the right one
 /// (`DemoMoon`). Without it the GIF plays, as clips need. It takes no
 /// value, so `apply(_:to:)` passes over it with the other flags.
+/// `--demo-moon-date 2026-12-31` holds that day's Moon instead, at the
+/// demo's time of day, so stills retaken later match ones taken that day.
 ///
 /// `--holiday-date 2026-12-20` shows that day's holiday touches (December's
 /// snow, and Santa until the 25th), whatever the date (in Debug builds
@@ -160,7 +162,7 @@ enum DemoArguments {
             case "--select", "--tile", "--tile-arrangement", "--tile-splits", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
                  "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join",
-                 "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
+                 "--holiday-date", DemoMoon.dateArgument, "--snow-time", "--snow-frames", "--snow-frame-count",
                  "--santa", "--santa-still", "--window-sizes", "--window-size":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
                 // by `themesDirectory(for:)`, by `compactPanel(from:)`, by
@@ -168,7 +170,8 @@ enum DemoArguments {
                 // `AppEdition.current`, by `SetupGuideDemo`, by What's
                 // New's headlines, (Debug builds) by `TileDemoArrivals`, by
                 // the holidays (`HolidayController`, `SnowOptions`,
-                // `SantaOptions`, `SnapshotSupport`), and by the window sizes
+                // `SantaOptions`, `SnapshotSupport`), by the demo's media
+                // (`DemoMoon.day(from:)`), and by the window sizes
                 // (`WindowSizeFeature`, `forcedWindowSize(from:)`).
                 _ = iterator.next()
             case "--set":

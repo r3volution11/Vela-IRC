@@ -229,11 +229,12 @@ final class AppInstances {
         // The scroll benchmark's media comes from local stand-ins, and the
         // demo's from the files bundled with it (`DemoMedia`), set up before
         // anything can fetch. --demo-moon-today: its moon GIF holds the real
-        // Moon's phase, for stills (`DemoMoon`).
+        // Moon's phase, for stills, and --demo-moon-date 2026-12-31 that
+        // day's (`DemoMoon`).
         if ScrollBenchmark.isActive {
             ScrollBenchmark.prepareMedia()
         } else if demo {
-            DemoMedia.install(holdingTheMoon: arguments.contains(DemoMoon.argument))
+            DemoMedia.install(holdingTheMoon: arguments.contains(DemoMoon.argument), moonDay: DemoMoon.day(from: arguments))
         }
         // --demo-clock 9:41: the demo reads as if it's 9:41 today. Set
         // before its content is made, which counts back from it.

@@ -18,7 +18,8 @@
 #              count from it, not from the real time),
 #            --demo-moon-today (#vela's moon GIF holds the real Moon's
 #              phase on the demo's date, rather than whichever frame was
-#              playing),
+#              playing), --demo-moon-date <YYYY-MM-DD> (that day's Moon,
+#              at the demo's time of day),
 #            --select <buffer> ("#swift" or "OFTC/#debian"), --catch-up,
 #            --activity (the Activity list open under the bell),
 #            --palette commands|buffers (Search or Commands on its

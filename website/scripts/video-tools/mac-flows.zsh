@@ -79,10 +79,11 @@ restore() {
 
 # launch [demo args…]: Vela Dev's demo, fresh, its window placed and sized.
 # #vela's Moon GIF holds the real Moon's phase (--demo-moon-today), as in
-# the site's screenshots, rather than running through a month every 2 s.
+# the site's screenshots, rather than running through a month every 2 s;
+# VELA_MOON_DATE=2026-12-31 holds that day's (--demo-moon-date).
 launch() {
   quit_vela
-  open -a "$app" --args --demo --demo-clock 9:41 --demo-moon-today --window-sizes off --theme "$theme" "$@"
+  open -a "$app" --args --demo --demo-clock 9:41 --demo-moon-today ${VELA_MOON_DATE:+--demo-moon-date} ${VELA_MOON_DATE:-} --window-sizes off --theme "$theme" "$@"
   local i
   for i in {1..80}; do
     osascript -e 'tell application "System Events" to tell process "Vela" to get name of window 1' >/dev/null 2>&1 && break

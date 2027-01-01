@@ -66,8 +66,10 @@ mkdir -p "$out"
 # the window layout, message style and density it names, at any size. The
 # moon GIF in #vela holds the real Moon's phase that morning
 # (--demo-moon-today), rather than whichever frame was playing, so every
-# shot of a run shows the same Moon.
-clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off --demo-moon-today)
+# shot of a run shows the same Moon. VELA_MOON_DATE=2026-12-31 holds that
+# day's Moon instead, to retake a few shots beside ones taken that day
+# (--demo-moon-date).
+clock=(--demo-clock 9:41 --holiday-date 2026-05-12 --window-sizes off --demo-moon-today ${VELA_MOON_DATE:+--demo-moon-date} ${VELA_MOON_DATE:-})
 
 # The home page's shots that open large, besides the layout showcase's
 # (website/index.md: the Inline Media, Apple Intelligence, Integrations and

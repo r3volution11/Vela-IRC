@@ -70,6 +70,14 @@ final class AppPreviewTests: XCTestCase {
     /// The shot being played, for the markers.
     private var shot = "setup"
 
+    /// `VELA_MOON_DATE=2026-12-31` (the scripts pass it on): #vela's Moon
+    /// GIF holds that day's Moon (`--demo-moon-date`), so shots retaken
+    /// later match ones taken that day. Here and in WebsiteScreenshotTests.
+    nonisolated static var moonDate: [String] {
+        guard let day = ProcessInfo.processInfo.environment["VELA_MOON_DATE"], !day.isEmpty else { return [] }
+        return ["--demo-moon-date", day]
+    }
+
     override func setUp() async throws {
         try XCTSkipUnless(environment["VELA_APP_PREVIEWS"] == "1", "Only for design/app-store/previews/previews-ios.sh")
         continueAfterFailure = false
@@ -141,11 +149,11 @@ final class AppPreviewTests: XCTestCase {
     /// `theme` is nil (the arguments then choose), the iPad in landscape.
     /// #vela's Moon GIF holds the real Moon's phase (`--demo-moon-today`),
     /// as in the site's screenshots, rather than running through a month
-    /// every 2 s.
+    /// every 2 s, or `VELA_MOON_DATE`'s (`moonDate`).
     private func launch(_ arguments: [String] = [], theme: String? = "Vela Night") {
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = XCUIApplication()
-        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--demo-moon-today", "--preset", "modern"]
+        app.launchArguments = ["--demo", "--demo-clock", "9:41", "--demo-moon-today", "--preset", "modern"] + Self.moonDate
             + (theme.map { ["--theme", $0] } ?? []) + arguments
         app.launch()
         self.app = app

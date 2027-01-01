@@ -50,7 +50,8 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// 9:41, the Simulator's appearance to match and an iPad in landscape.
     /// It's dated a day with no holiday touches (as screenshots-ios.sh's
     /// shots are), so the welcome scene has no December snow or Santa, and
-    /// #vela's moon GIF holds the real Moon's phase (`--demo-moon-today`).
+    /// #vela's moon GIF holds the real Moon's phase (`--demo-moon-today`),
+    /// or `VELA_MOON_DATE`'s (`--demo-moon-date`, `AppPreviewTests.moonDate`).
     /// Waits for the message box unless `waitsForComposer` is false.
     private func launch(_ arguments: [String] = [], theme: String = dark, waitsForComposer: Bool = true) {
         XCUIDevice.shared.appearance = theme == Self.light ? .light : .dark
@@ -59,7 +60,7 @@ final class WebsiteScreenshotTests: XCTestCase {
         app.launchArguments = [
             "--demo", "--demo-clock", "9:41", "--holiday-date", "2026-05-12", "--demo-moon-today", "--window-sizes", "off",
             "--theme", theme, "--preset", "modern",
-        ] + arguments
+        ] + AppPreviewTests.moonDate + arguments
         app.launch()
         self.app = app
         if waitsForComposer {
