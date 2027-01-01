@@ -445,7 +445,7 @@ compose() {
     seg_text+=("${captions[j]}") seg_from+=(${changes[j]}) seg_to+=($total)
   done
   # Each caption a PNG of the band's size, drawn by captions.swift (as the
-  # iPhone's and iPad's are) in SF Pro Semibold, left-aligned 64 pixels
+  # iPhone's and iPad's are) in Inter SemiBold, left-aligned 64 pixels
   # in and centered in the band: Homebrew's ffmpeg has no drawtext. It
   # stops at a caption that needs more than one line.
   local spec="$work/captions-$n.json" png

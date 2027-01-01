@@ -7,9 +7,12 @@
 //
 // - the frame: the band's color everywhere but a window of the screen's
 //   shape, left clear for the recording, with an edge drawn around it;
-// - each caption on its own (clear everywhere else), in the system font
-//   (SF Pro), wrapped to fit the band at the top and centered in it, so
-//   the captions can fade in and out over the frame.
+// - each caption on its own (clear everywhere else), in Inter 4.1
+//   SemiBold at its display optical size, wrapped to fit the band at the
+//   top and centered in it, so the captions can fade in and out over the
+//   frame. Inter is the font of the text baked into Vela's pictures
+//   (Doug C. Hardester, 2026-12-30), from design/fonts/inter, with its
+//   license. It stops with an error if the font isn't there.
 //
 //   swift captions.swift layers.json
 //
@@ -21,6 +24,7 @@
 // more than the band holds stops it with an error.
 
 import AppKit
+import CoreText
 import Foundation
 
 struct Screen: Decodable {
@@ -37,6 +41,24 @@ struct Layer: Decodable {
     let background, text, edge: String
     let edgeWidth: Double
     let screen: Screen
+}
+
+/// Inter SemiBold at `size`, at its display optical size, from
+/// design/fonts/inter (this file is design/app-store/previews/).
+func inter(ofSize size: Double) -> NSFont {
+    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .appendingPathComponent("../../fonts/inter/InterVariable.woff2").standardizedFileURL
+    let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+    guard let base = descriptors.first else {
+        FileHandle.standardError.write(Data("Inter isn't at \(url.path)\n".utf8))
+        exit(1)
+    }
+    // The variation axes' identifiers: 'wght' and 'opsz'.
+    let wght = 0x7767_6874, opsz = 0x6F70_737A
+    let semibold = CTFontDescriptorCreateCopyWithAttributes(base, [
+        kCTFontVariationAttribute: [wght: 600, opsz: 32],
+    ] as CFDictionary)
+    return CTFontCreateWithFontDescriptor(semibold, size, nil) as NSFont
 }
 
 func color(_ hex: String) -> NSColor {
@@ -108,7 +130,7 @@ for layer in layers {
     } else {
         // The caption, wrapped, left-aligned with the screen and centered
         // in the band.
-        let font = NSFont.systemFont(ofSize: layer.fontSize, weight: .semibold)
+        let font = inter(ofSize: layer.fontSize)
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineBreakMode = .byWordWrapping
         paragraph.alignment = .left
