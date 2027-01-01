@@ -107,6 +107,22 @@ test('a taken name is refused whole, and what was typed is kept and escaped', as
   assert.ok(!bad.includes('<script>'))
 })
 
+test('random links are three letters, different for each network, and never repeat', async () => {
+  const site = setUp()
+  const made = await site.post([...HI, ['random', '1']])
+  const slugs = new URL(made.headers.get('location')!, 'https://links.velairc.app').searchParams.getAll('made')
+  assert.equal(slugs.length, 2)
+  for (const slug of slugs) assert.match(slug, /^[a-z]{3}$/)
+  assert.match((await site.get(`https://go.velairc.app/${slugs[0]}`)).headers.get('location')!, /utm_source=x&/)
+  assert.match((await site.get(`https://go.velairc.app/${slugs[1]}`)).headers.get('location')!, /utm_source=mastodon&/)
+  const shown = await (await site.get(`https://links.velairc.app${made.headers.get('location')}&made=nonsense`)).text()
+  assert.match(shown, new RegExp(`role="status".*${slugs[0]}</code> for X.*${slugs[1]}</code> for Mastodon`))
+  assert.ok(!shown.includes('nonsense'))
+  // Enough of them that, without the check for taken ones, some would repeat.
+  for (let i = 0; i < 600; i++) assert.equal((await site.post([['destination', 'https://velairc.app/']])).status, 303)
+  assert.equal(site.sqlite.prepare('SELECT COUNT(*) AS n FROM links').get()!.n, 602)
+})
+
 test('links lead only to Vela', () => {
   for (const good of ['https://velairc.app/about#x', 'https://apps.apple.com/us/app/vela-irc/id6844703471?pt=1&ct=x&mt=8', 'https://testflight.apple.com/join/kjF8sQKb', 'https://github.com/r3volution11/Vela-IRC/releases']) {
     assert.ok(cleanDestination(good), good)
@@ -125,7 +141,7 @@ test('campaign tags go only to velairc.app, and keep the rest of the address', (
 test('names and bots', () => {
   assert.equal(cleanSlug('/27-X.'), '27-x')
   for (const bad of ['', '-a', 'a b', 'a/b', 'a'.repeat(41)]) assert.equal(cleanSlug(bad), null, bad)
-  assert.match(randomSlug(), /^[a-z2-9]{5}$/)
+  for (let i = 0; i < 2000; i++) assert.match(randomSlug(), /^(?!fgt|kkk|kys)[b-df-hjkmnp-tv-z]{3}$/)
   const bot = (agent: string, more = {}) => looksLikeBot(new Headers({ 'user-agent': agent, ...more }))
   assert.equal(bot(SAFARI), false)
   assert.equal(bot(SAFARI, { 'sec-purpose': 'prefetch;prerender' }), true)

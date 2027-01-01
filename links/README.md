@@ -5,6 +5,7 @@
 - **What's stored:** the links, and for each link and day two totals, people and bots. Nothing about who clicked, and no request logs (`observability` is off). The [Privacy page](https://velairc.app/help/privacy#short-links) promises this.
 - **Where links can go:** velairc.app, Vela's App Store page, a TestFlight invitation or Vela's GitHub repository (`cleanDestination` in `src/rules.ts`). Links to velairc.app get `utm_` tags for its Google Analytics.
 - **When something's wrong,** such as an unknown or turned-off link, people land on velairc.app.
+- **Named or random.** A name you choose gets an ending for each network (`hi-x`, `hi-m`). **Create Random Link** picks three letters instead, different ones for each network. There are about 8,000, without vowels so they don't spell words.
 - **Names are never reused,** since old posts still have them. Change where a link goes, or turn it off.
 - **Totals are estimates.** Every Mastodon server that receives a post may fetch its links for a preview. The ones that say so count as bots.
 
