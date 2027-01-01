@@ -152,7 +152,9 @@ export const frames = {
       title: '29 Themes, One Tap Each',
       line: 'Switched at sunset, or with Dark Mode.',
       theme: 'day',
-      screen: { args: ['--settings-pane', 'appearance', '--settings-scroll', '2740'] },
+      // Vela Day's row whole under the bar, with the row above's names
+      // just behind it, as 2.6's frame had it.
+      screen: { args: ['--settings-pane', 'appearance', '--settings-scroll', '2670'] },
     },
     {
       section: 'Smart',
