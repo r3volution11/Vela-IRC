@@ -178,7 +178,7 @@ private struct UndoResponderView: UIViewRepresentable {
     }
 }
 
-final class UndoResponderUIView: UIView {
+final class UndoResponderUIView: KeyHolderView {
     var claimedFor: UUID?
 
     override init(frame: CGRect) {
@@ -189,10 +189,6 @@ final class UndoResponderUIView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override var canBecomeFirstResponder: Bool { true }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
     /// ⌘Z and ⇧⌘Z, and F6 to go on to an area as from anywhere else.
     override var keyCommands: [UIKeyCommand]? {

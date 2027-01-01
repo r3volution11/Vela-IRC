@@ -363,5 +363,8 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      # go.velairc.app. Its tests need Node alone, so nothing is installed.
+      - run: npm test
+        working-directory: links
       - run: npm run docs:build
       - run: npm run docs:check

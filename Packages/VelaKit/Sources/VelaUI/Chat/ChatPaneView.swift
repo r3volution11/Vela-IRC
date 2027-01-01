@@ -1140,12 +1140,16 @@ private struct ConnectionAnnouncements: ViewModifier {
 ///
 /// When you may set it (`NetworkSession.canSetTopic(in:)`: a halfop or
 /// higher, or anyone in a channel without `+t`), it's a field: change it
-/// and press Return or Set Topic. Empty clears it. Formatting codes aren't
+/// and press Return, ⌘Return or Set Topic. Empty clears it. Formatting codes aren't
 /// shown, so a topic you change loses its colors and bold.
 ///
 /// On iPhone and iPad, a popover under the title bar too, in the theme's
 /// popover colors, not a sheet: iOS would otherwise turn it into one on a
 /// phone, the topic a band across the middle of the screen.
+///
+/// On the Mac, it stays open, with what you typed, while you're in another
+/// app (`staysOpenInOtherApps()`); a click elsewhere in the window, or Esc,
+/// closes it.
 struct TopicPopover: View {
     @Environment(AppModel.self) private var app
     @Environment(\.theme) private var theme
@@ -1192,6 +1196,7 @@ struct TopicPopover: View {
                         Button("Set Topic", action: save)
                             .buttonStyle(ThemedButtonStyle(prominent: true))
                             .disabled(!hasChanges)
+                            .keyboardShortcut(.return, modifiers: .command)
                     }
                 }
             }
@@ -1219,6 +1224,9 @@ struct TopicPopover: View {
         .padding(14)
         .frame(width: Self.width, alignment: .leading)
         .background(theme[ThemeKey.popoverBackground])
+        #if os(macOS)
+        .staysOpenInOtherApps()
+        #endif
         .onAppear { draft = topic }
         #if os(iOS)
         .presentationCompactAdaptation(.popover)

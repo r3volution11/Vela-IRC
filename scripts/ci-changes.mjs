@@ -18,9 +18,10 @@
 //         screen code, themes, the iOS app and its UI tests, the project,
 //         the package manifest, build settings, and the workflows and their
 //         actions.
-//   site  The website job (npm test, docs:build, docs:check): the website,
-//         RELEASE-NOTES.md (the changelog page), CHANGELOG.md, docs/, and
-//         the Swift sources the site's generated reference pages read.
+//   site  The website job (npm test, docs:build, docs:check, and the short
+//         links' tests): the website, links/, RELEASE-NOTES.md (the
+//         changelog page), CHANGELOG.md, docs/, and the Swift sources the
+//         site's generated reference pages read.
 //
 // With no BASE (a push to main, next or vela-2, or a manual run) all three
 // are true: pushes run everything, so what a pull request skipped is
@@ -41,7 +42,7 @@ export function isDocsOnly(file) {
   const readByTests = ['RELEASE-NOTES.md', 'CHANGELOG.md', 'docs/THEMES.md', 'website/terms.md', 'website/reference/media-sites.md'];
   if (readByTests.includes(file)) return false;
   if (file.startsWith('Packages/')) return false;
-  if (file.startsWith('website/')) return true;
+  if (file.startsWith('website/') || file.startsWith('links/')) return true;
   if (file.startsWith('.github/ISSUE_TEMPLATE/') || file === '.github/pull_request_template.md') return true;
   if (file.startsWith('.github/')) return false;
   return file.endsWith('.md');
@@ -65,9 +66,9 @@ export function touchesUI(file) {
   return prefixes.some((prefix) => file.startsWith(prefix));
 }
 
-/** What velairc.app is built from. */
+/** What velairc.app is built from, and its short links. */
 export function touchesSite(file) {
-  return file.startsWith('website/') || file === 'RELEASE-NOTES.md' || file === 'CHANGELOG.md' || file.startsWith('docs/')
+  return file.startsWith('website/') || file.startsWith('links/') || file === 'RELEASE-NOTES.md' || file === 'CHANGELOG.md' || file.startsWith('docs/')
     || file.startsWith('Packages/VelaKit/Sources/') || file.startsWith('.github/workflows/')
     || file.startsWith('.github/actions/') || file === 'scripts/ci-changes.mjs';
 }

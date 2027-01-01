@@ -49,7 +49,7 @@ private struct SheetKeysResponder: UIViewRepresentable {
 
 /// Draws nothing, lets every touch through, and brings up no on-screen
 /// keyboard: it only holds the keys for the sheet it's in.
-final class SheetKeysResponderView: UIView {
+final class SheetKeysResponderView: KeyHolderView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -58,10 +58,6 @@ final class SheetKeysResponderView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override var canBecomeFirstResponder: Bool { true }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
     /// What had the keys behind the sheet as this took them, such as the
     /// messages or the sidebar: they get them back as the sheet goes. (The

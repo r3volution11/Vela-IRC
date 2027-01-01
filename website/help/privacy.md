@@ -187,19 +187,28 @@ On iPhone and iPad, deleting Vela deletes its container, with your settings, his
 
 ## This Website {#this-website}
 
-velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics** to learn which pages help people and how many download Vela. That's the website only: the Vela app never sends anything to Google, or to anyone else.
+velairc.app is a static site hosted on GitHub Pages. It uses **Google Analytics** and **Cloudflare Web Analytics** to learn which pages help people and how many download Vela. That's the website only: the Vela app never sends anything to either, or to anyone else.
 
-- **Visitors in the EU, EEA, UK and Switzerland are asked first.** Until you choose **Allow**, Google's code isn't loaded at all. The site judges where you are from your browser's time zone.
+- **Visitors in the EU, EEA, UK and Switzerland are asked first.** Until you choose **Allow**, neither one's code is loaded at all. The site judges where you are from your browser's time zone.
 - **Elsewhere it's on unless you turn it off** below. If your browser sends [Global Privacy Control](https://globalprivacycontrol.org), that counts as a no, wherever you are.
-- **What it counts:** the pages you view, how far you scroll, Vela downloads (clicks on **Vela.dmg** and on the App Store links, with which of the two it was), links you follow to GitHub and other sites, which kind of code block you copy (its language, not the code), and the words you type into the site's search.
+- **What Google counts:** the pages you view, how far you scroll, Vela downloads (clicks on **Vela.dmg** and on the App Store links, with which of the two it was), links you follow to GitHub and other sites, which kind of code block you copy (its language, not the code), and the words you type into the site's search.
+- **What Cloudflare counts:** the pages you view, where you came from, your kind of browser and device, your country, and how fast pages load. It uses no cookies and stores nothing in your browser. It never loads on a [channel link's](#channel-links) page.
 - **Your device stays in your browser.** Which device the guide shows steps for, worked out from your browser or chosen with **Showing Steps For**, is kept in your browser's local storage and never sent, to Google or anyone else. A link can choose it too (`?device=ipad` at the end); the page takes that out of its address as it opens, so analytics never sees it, though like any address, the link reaches GitHub, which hosts the site.
 - **What it doesn't do:** no ads, no advertising cookies, no Google signals and no cross-site tracking. Google Analytics doesn't keep your IP address.
-- **Cookies:** two first-party cookies from Google Analytics, `_ga` and `_ga_5N9PPPQBPR`, which last up to two years. Turning analytics off deletes them. Your choice itself is kept in your browser's local storage, not in a cookie.
-- **Google keeps the data for up to 14 months.** See [how Google uses data from sites that use its services](https://policies.google.com/technologies/partner-sites).
+- **Cookies:** two first-party cookies from Google Analytics, `_ga` and `_ga_5N9PPPQBPR`, which last up to two years. Turning analytics off deletes them and stops Google's at once; Cloudflare's stops when you next load a page. Your choice itself is kept in your browser's local storage, not in a cookie.
+- **Google keeps the data for up to 14 months.** See [how Google uses data from sites that use its services](https://policies.google.com/technologies/partner-sites). For Cloudflare, see [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/).
 
 <AnalyticsSettings />
 
 The site's search runs in your browser; only the words you search for are counted, as above. GitHub may log visits as described in the [GitHub Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Download** buttons for the Mac link to Vela's releases on GitHub, and the App Store badges to Vela's page on Apple's App Store, where [Apple's privacy policy](https://www.apple.com/legal/privacy/) applies.
+
+### Short Links {#short-links}
+
+Links in Vela's posts on social networks start with `https://go.velairc.app/` and send you on to this site, the App Store, TestFlight or GitHub.
+
+- **Each click adds one to a total** for that link and that day. That's all that's kept: not your IP address, your browser, where you are or when you clicked. There are no cookies. Your browser's name is looked at once, to leave out bots, and isn't kept.
+- **The link says where it was posted.** When it leads to this site, tags such as `utm_source=mastodon` are added to the address, and Google Analytics reads them if it's on for you.
+- **Cloudflare runs these links,** so it handles your request, IP address included, as any web host does. See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
 
 ### Channel Links {#channel-links}
 
