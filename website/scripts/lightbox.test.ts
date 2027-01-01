@@ -6,12 +6,18 @@
 //   npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { STATUS_BAR_SCREENS, statusBarScreen, statusBarShare } from '../.vitepress/theme/statusBars.ts'
+import { imageSize } from './media.mjs'
 
-const sizes: Record<string, { width: number; height: number }> = JSON.parse(
-  readFileSync(fileURLToPath(new URL('../_generated/image-sizes.json', import.meta.url)), 'utf8'),
+// Each picture's size, read from the files themselves as generate.mjs
+// reads them: npm test runs before the build, so _generated/ may not be there.
+const ios = fileURLToPath(new URL('../public/screenshots/ios/', import.meta.url))
+const sizes: Record<string, { width: number; height: number }> = Object.fromEntries(
+  readdirSync(ios)
+    .filter((file) => /\.(webp|png)$/.test(file))
+    .map((file) => [`screenshots/ios/${file}`, imageSize(readFileSync(ios + file))]),
 )
 
 test('every iPhone and iPad screenshot is a screen with a known status bar', () => {
