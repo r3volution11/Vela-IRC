@@ -193,10 +193,11 @@ MAKE_IT_YOURS_IPAD = [
     ("1-4-layout", "Edge to edge, or floating.", WIPE, {"start": 1.02, "end": 4.7}),
     ("1-4-layout", "The Mac's sidebar, or a rail with channels.", CUT, {"start": 4.7, "end": 11.23}),
     # Wipe: from the layout to the message styles. Then fades: the same
-    # conversation in each style.
-    ("1-6a-modern", "Modern, Classic IRC or Columns.", WIPE, {"start": 0.1, "end": 2.8}),
-    ("1-6b-classic", "Modern, Classic IRC or Columns.", FADE, {"start": 0.1, "end": 2.6}),
-    ("1-6c-columns", "Modern, Classic IRC or Columns.", FADE, {"start": 0.1, "end": 2.8}),
+    # conversation in each style. "Or your own": 2.7's fourth style,
+    # Custom, a format you pick or write, which the shots don't show.
+    ("1-6a-modern", "Modern, Classic IRC, Columns or your own.", WIPE, {"start": 0.1, "end": 2.8}),
+    ("1-6b-classic", "Modern, Classic IRC, Columns or your own.", FADE, {"start": 0.1, "end": 2.6}),
+    ("1-6c-columns", "Modern, Classic IRC, Columns or your own.", FADE, {"start": 0.1, "end": 2.8}),
     # (2.0 went on to high contrast here, dark and light: 1-7-contrast.)
 ]
 # Fast and Smart leaves out Go to Conversation (iPhone) or ⌘P (iPad) and
@@ -218,8 +219,10 @@ FAST_AND_SMART_IPHONE = [
     ("2-6-activity", "Every mention, one place.", WIPE, {"start": 1.27, "end": 6.75}),
 ]
 FAST_AND_SMART_IPAD = [
-    # ⇧⌘P, and down the palette's list of commands, from the keyboard.
-    ("2-2-commands", "⇧⌘P runs any command.", None, {"start": 1.64, "end": 8.3}),
+    # Commands…, from #vela's name touched and held, and down its list by
+    # a finger (by touch: ⇧⌘P brings up the on-screen keyboard in the
+    # Simulator since 2.7; see AppPreviewTests.padCommands).
+    ("2-2-commands", "Every command, a touch away.", None, {"start": 1.7, "end": 8.35}),
     # Wipe: on to Catch Me Up, in #swift. Its topic, held, and out once
     # the topic's highlight has faded.
     ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 0.85, "end": 10.15}),

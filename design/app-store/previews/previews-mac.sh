@@ -42,6 +42,12 @@
 # Each recording goes through website/scripts/video-tools/cadence.zsh
 # first, as the site's clips do: a choppy one isn't kept, and the script
 # says so (VELA_PREVIEW_CADENCE=report prints the numbers and keeps it).
+# Every take gives the gate the inputs it sent (--inputs), the same way:
+# a still that a click or a key ended, answered at once, is the flow's
+# pace and not the app freezing. VELA_PREVIEW_RAW=<folder> keeps each
+# recording there as screencapture made it, with its .length, .marks,
+# .inputs and .aligned, kept or not, for looking into a take frame by
+# frame.
 #   -h, --help         this text
 #
 # The takes (mac-takes.zsh) run in the VM (VELA_VIDEO_VM, vela-27.0 by
@@ -186,18 +192,69 @@ print(vm["State"], vm["Display"])')
     fi
     local mov="$work/$take.mov"
     vmget "/tmp/vela-previews/$take.mov" "$mov" && vmget "/tmp/vela-previews/$take.mov.length" "$mov.length" &&
-      vmget "/tmp/vela-previews/$take.mov.marks" "$mov.marks" || { failed+=("$take"); continue }
+      vmget "/tmp/vela-previews/$take.mov.marks" "$mov.marks" &&
+      vmget "/tmp/vela-previews/$take.mov.inputs" "$mov.inputs" || { failed+=("$take"); continue }
     # The site's gate (website/scripts/video-tools/cadence.zsh): a take
     # that came out choppy, frames missed in steady motion or a freeze
     # and then a jump, isn't kept. VELA_PREVIEW_CADENCE=report prints the
-    # numbers and keeps it anyway.
-    if ! zsh "$root/website/scripts/video-tools/cadence.zsh" "${gate[@]}" "$mov"; then
+    # numbers and keeps it anyway. Each take's inputs go with it, on the
+    # recording's clock; a take whose jumps can't be found is judged
+    # without them, so every freeze in it counts. Only the flow is judged,
+    # up to its .length, not the pointer's jumps after it.
+    local inputs=(--to "$(<"$mov.length")")
+    if align_inputs "$mov"; then inputs+=(--inputs "$mov.aligned")
+    else echo "$take: the pointer's jumps aren't in the recording; judged without its inputs" >&2; fi
+    if [[ -n ${VELA_PREVIEW_RAW:-} ]]; then
+      mkdir -p "$VELA_PREVIEW_RAW" && cp "$mov" "$mov".{length,marks,inputs} "$VELA_PREVIEW_RAW/"
+      [[ -s $mov.aligned ]] && cp "$mov.aligned" "$VELA_PREVIEW_RAW/"
+    fi
+    if ! zsh "$root/website/scripts/video-tools/cadence.zsh" "${gate[@]}" "${inputs[@]}" "$mov"; then
       echo "$take: too choppy to use; record it again when the Mac is quieter" >&2
       failed+=("$take"); continue
     fi
     normalize "$take" "$mov" || failed+=("$take")
   done
   (( ${#failed} == 0 )) || { echo "Not recorded: ${failed[*]}" >&2; exit 1 }
+}
+
+# align_inputs <recording>: <recording>.aligned, its inputs on the
+# recording's own clock. mac-takes.zsh counts them from when it started
+# screencapture, whose first frame comes about a tenth of a second later,
+# different in each take, and ends each take with three jumps of the
+# pointer in the frame ("<seconds> sync <x> <y>"). Each jump shows on the
+# first frame after it, in a patch around where it lands, that differs
+# from the frame before; the lag is the longest of the three, the one that
+# shows soonest after it's sent (the others waited part of a 60 Hz tick
+# for the recorder's next frame). Fails, writing nothing, unless at least
+# two are found, with lags under a quarter of a second.
+align_inputs() {
+  local mov=$1 pw ph px lag
+  [[ -s $mov.inputs ]] || return 1
+  IFS=x read -r pw ph < <(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0:s=x "$mov")
+  px=$(( pw / 1280 ))                  # pixels a point, as normalize takes it
+  # The patch: from 10 points above and left of the jumps to 30 below and
+  # right of them, where the arrow is drawn.
+  local box
+  box=($(awk '$2 == "sync" { if (!n++ || $3 < x0) x0 = $3; if ($3 > x1) x1 = $3; if (n == 1 || $4 < y0) y0 = $4; if ($4 > y1) y1 = $4 }
+    END { if (n) print x0 - 10, y0 - 10, x1 - x0 + 40, y1 - y0 + 40 }' "$mov.inputs"))
+  (( $#box == 4 )) || return 1
+  lag=$(ffmpeg -nostdin -loglevel fatal -fflags +igndts -i "$mov" -an -fps_mode passthrough \
+      -vf "crop=$(( box[3] * px )):$(( box[4] * px )):$(( box[1] * px )):$(( box[2] * px )),format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YMAX:file=-" \
+      -f null - | awk -v inputs="$mov.inputs" '
+    BEGIN { while ((getline line < inputs) > 0) { split(line, a, " "); if (a[2] == "sync") jump[++jumps] = a[1] + 0 } }
+    /pts_time:/ { split($0, a, "pts_time:"); t = a[2] + 0 }
+    /YMAX=/ {
+      split($0, b, "="); if (b[2] + 0 < 64) next    # the arrow, drawn over the window, differs by far more
+      for (k = 1; k <= jumps; k++)
+        if (!(k in seen) && t >= jump[k] - 0.25 && t <= jump[k] + 0.02) { seen[k] = jump[k] - t; found++ }
+    }
+    END {
+      best = -1
+      for (k in seen) if (seen[k] > best) best = seen[k]
+      if (found >= 2 && best > 0 && best < 0.25) printf "%.3f\n", best
+    }')
+  [[ -n $lag ]] || return 1
+  awk -v lag=$lag '{ printf "%.3f %s\n", $1 - lag, $2 }' "$mov.inputs" >"$mov.aligned"
 }
 
 # MARK: Takes, made steady
@@ -225,7 +282,7 @@ corner_filters() {
 # normalize <take> <recording>: takes/<take>.mp4, the window a point in
 # from its edges, 1920×960 at a steady 30 fps (a recording has frames only
 # where the screen changed: its still end is held for as long as the take
-# ran on), nearly lossless, with its marks beside it.
+# ran on), nearly lossless, with its marks and inputs beside it.
 normalize() {
   local take=$1 mov=$2
   local pw ph recorded length pad=""
@@ -238,6 +295,7 @@ normalize() {
     "[0:v]${pad}fps=30,crop=$(( pw - 2 * inset )):$(( ph - 2 * inset )):$inset:$inset,scale=1920:960:flags=lanczos,$(corner_filters 1920 960),format=yuv444p,setsar=1[v]" \
     -map '[v]' -c:v libx264 -preset veryfast -crf 6 -pix_fmt yuv444p -an "$takes_dir/$take.mp4" || return 1
   cp "$mov.marks" "$takes_dir/$take.marks"
+  if [[ -s $mov.aligned ]]; then cp "$mov.aligned" "$takes_dir/$take.inputs"; else rm -f "$takes_dir/$take.inputs"; fi
   # The sunrise's switch: the first frame noticeably brighter than the
   # first, as Vela Day fades in.
   if [[ $take == sunrise ]]; then
