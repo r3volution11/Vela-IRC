@@ -382,12 +382,13 @@ struct InputBar: View {
     private static var pickerArrowEdge: Edge { PopoverEdge.above }
 
     private var trailingAccessory: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: ComposerButtonMetrics.spacing) {
             if availability == .ready {
                 MessageSplitHint(text: text, target: buffer.name)
                     .padding(.trailing, 2)
             }
             pickerButton
+                .padding(.trailing, pickerButtonInset)
                 .popover(isPresented: $isPickerShown, arrowEdge: Self.pickerArrowEdge) {
                     if isPickerShown || keepsPickerContent {
                         picker
@@ -415,9 +416,17 @@ struct InputBar: View {
                         submit()
                         uiState.focusInput(tile: tileID)
                     }
+                    .padding(.trailing, -ComposerButtonMetrics.overhang)
                 }
             }
         }
+    }
+
+    /// The smiley's area touches the send button's, or ends where that one
+    /// would without it.
+    private var pickerButtonInset: CGFloat {
+        guard availability == .ready, app.settings[.inputShowEmojiButton], ComposerButtonMetrics.overhang > 0 else { return 0 }
+        return app.settings[.inputShowSendButton] ? -ComposerButtonMetrics.spacing : -ComposerButtonMetrics.overhang
     }
 
     /// The smiley, or with `input.showEmojiButton` off, a spot where it
@@ -534,7 +543,8 @@ struct InputBar: View {
                 guard uiState.composerGIFs[buffer.id] != nil else { return false }
                 uiState.composerGIFs[buffer.id] = nil
                 return true
-            }
+            },
+            picker: (GIFAvailability.isOn(in: app.settings) ? "Emoji & GIFs…" : "Emoji…", { isPickerShown = true })
         )
     }
 

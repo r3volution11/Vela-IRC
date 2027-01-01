@@ -97,6 +97,9 @@ struct ComposerActions {
     /// Delete with the caret at the very start and nothing selected.
     /// Return true if something before the text (a GIF) was removed.
     var deleteBackwardAtStart: () -> Bool = { false }
+    /// iPhone and iPad: opens the emoji and GIF picker, from the menu a
+    /// long press in the text brings up, where it's called `title`.
+    var picker: (title: String, show: () -> Void)?
 }
 
 /// What the composer's owner can have its text view do at once, where a
@@ -1680,6 +1683,18 @@ struct ComposerTextView: UIViewRepresentable {
             let inserted = replace(target.range, with: candidate)
             if parent.actions.completesNicks(target.word) { styleCompletion(candidate, in: inserted) }
             refreshSuggestions()
+        }
+
+        /// Touch and hold in the message box: the emoji and GIF picker
+        /// too, after Paste, so it's at hand with the smiley hidden
+        /// (#297). With text selected, the menu is about that text.
+        func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+            guard range.length == 0, let picker = parent.actions.picker else { return nil }
+            let action = UIAction(title: picker.title, image: UIImage(systemName: "face.smiling")) { _ in picker.show() }
+            var children = suggestedActions
+            let edit = children.firstIndex { ($0 as? UIMenu)?.identifier == .standardEdit }
+            children.insert(action, at: edit.map { $0 + 1 } ?? 0)
+            return UIMenu(children: children)
         }
 
         func textView(_ textView: UITextView, writingToolsIgnoredRangesInEnclosingRange enclosingRange: NSRange) -> [NSValue] {

@@ -427,12 +427,15 @@ extension LinkSelectionTests {
             #expect(try await hosted.wait { hosted.window.firstResponder === composer }, "the message box didn't get the focus back")
         }
 
-        /// The smiley is solid on this macOS, whichever symbol name draws it.
-        @Test func theSmileyIsSolid() {
-            #expect(SolidSmiley.isSolid(SolidSmiley.name), "\(SolidSmiley.name) isn't filled in")
+        /// The smiley is solid on this macOS, in light and in dark,
+        /// whichever symbol name draws it there.
+        @Test(arguments: [ColorScheme.light, .dark])
+        func theSmileyIsSolid(in scheme: ColorScheme) {
+            let name = SolidSmiley.name(in: scheme)
+            #expect(SolidSmiley.isSolid(name, in: scheme), "\(name) isn't filled in")
             // The outline one isn't mistaken for it.
-            let outline = SolidSmiley.candidates.first { !SolidSmiley.isSolid($0) }
-            #expect(outline != SolidSmiley.name)
+            let outline = SolidSmiley.candidates.first { !SolidSmiley.isSolid($0, in: scheme) }
+            #expect(outline != name)
         }
 
         @Test func theButtonsFollowTheSettingAndTheConnection() async throws {

@@ -159,7 +159,7 @@ enum DemoArguments {
                 settings.choose(choice)
             case "--select", "--tile", "--tile-arrangement", "--tile-splits", "--active-tile", "--tile-drag", "--tile-drag-point", "--themes-dir", "--panel", "--panel-drag", "--settings-pane", "--settings-scroll", "--settings-section", "--palette", "--channel-list", "--channel-list-select",
                  "--topic", "--quick-connect", "--quick-connect-phase", "--demo-clock", AppEdition.demoArgument,
-                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--join",
+                 "--setup-guide", "--welcome-search", WhatsNewHeadlineStill.argument, "--find", "--find-current", "--demo-arrivals", "--demo-notification", "--join",
                  "--holiday-date", "--snow-time", "--snow-frames", "--snow-frame-count",
                  "--santa", "--santa-still", "--window-sizes", "--window-size":
                 // Handled by `selectBuffer(from:in:)` once sessions exist,
