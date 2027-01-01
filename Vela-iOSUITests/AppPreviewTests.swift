@@ -238,8 +238,8 @@ final class AppPreviewTests: XCTestCase {
     /// Simulator has no keyboard attached unless Simulator.app connects the
     /// Mac's, and XCUITest's keys don't count as one. A field focused there
     /// brings up the keyboard on the screen until a key arrives, which a
-    /// shot about keyboard shortcuts can't show. So the iPad opens each
-    /// with its shortcut and picks from its list by touch.
+    /// shot about keyboard shortcuts can't show. So the iPad opens its
+    /// commands by touch (`padCommands`), and types into nothing.
     private func typeInPalette(_ label: String, _ text: String) {
         let field = app.textFields[label].firstMatch
         // The keyboard comes up, and a moment to see it.
@@ -277,17 +277,6 @@ final class AppPreviewTests: XCTestCase {
     }
 
     private var composer: XCUIElement { app.textViews["composer"] }
-
-    /// A Shift press every moment for `seconds`: a key that changes
-    /// nothing, so the iPad Simulator counts a keyboard as attached and
-    /// keeps the one on the screen away (see test2_2Commands).
-    private func keepKeyboardAway(for seconds: TimeInterval) {
-        let end = Date().addingTimeInterval(seconds)
-        while Date() < end {
-            app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
-            pause(0.3)
-        }
-    }
 
     /// On iPhone, the sidebar's panel, by its button.
     private func showSidebar(then seconds: TimeInterval = 0.9) {
@@ -471,46 +460,68 @@ final class AppPreviewTests: XCTestCase {
     /// "Every command, one search away." (iPhone: Commands…, from the
     /// conversation's name, open as it starts; "tabs on", Layout: Tabs on
     /// Top: Layout: Focus would only take the sidebar's button away) or
-    /// "⇧⌘P runs any command." (iPad: the palette, and down its list of
-    /// commands). The iPad runs none: a command puts the focus back in the
-    /// message box, which brings up the keyboard on the screen in a
-    /// Simulator with no keyboard attached (where a real iPad with one
-    /// shows nothing), and it types nothing for the same reason (see
-    /// `typeInPalette`). It opens the palette on the conversation as it
-    /// launched: after a tap (⌘P's #swift, say), the palette brings up the
-    /// keyboard on the screen too.
-    func test2_2Commands() {
+    /// "Every command, a touch away." (iPad: `padCommands`).
+    func test2_2Commands() throws {
         if isPad {
-            launchConversation()
-        } else {
-            launch(["--palette", "commands"])
-            wait(for: app.textFields["Search or Commands"].firstMatch, 40)
-            pause(3)
-        }
-        record("2-2-commands")
-        if isPad {
-            app.typeKey("p", modifierFlags: [.command, .shift])
-            // Down the list from the keyboard, three commands about a
-            // second apart (a key takes XCUITest a few tenths of a
-            // second; four ran the preview past 30 s). In 2.5 the
-            // Simulator brings up the keyboard on the screen under the
-            // palette a second or so after the last key, and at once for
-            // a finger on the list (2.0's drag); a real iPad with a
-            // keyboard never shows it. So Shift, which changes nothing, is
-            // pressed every moment in between.
-            keepKeyboardAway(for: 1.4)
-            for _ in 0..<3 {
-                app.typeKey(XCUIKeyboardKey.downArrow.rawValue, modifierFlags: [])
-                keepKeyboardAway(for: 0.3)
-            }
-            keepKeyboardAway(for: Pace.tail)
-            finish(hold: 0)
+            try padCommands()
             return
-        } else {
-            typeInPalette("Search or Commands", "tabs on")
-            pause(1.2)
-            tap(topmost(startingWith: "Layout: Tabs on Top"), then: 0)
         }
+        launch(["--palette", "commands"])
+        wait(for: app.textFields["Search or Commands"].firstMatch, 40)
+        pause(3)
+        record("2-2-commands")
+        typeInPalette("Search or Commands", "tabs on")
+        pause(1.2)
+        tap(topmost(startingWith: "Layout: Tabs on Top"), then: 0)
+        finish()
+    }
+
+    /// The iPad's commands: #vela's name in the title bar, touched and
+    /// held, Commands…, and down its list by a finger. By touch, not ⇧⌘P
+    /// as in 2.5's palette: since 2.7, ⇧⌘P gives Search or Commands' field
+    /// the keys (a key was pressed, so a keyboard is attached), and the
+    /// Simulator, which has none unless Simulator.app connects the Mac's,
+    /// brings up the keyboard on the screen within a quarter of a second
+    /// of each key, sooner than XCUITest can press another (a real iPad
+    /// with a keyboard never shows it). Opened by touch, the list leaves the keyboard down,
+    /// and the arrow keys don't reach it. It runs no command: a command
+    /// puts the focus back in the message box, which brings up the
+    /// keyboard on the screen too. The menu once first, unrecorded, and
+    /// put away by a tap beside it: a Debug build in the Simulator takes a
+    /// moment over its first context menu. Not the list: opened a second
+    /// time, after its ×, it brought up the keyboard on the screen too.
+    private func padCommands() throws {
+        launchConversation()
+        let name = try XCTUnwrap(
+            app.staticTexts.matching(NSPredicate(format: "label == '#vela'")).allElementsBoundByIndex
+                .filter { $0.frame.minY < 120 && $0.frame.minX > 150 }
+                .min { $0.frame.minY < $1.frame.minY },
+            "#vela's name in the title bar"
+        )
+        let field = app.textFields["Search or Commands"]
+        name.press(forDuration: 0.8)
+        pause(0.9)
+        wait(for: menuItem("Commands…"))
+        // Beside the menu, on the member list's empty end: the tap only
+        // puts the menu away.
+        point(0.95, 0.85).tap()
+        pause(1.5)
+        record("2-2-commands")
+        name.press(forDuration: 0.8)
+        pause(0.9)
+        tap(menuItem("Commands…"), then: 0.8)
+        wait(for: field)
+        // Down the list: a finger on Catch Me Up, near its end, drawn up to
+        // where Differentiate Without Color is, near its top, and let go.
+        // Two rows, not all of them: XCUITest takes a moment over each.
+        let low = button(startingWith: "Buffer: Catch Me Up").frame
+        let high = button(startingWith: "Accessibility: Differentiate").frame
+        let window = app.windows.firstMatch.frame
+        drag(
+            from: (low.midX / window.width, low.midY / window.height),
+            to: (low.midX / window.width, high.midY / window.height),
+            speed: Pace.dragSpeed * 0.6, hold: 0.3
+        )
         finish()
     }
 

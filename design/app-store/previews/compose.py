@@ -218,8 +218,10 @@ FAST_AND_SMART_IPHONE = [
     ("2-6-activity", "Every mention, one place.", WIPE, {"start": 1.27, "end": 6.75}),
 ]
 FAST_AND_SMART_IPAD = [
-    # ⇧⌘P, and down the palette's list of commands, from the keyboard.
-    ("2-2-commands", "⇧⌘P runs any command.", None, {"start": 1.64, "end": 8.3}),
+    # Commands…, from #vela's name touched and held, and down its list by
+    # a finger (by touch: ⇧⌘P brings up the on-screen keyboard in the
+    # Simulator since 2.7; see AppPreviewTests.padCommands).
+    ("2-2-commands", "Every command, a touch away.", None, {"start": 1.7, "end": 8.35}),
     # Wipe: on to Catch Me Up, in #swift. Its topic, held, and out once
     # the topic's highlight has faded.
     ("2-3-catchup", "Catch Me Up on what you missed.", WIPE, {"start": 0.85, "end": 10.15}),
