@@ -18,13 +18,21 @@ extension LinkSelectionTests {
     @MainActor
     @Suite("Changing the topic")
     struct TopicPopoverTests {
+        /// Hears of the popover as it opens and as it closes, and not once
+        /// it has: with the Mac's screen locked, AppKit never finishes
+        /// either, so it never says it did show or did close.
         private final class Shown: NSObject {
             var popover: NSPopover?
+            var closes = false
             override init() {
                 super.init()
-                NotificationCenter.default.addObserver(self, selector: #selector(shown), name: NSPopover.didShowNotification, object: nil)
+                NotificationCenter.default.addObserver(self, selector: #selector(shown), name: NSPopover.willShowNotification, object: nil)
+                NotificationCenter.default.addObserver(self, selector: #selector(closing), name: NSPopover.willCloseNotification, object: nil)
             }
             @objc private func shown(_ notification: Notification) { popover = notification.object as? NSPopover }
+            @objc private func closing(_ notification: Notification) {
+                if popover != nil, notification.object as? NSPopover === popover { closes = true }
+            }
         }
 
         private struct Anchor: View {
@@ -73,7 +81,7 @@ extension LinkSelectionTests {
                 window.contentView = nil
             }
 
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { shown.popover != nil })
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { shown.popover?.isShown == true && shown.popover?.contentViewController?.view.window != nil })
             let popover = try #require(shown.popover)
             // `.transient`, SwiftUI's own, closes as Vela loses the front.
             #expect(popover.behavior == .semitransient)
@@ -87,7 +95,7 @@ extension LinkSelectionTests {
             editor.selectAll(nil)
             editor.insertText("After", replacementRange: NSRange(location: NSNotFound, length: 0))
             try await Task.sleep(for: .milliseconds(200))
-            #expect(popover.isShown, "typing leaves it open")
+            #expect(popover.isShown && !shown.closes, "typing leaves it open")
             // SwiftUI sets its own again as the content updates.
             #expect(popover.behavior == .semitransient, "still, after typing")
 
@@ -97,7 +105,7 @@ extension LinkSelectionTests {
             ))
             #expect(panel.performKeyEquivalent(with: commandReturn), "⌘Return is Set Topic's")
             // Set, it closes: only a changed topic does that.
-            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { !popover.isShown })
+            #expect(await RunningDeadline.wait(timeout: .seconds(30), every: .milliseconds(30)) { shown.closes })
         }
     }
 }
