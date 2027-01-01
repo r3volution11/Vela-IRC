@@ -54,13 +54,20 @@
 # accessibility trees there, and VELA_PREVIEW_NO_COMPOSE=1 records
 # without making the previews. VELA_PREVIEW_SHEETS=<folder> saves a contact
 # sheet of each preview there (a frame every half second), for review.
+# VELA_PREVIEW_CONFIGURATION=Release builds and records the Release app
+# (in DerivedData-Release) in place of Vela Dev: demo mode and the flags
+# the shots use work there too, to tell whether a shot stutters only in Debug.
+# It's the real Vela's bundle id, in the run's own Simulators; delete
+# that folder afterwards.
 set -euo pipefail
 zmodload zsh/parameter zsh/datetime
 
 here="${0:A:h}"
 root="${here:h:h:h}"          # repository root
 out="$root/build/app-store/previews"
+configuration=${VELA_PREVIEW_CONFIGURATION:-Debug}
 derived="$out/DerivedData"
+[[ $configuration == Debug ]] || derived="$out/DerivedData-$configuration"
 shots_dir="$out/shots"
 
 # The shots whose stills are held on purpose, each with why. In these,
@@ -155,7 +162,7 @@ for udid in "${created[@]}"; do xcrun simctl boot "$udid"; done
 if [[ -z ${VELA_PREVIEW_NO_BUILD:-} ]]; then
   echo "Building Vela for the Simulator…"
   first=${${(v)udids}[1]}
-  if ! xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS -configuration Debug \
+  if ! xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS -configuration "$configuration" \
       -destination "id=$first" -derivedDataPath "$derived" \
       INFOPLIST_KEY_CFBundleDisplayName=Vela build-for-testing >"$work/build.log" 2>&1; then
     grep -E "error:|BUILD FAILED" "$work/build.log" | head -40 >&2 || true
@@ -284,7 +291,7 @@ run_device() {
   local recorder_job=$!
   if ! TEST_RUNNER_VELA_APP_PREVIEWS=1 TEST_RUNNER_VELA_VIDEO_MARKERS="$markers" \
       TEST_RUNNER_VELA_PREVIEW_PEEK="${VELA_PREVIEW_PEEK:-}" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
-      -configuration Debug -destination "id=$udid" -derivedDataPath "$derived" \
+      -configuration "$configuration" -destination "id=$udid" -derivedDataPath "$derived" \
       -resultBundlePath "$work/$device.xcresult" "${only[@]}" test-without-building >"$out/tests-$device.log" 2>&1; then
     echo "$device: a test failed (see $out/tests-$device.log)" >&2
     grep -E "error:|Test Case .* failed" "$out/tests-$device.log" | head -20 >&2 || true
