@@ -184,8 +184,16 @@ nonisolated struct SettingsColumnLayout: Layout {
     }
 }
 
-/// A settings page's large title and subtitle, plus the "Show in settings
-/// editor" link for panes with settings in settings.json.
+/// A settings page's large title and subtitle, plus the "Show in Settings
+/// Editor" link for panes with settings in settings.json.
+///
+/// Like a responsive website's header, it fits the room it has: the link
+/// sits beside the title on the title's baseline, reading "Show in
+/// Settings Editor" where that fits on one line and "Settings Editor"
+/// where it doesn't, as on iPhone and in a narrow iPad or Mac window; it
+/// never wraps beside the title, where its second line hung below it.
+/// Where neither fits, and at the accessibility text sizes, it goes under
+/// the title. VoiceOver always reads it as "Show in Settings Editor".
 struct SettingsPageHeader: View {
     @Environment(\.theme) private var theme
     @Environment(UIState.self) private var uiState: UIState?
@@ -194,30 +202,36 @@ struct SettingsPageHeader: View {
     var subtitle: String?
     var pane: SettingsPane?
 
+    /// The link's labels, longest first: the first that fits is shown.
+    static let linkTitles = ["Show in Settings Editor", "Settings Editor"]
+    static let linkAccessibilityLabel = "Show in Settings Editor"
+
     var body: some View {
-        // At the accessibility text sizes on iPhone and iPad the link goes
-        // under the title: side by side they'd be wider than the screen.
-        // The title keeps to a line there, smaller if it has to, rather
-        // than breaking a word ("Appeara / nce").
-        let layout = isLargeText
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         VStack(alignment: .leading, spacing: 5) {
-            layout {
-                Text(title)
-                    .font(.ui(size: 22, weight: .bold))
-                    .foregroundStyle(theme[ThemeKey.settingsForeground])
-                    .lineLimit(isLargeText ? 1 : nil)
-                    .minimumScaleFactor(isLargeText ? 0.4 : 1)
-                    .accessibilityAddTraits(.isHeader)
-                if let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty {
-                    if !isLargeText { Spacer(minLength: 8) }
-                    SettingsLinkButton("Show in Settings Editor", systemImage: "slider.horizontal.3") {
-                        uiState.settingsEditor.showInEditor("\(SettingsQuery.panePrefix)\(pane.rawValue)")
+            if let link = editorLink {
+                if isLargeText {
+                    // At the accessibility text sizes on iPhone and iPad the
+                    // link goes under the title: side by side they'd be wider
+                    // than the screen. The title keeps to a line there,
+                    // smaller if it has to, rather than breaking a word
+                    // ("Appeara / nce").
+                    VStack(alignment: .leading, spacing: 8) {
+                        titleText
+                        fittingLink(link)
                     }
-                    .help("See this pane's settings in Advanced, as they're stored in settings.json")
-                    .accessibilityHint("Opens Advanced, filtered to the \(pane.title) settings.")
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        besideTitle(Self.linkTitles[0], link)
+                        besideTitle(Self.linkTitles[1], link)
+                        // Neither fits beside the title: under it.
+                        VStack(alignment: .leading, spacing: 8) {
+                            titleText
+                            fittingLink(link)
+                        }
+                    }
                 }
+            } else {
+                titleText
             }
             if let subtitle {
                 Text(subtitle)
@@ -231,6 +245,48 @@ struct SettingsPageHeader: View {
             tokens: [ThemeKey.settingsForeground, ThemeKey.settingsSecondaryForeground],
             font: .system(size: 22, weight: .bold)
         )
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.ui(size: 22, weight: .bold))
+            .foregroundStyle(theme[ThemeKey.settingsForeground])
+            .lineLimit(isLargeText ? 1 : nil)
+            .minimumScaleFactor(isLargeText ? 0.4 : 1)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// What the link opens, for a pane with settings in settings.json.
+    private var editorLink: (() -> Void)? {
+        guard let pane, let uiState, !SettingsCategory.categories(forPane: pane.rawValue).isEmpty else { return nil }
+        return { uiState.settingsEditor.showInEditor("\(SettingsQuery.panePrefix)\(pane.rawValue)") }
+    }
+
+    /// The title and, on its baseline at the far side, the link, both on
+    /// one line each: what `ViewThatFits` measures.
+    private func besideTitle(_ label: String, _ action: @escaping () -> Void) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            titleText.fixedSize(horizontal: true, vertical: false)
+            Spacer(minLength: 8)
+            linkButton(label, action).fixedSize()
+        }
+    }
+
+    /// The link on a line of its own: the longest label that fits, and the
+    /// shortest, wrapped, where none does.
+    private func fittingLink(_ action: @escaping () -> Void) -> some View {
+        ViewThatFits(in: .horizontal) {
+            linkButton(Self.linkTitles[0], action).fixedSize()
+            linkButton(Self.linkTitles[1], action).fixedSize()
+            linkButton(Self.linkTitles[1], action)
+        }
+    }
+
+    private func linkButton(_ label: String, _ action: @escaping () -> Void) -> some View {
+        SettingsLinkButton(label, systemImage: "slider.horizontal.3", action: action)
+            .help("See this pane's settings in Advanced, as they're stored in settings.json")
+            .accessibilityLabel(Self.linkAccessibilityLabel)
+            .accessibilityHint(pane.map { "Opens Advanced, filtered to the \($0.title) settings." } ?? "")
     }
 }
 
