@@ -32,9 +32,19 @@
 # Simulator, and never takes the focus. The status bar reads 9:41 with a
 # full battery and full bars, and the demo's clock starts at 9:41 too. The
 # iPad is in landscape, set to Full Screen Apps. The iPhone and the iPad
-# record side by side. Needs ffmpeg (`brew install ffmpeg`), Xcode with an
-# iOS Simulator runtime, and network access: the demo's images load from
-# the web.
+# record side by side. Needs ffmpeg (`brew install ffmpeg`) and Xcode with
+# an iOS Simulator runtime; the demo's media is bundled with the app, so
+# no network.
+#
+# Before the first take, the Mac settles: a Simulator is busy for its
+# first minutes after it boots, and so is a Mac running other Simulators
+# or VMs, and takes recorded then come out choppy. So the script waits
+# until the 1-minute load is under the Mac's number of cores
+# (VELA_PREVIEW_QUIET_LOAD), for up to 20 minutes
+# (VELA_PREVIEW_SETTLE_MINUTES, 0 doesn't wait), and then records anyway.
+# Each shot it records goes through website/scripts/video-tools/cadence.zsh,
+# the site's gate, and the choppy ones are listed at the end to record
+# again (they're kept, to compare takes).
 #
 # While working on a shot: VELA_PREVIEW_IPHONE=<udid> or
 # VELA_PREVIEW_IPAD=<udid> reuses a booted Simulator of yours (its
@@ -52,6 +62,16 @@ root="${here:h:h:h}"          # repository root
 out="$root/build/app-store/previews"
 derived="$out/DerivedData"
 shots_dir="$out/shots"
+
+# The shots whose stills are held on purpose, each with why. In these,
+# cadence.zsh excuses a freeze that ends where the shot asked the Simulator
+# for a change (its `simctl ui` requests, which record() writes to
+# <shot>.sims in seconds into the recording), one for each request. Any
+# other freeze in the shot still fails.
+#   3-3-text: the text size, a step about every 0.3 s, and the still
+#             between steps is held on purpose (the Moon's GIF filled it
+#             until --demo-moon-today held the Moon).
+held_shots=(3-3-text)
 
 tests_all=(
   test1_0Tiles test1_1Night test1_2Sunset test1_3Themes test1_4Sidebar test1_5Overview test1_4Layout
@@ -178,6 +198,21 @@ for device in "${devices[@]}"; do
   status_bar "$udid"
 done
 
+# settle: waits for the Mac to quiet down (the header says why).
+settle() {
+  local quiet=${VELA_PREVIEW_QUIET_LOAD:-$(sysctl -n hw.ncpu)} minutes=${VELA_PREVIEW_SETTLE_MINUTES:-20}
+  local start=$SECONDS load
+  while true; do
+    load=$(sysctl -n vm.loadavg | awk '{print $2}')
+    if (( load < quiet )); then echo "Load $load, under $quiet: recording."; return 0; fi
+    if (( SECONDS - start >= minutes * 60 )); then
+      echo "Load $load after $minutes minutes, not under $quiet: recording anyway." >&2
+      return 0
+    fi
+    sleep 15
+  done
+}
+
 # record <udid> <folder> <markers>: follows the tests' markers, a line
 # "<shot> ready|end <time>" or "<shot> sim <id> <simctl arguments>" each.
 # At "ready" it sets the status bar's time again, starts recording to
@@ -205,7 +240,7 @@ record() {
         ready)
           stop_recording
           status_time "$udid"
-          rm -f "$dir/$shot.mp4" "$dir/$shot.times"
+          rm -f "$dir/$shot.mp4" "$dir/$shot.times" "$dir/$shot.sims" "$work/$shot-$udid.sims"
           xcrun simctl io "$udid" recordVideo --codec h264 --force "$work/$shot-$udid.mp4" >"$work/$shot-$udid.log" 2>&1 &
           recorder=$!
           for _ in {1..100}; do grep -qs "Recording started" "$work/$shot-$udid.log" && break; sleep 0.1; done
@@ -217,10 +252,17 @@ record() {
           stop_recording
           mv "$work/$shot-$udid.mp4" "$dir/$shot.mp4"
           mv "$work/$shot-$udid.times" "$dir/$shot.times"
+          # Its `simctl ui` requests, in seconds into the recording.
+          if [[ -s $work/$shot-$udid.sims ]]; then
+            local began=${${(f)"$(<"$dir/$shot.times")"}[1]} at
+            for at in ${(f)"$(<"$work/$shot-$udid.sims")"}; do printf '%.3f\n' $(( at - began )); done >"$dir/$shot.sims"
+            rm -f "$work/$shot-$udid.sims"
+          fi
           ;;
         sim)
           local id=${rest%% *} command=${rest#* }
           if [[ $command == ui\ * ]]; then
+            print -r -- "$EPOCHREALTIME" >>"$work/$shot-$udid.sims"
             xcrun simctl ui "$udid" ${=command#ui } >/dev/null 2>&1 || echo "simctl ui ${command#ui }: failed" >&2
           fi
           : >"$markers.sim-$id"
@@ -250,9 +292,28 @@ run_device() {
   print -r -- "- finished 0" >>"$markers"
   wait $recorder_job 2>/dev/null || true
   system_defaults "$udid"
+  check_shots "$device" "$dir"
+}
+
+# check_shots <device> <folder>: each shot this run recorded, through the
+# site's cadence gate, with held_shots' stills excused. "Late" isn't
+# judged: with #vela's Moon held, a shot that's still but for the typing
+# dots is mostly late by their own rhythm, so hitches and freezes decide.
+check_shots() {
+  local device=$1 dir=$2 f shot choppy=() held=()
+  for f in "$dir"/*.mp4(N); do
+    [[ $f -nt $work/started ]] || continue
+    shot=${f:t:r} held=()
+    if (( ${held_shots[(Ie)$shot]} )) && [[ -s $dir/$shot.sims ]]; then held=(--held "$dir/$shot.sims"); fi
+    print -rn -- "$device "
+    zsh "$root/website/scripts/video-tools/cadence.zsh" --max-late 100 "${held[@]}" "$f" || choppy+=($shot)
+  done
+  (( ${#choppy} == 0 )) || echo "$device: too choppy, record again when the Mac is quieter: ${choppy[*]}" >&2
 }
 
 mkdir -p "$out"
+settle
+: >"$work/started"
 for device in "${devices[@]}"; do
   run_device $device &
   jobs_started+=($!)
