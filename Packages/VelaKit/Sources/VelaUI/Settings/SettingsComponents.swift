@@ -63,6 +63,11 @@ struct SettingsPage<Content: View>: View {
     var subtitle: String?
     var pane: SettingsPane?
     let content: Content
+    #if os(iOS)
+    /// Where the large title ends, from the page's top: scrolled past it,
+    /// the navigation bar shows the title (`SettingsBarTitle`).
+    @State private var titleBottom: CGFloat?
+    #endif
 
     init(_ title: String, subtitle: String? = nil, pane: SettingsPane? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -81,6 +86,9 @@ struct SettingsPage<Content: View>: View {
                 .frame(maxWidth: 720, alignment: .leading)
                 .devTag("Settings page content", padding: EdgeInsets(top: 14, leading: 28, bottom: 32, trailing: 28))
                 .frame(maxWidth: .infinity)
+                #if os(iOS)
+                .coordinateSpace(.named(SettingsBarTitle.pageSpace))
+                #endif
                 // Never wider than the scroll view: a row too wide for the
                 // screen runs off the trailing edge by itself, rather than
                 // widening the page (`SettingsColumnLayout`). Not
@@ -93,6 +101,7 @@ struct SettingsPage<Content: View>: View {
             .scrollIndicators(.automatic)
             #if os(iOS)
             .modifier(DemoSettingsScroll())
+            .modifier(SettingsBarTitle(title: title, titleBottom: titleBottom))
             #endif
             .background(theme[ThemeKey.settingsBackground])
             .devTag("Settings page", tokens: [ThemeKey.settingsBackground, ThemeKey.settingsForeground])
@@ -112,6 +121,42 @@ struct SettingsPage<Content: View>: View {
 }
 
 #if os(iOS)
+/// The page's name in the navigation bar, once the large title has scrolled
+/// out from under it, as in Apple's apps: at the top of the page the large
+/// title says it, and the bar's own copy right above it said it twice. The
+/// bar keeps its title (`navigationTitle`) for UIKit and only draws this
+/// one in its place. A pane without a large title, such as Advanced, has no
+/// `SettingsPage`, so its bar always shows its name.
+private struct SettingsBarTitle: ViewModifier {
+    static let pageSpace = "Settings page"
+
+    let title: String
+    let titleBottom: CGFloat?
+
+    @Environment(\.reducesMotion) private var reduceMotion
+    @State private var isPastTitle = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { [titleBottom] geometry in
+                guard let titleBottom else { return false }
+                return geometry.contentOffset.y + geometry.contentInsets.top >= titleBottom
+            } action: { _, isPast in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { isPastTitle = isPast }
+            }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(title)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .opacity(isPastTitle ? 1 : 0)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityHidden(true, isEnabled: !isPastTitle)
+                }
+            }
+    }
+}
+
 /// Demo mode's `--settings-scroll <points>` on iPhone and iPad, as a Mac
 /// snapshot's: the Settings pane `--settings-pane` opens is scrolled down
 /// that far once it's laid out, or to its end for 9999 or more (for the
@@ -148,6 +193,9 @@ extension SettingsPage {
         #if os(iOS)
         SettingsColumnLayout(spacing: 26) {
             SettingsPageHeader(title: title, subtitle: subtitle, pane: pane)
+                .onPreferenceChange(SettingsTitleBottom.self) { bottom in
+                    Task { @MainActor in titleBottom = bottom }
+                }
             content
         }
         #else
@@ -158,6 +206,14 @@ extension SettingsPage {
         #endif
     }
 }
+
+#if os(iOS)
+/// Where a page's large title ends, in the page (`SettingsBarTitle`).
+private struct SettingsTitleBottom: PreferenceKey {
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
+}
+#endif
 
 /// Rows one under the other from the leading edge, each offered the width
 /// the column is given and laid out in it, as wide as that width however
@@ -254,6 +310,13 @@ struct SettingsPageHeader: View {
             .lineLimit(isLargeText ? 1 : nil)
             .minimumScaleFactor(isLargeText ? 0.4 : 1)
             .accessibilityAddTraits(.isHeader)
+            #if os(iOS)
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: SettingsTitleBottom.self, value: proxy.frame(in: .named(SettingsBarTitle.pageSpace)).maxY)
+                }
+            }
+            #endif
     }
 
     /// What the link opens, for a pane with settings in settings.json.
