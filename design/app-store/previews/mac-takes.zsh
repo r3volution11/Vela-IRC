@@ -391,7 +391,9 @@ take_recap() {
   mark span
   away 1.0                          # off the report as it fills in
   hold 3.2
-  tap "Where: #vela" --role AXMenuButton --nth 2
+  # One menu button since 2.7 (menuLabelIsOneElement): it was three,
+  # the words and the chevron, and the second was the one to press.
+  tap "Where: #vela" --role AXMenuButton
   hold 1.2
   tap Libera.Chat --role AXMenuItem
   mark network
