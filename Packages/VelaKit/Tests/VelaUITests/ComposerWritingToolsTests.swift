@@ -77,6 +77,67 @@ extension LinkSelectionTests {
             try await expectSent("being rewritten", hosted: hosted, view: view)
         }
 
+        /// What macOS left behind after it had looked at what's on screen:
+        /// a session that began, AppKit saying Writing Tools is active, and
+        /// never an end to either (#303). You type on, and Return sends.
+        @Test func returnSendsWhatYouTypedThoughWritingToolsNeverSaysItsDone() async throws {
+            let (hosted, view) = try await hostWithText("typed ")
+            defer { hosted.close() }
+            let appKit = WritingToolsFlag(view)
+            defer { appKit.stop() }
+
+            appKit.isActive = true
+            view.delegate?.textViewWritingToolsWillBegin?(view)
+            try await switchAppsAndBack(hosted)
+            try await hosted.press(.text("after"))
+            try await hosted.press(.return)
+            try await expectSent("typed after", hosted: hosted, view: view)
+        }
+
+        @Test func tabCompletesThoughWritingToolsNeverSaysItsDone() async throws {
+            let (hosted, view) = try await hostWithText("hi ")
+            defer { hosted.close() }
+            let appKit = WritingToolsFlag(view)
+            defer { appKit.stop() }
+
+            appKit.isActive = true
+            view.delegate?.textViewWritingToolsWillBegin?(view)
+            try await hosted.press(.text("maris"))
+            view.doCommand(by: #selector(NSResponder.insertTab(_:)))
+            #expect(view.string.hasPrefix("hi marisol"), "Tab completes: \"\(view.string)\"")
+        }
+
+        /// The message was written before the session that never ended, so
+        /// nothing is typed: Return sends once Writing Tools has been quiet
+        /// a while, and until then the second time.
+        @Test func returnSendsOnceWritingToolsHasBeenQuiet() async throws {
+            let (hosted, view) = try await hostWithText("written before")
+            defer { hosted.close() }
+            let appKit = WritingToolsFlag(view)
+            defer { appKit.stop() }
+
+            appKit.isActive = true
+            view.delegate?.textViewWritingToolsWillBegin?(view)
+            try #require(view.delegate as? ComposerTextView.Coordinator).writingToolsPatience = .zero
+            try await hosted.press(.return)
+            try await expectSent("written before", hosted: hosted, view: view)
+        }
+
+        @Test func returnSendsTheSecondTime() async throws {
+            let (hosted, view) = try await hostWithText("twice")
+            defer { hosted.close() }
+            let appKit = WritingToolsFlag(view)
+            defer { appKit.stop() }
+
+            appKit.isActive = true
+            view.delegate?.textViewWritingToolsWillBegin?(view)
+            try await hosted.press(.return)
+            try await hosted.settle()
+            #expect(view.string == "twice", "the first waits")
+            try await hosted.press(.return)
+            try await expectSent("twice", hosted: hosted, view: view)
+        }
+
         // MARK: Helpers
 
         /// The main window with `text` typed in #vela's message box.

@@ -163,10 +163,10 @@ With [Apple Intelligence](/guide/apple-intelligence#requirements) turned on, App
 ::: device mac
 Right-click in the message field and choose **Writing Tools**. It opens in Apple's Writing Tools panel rather than rewriting the text in place. While it works:
 
-- <kbd>Return</kbd> doesn't send and <kbd>Tab</kbd> doesn't complete.
+- The first <kbd>Return</kbd> or <kbd>Tab</kbd> only beeps, so you don't send half a rewrite. Press it again to send, or complete, anyway.
 - Typing indicators and `:emoji:` replacement pause.
 
-Once it's done, or you close it, <kbd>Return</kbd> sends again. Switching to another app and back while Writing Tools is open doesn't change that.
+Once it's done, you close it or you type something, <kbd>Return</kbd> sends again.
 
 Its changes are a single undo step, so <kbd>⌘Z</kbd> puts your message back the way it was.
 :::

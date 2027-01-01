@@ -8,6 +8,7 @@ import AppKit
 import GameController
 import UIKit
 #endif
+import os
 import SwiftUI
 import VelaCore
 import VelaTheme
@@ -239,8 +240,9 @@ struct ComposerTextView: NSViewRepresentable {
         textView.onTextCheckingToggle = { [weak coordinator] toggle, isOn in coordinator?.textCheckingToggled(toggle, isOn: isOn) }
         textView.onWillCheckText = { [weak coordinator] in coordinator?.refreshIgnoredWords() }
         textView.textCheckingFilter = { [weak coordinator] results in coordinator?.filter(results) ?? results }
+        textView.onWillType = { [weak coordinator] event in coordinator?.willType(event) }
         textView.onWillChangeText = { [weak coordinator] in coordinator?.willChangeText() }
-        control?.commitComposition = { [weak coordinator] in coordinator?.commitComposition() }
+        control?.commitComposition = { [weak coordinator] in coordinator?.willSend() }
 
         scrollView.documentView = textView
         coordinator.textView = textView
@@ -320,6 +322,14 @@ struct ComposerTextView: NSViewRepresentable {
         // Writing Tools
         private var writingToolsUndo = WritingToolsUndoGroup()
         private var textBeforeWritingTools: String?
+        /// When Writing Tools' session began or last changed the text.
+        private var writingToolsActivity = ContinuousClock.now
+        /// How long Writing Tools may do nothing and still hold the keys.
+        var writingToolsPatience: Duration = .seconds(30)
+        /// A Return or Tab has been held back in this session: the next
+        /// one goes through.
+        private var heldKeyForWritingTools = false
+        nonisolated private static let log = Logger(subsystem: "io.github.r3volution11.Vela", category: "WritingTools")
 
         private struct CompletionState {
             var range: NSRange
@@ -510,20 +520,54 @@ struct ComposerTextView: NSViewRepresentable {
         /// end with no did-end. Read alone, either kept Return from sending
         /// in that message box until switching conversations made a new
         /// one (#155).
+        ///
+        /// Both together can be wrong as well: a session begins and neither
+        /// ever says it's over, as after macOS had looked at what's on
+        /// screen for Apple Intelligence (#303). So it counts only while
+        /// Writing Tools does something, and typing, sending or a second
+        /// Return or Tab ends it (`endWritingToolsSession(because:)`).
+        /// Nothing macOS leaves out may cost anyone their Return key.
         var isWritingToolsActive: Bool {
             writingToolsUndo.isSessionActive && (textView?.isWritingToolsActive ?? false)
+                && writingToolsActivity.duration(to: .now) < writingToolsPatience
         }
 
-        /// A session AppKit is done with, though no did-end came, ends as
-        /// did-end would end it: its undo group closes, and what it changed
-        /// is reported.
+        /// A session AppKit is done with, though no did-end came, or one
+        /// that has gone quiet, ends as did-end would end it: its undo
+        /// group closes, and what it changed is reported.
         private func endFinishedWritingToolsSession() {
-            guard writingToolsUndo.isSessionActive, let textView, !textView.isWritingToolsActive else { return }
+            guard !isWritingToolsActive else { return }
+            endWritingToolsSession(because: "it's done or quiet")
+        }
+
+        /// Ends Vela's side of a session that's still open, if one is.
+        private func endWritingToolsSession(because reason: StaticString) {
+            guard writingToolsUndo.isSessionActive, let textView else { return }
+            Self.log.notice("Ended a session without a did-end: \(String(describing: reason), privacy: .public). AppKit says active: \(textView.isWritingToolsActive, privacy: .public)")
             textViewWritingToolsDidEnd(textView)
         }
 
+        /// Before a key goes in. You type on, so you're not waiting for
+        /// Writing Tools, whatever macOS says.
+        func willType(_ event: NSEvent) {
+            guard writingToolsUndo.isSessionActive, event.modifierFlags.isDisjoint(with: [.command, .control]),
+                  let key = event.characters?.unicodeScalars.first?.value,
+                  // Not Return, Tab, Esc or the arrows and function keys.
+                  key >= 0x20, !(0xF700...0xF8FF).contains(key) else { return }
+            endWritingToolsSession(because: "typing")
+        }
+
+        /// Sending takes the text as it stands.
+        func willSend() {
+            endWritingToolsSession(because: "sending")
+            commitComposition()
+        }
+
         func textViewWritingToolsWillBegin(_ textView: NSTextView) {
+            Self.log.notice("A session began")
             writingToolsUndo.sessionWillBegin()
+            writingToolsActivity = .now
+            heldKeyForWritingTools = false
             textBeforeWritingTools = textView.string
             // The result is its own undo step, apart from what was typed.
             textView.breakUndoCoalescing()
@@ -552,6 +596,7 @@ struct ComposerTextView: NSViewRepresentable {
         /// Called before every text change. Writing Tools' edits are grouped
         /// into one undo step (see ``WritingToolsUndoGroup``).
         func willChangeText() {
+            if writingToolsUndo.isSessionActive { writingToolsActivity = .now }
             writingToolsUndo.textWillChange(textView?.undoManager)
         }
 
@@ -729,16 +774,29 @@ struct ComposerTextView: NSViewRepresentable {
             if !isApplyingCompletion { completion = nil }
         }
 
+        /// Return and Tab: held back once while Writing Tools works.
+        private static let heldOnce: Set<Selector> = [
+            #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)), #selector(NSResponder.insertBacktab(_:)),
+        ]
+
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             // A key from you: a session that ended unannounced ends now.
             endFinishedWritingToolsSession()
+            if isWritingToolsActive, heldKeyForWritingTools, Self.heldOnce.contains(selector) {
+                endWritingToolsSession(because: "a second key")
+            }
             if isWritingToolsActive {
                 switch selector {
                 // Return doesn't send, Tab doesn't complete and ↑/↓ only
                 // move the caret: nothing replaces text Writing Tools is
-                // working on.
-                case #selector(NSResponder.insertNewline(_:)), #selector(NSResponder.insertTab(_:)),
-                     #selector(NSResponder.insertBacktab(_:)), #selector(NSResponder.cancelOperation(_:)):
+                // working on. The beep says the key was heard; the next
+                // one goes through.
+                case _ where Self.heldOnce.contains(selector):
+                    Self.log.notice("Held a key back")
+                    heldKeyForWritingTools = true
+                    Beep.play()
+                    return true
+                case #selector(NSResponder.cancelOperation(_:)):
                     return true
                 default:
                     return false
@@ -1052,6 +1110,8 @@ final class ComposerNSTextView: NSTextView {
     var textCheckingFilter: (([NSTextCheckingResult]) -> [NSTextCheckingResult])?
     /// Text is about to change.
     var onWillChangeText: (() -> Void)?
+    /// A key is about to go in.
+    var onWillType: ((NSEvent) -> Void)?
     var wantsFocusOnAttach = true
 
     // MARK: Text checking
@@ -1148,6 +1208,7 @@ final class ComposerNSTextView: NSTextView {
     override func keyDown(with event: NSEvent) {
         // Another tile is the active one now: the key is its box's.
         if passesTypingOn?({ $0.window?.sendEvent(event) }) == true { return }
+        onWillType?(event)
         super.keyDown(with: event)
     }
 
