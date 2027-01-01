@@ -22,7 +22,7 @@
 //
 // A frame fails, and nothing is saved for it, when its caption runs past
 // its band or over the screen, a line is clipped, a capture is scaled or
-// leaves a gap, the caption isn't in the system font (SF Pro), or the
+// leaves a gap, the caption isn't all in Inter (template.html), or the
 // caption's contrast with its band is under 3:1 for the title or 4.5:1
 // for the line. Exits 1 if any frame failed; 2 for a usage error.
 //
@@ -338,8 +338,8 @@ async function render(capturesDir, outDir, reviewDir, names) {
         if (ratio.line !== null && ratio.line < 4.5) problems.push(`the line's contrast is ${ratio.line.toFixed(2)}:1, under 4.5:1`)
         const fonts = await captionFonts(tab)
         for (const [part, used] of Object.entries(fonts)) {
-          if (!used.length || !used.every((family) => /SF|System Font/i.test(family))) {
-            problems.push(`the ${part} is in ${used.join(', ') || 'no font'}, not SF Pro`)
+          if (!used.length || !used.every((family) => /^Inter\b/i.test(family))) {
+            problems.push(`the ${part} is in ${used.join(', ') || 'no font'}, not Inter`)
           }
         }
         problems.push(...tab.errors.splice(0))
