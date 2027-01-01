@@ -88,6 +88,8 @@ extension LinkSelectionTests {
             editor.insertText("After", replacementRange: NSRange(location: NSNotFound, length: 0))
             try await Task.sleep(for: .milliseconds(200))
             #expect(popover.isShown, "typing leaves it open")
+            // SwiftUI sets its own again as the content updates.
+            #expect(popover.behavior == .semitransient, "still, after typing")
 
             let commandReturn = try #require(NSEvent.keyEvent(
                 with: .keyDown, location: .zero, modifierFlags: .command, timestamp: ProcessInfo.processInfo.systemUptime,

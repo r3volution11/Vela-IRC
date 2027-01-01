@@ -19,11 +19,15 @@ extension View {
 
 /// Finds the `NSPopover` it's shown in, which SwiftUI doesn't offer: the one
 /// whose content is in the same window, when AppKit says it's showing.
+/// SwiftUI sets its own behavior again as the popover's content updates, such
+/// as for each letter typed, so each change is changed back.
 private struct PopoverFinder: NSViewRepresentable {
     func makeNSView(context: Context) -> Finder { Finder() }
     func updateNSView(_ view: Finder, context: Context) {}
 
     final class Finder: NSView {
+        private var behavior: NSKeyValueObservation?
+
         init() {
             super.init(frame: .zero)
             for name in [NSPopover.willShowNotification, NSPopover.didShowNotification] {
@@ -38,6 +42,11 @@ private struct PopoverFinder: NSViewRepresentable {
             guard let popover = notification.object as? NSPopover, let window,
                   popover.contentViewController?.viewIfLoaded?.window === window else { return }
             popover.behavior = .semitransient
+            behavior = popover.observe(\.behavior) { popover, _ in
+                MainActor.assumeIsolated {
+                    if popover.behavior != .semitransient { popover.behavior = .semitransient }
+                }
+            }
         }
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
