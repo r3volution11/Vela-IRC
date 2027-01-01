@@ -223,7 +223,7 @@ ios_tests() {
     ios_jobs+=($keeper)
   fi
   rm -rf "$result"
-  if ! TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1 TEST_RUNNER_VELA_WEBSITE_SHOTS="$*" xcodebuild -project "$root/Vela.xcodeproj" \
+  if ! TEST_RUNNER_VELA_WEBSITE_SCREENSHOTS=1 TEST_RUNNER_VELA_WEBSITE_SHOTS="$*" TEST_RUNNER_VELA_MOON_DATE="${VELA_MOON_DATE:-}" xcodebuild -project "$root/Vela.xcodeproj" \
       -scheme Vela-iOS -configuration Debug "${destinations[@]}" -derivedDataPath "$ios_derived" \
       -resultBundlePath "$result" "-only-testing:Vela-iOSUITests/WebsiteScreenshotTests/$test" \
       test-without-building >"$ios_work/tests-$test.log" 2>&1; then
