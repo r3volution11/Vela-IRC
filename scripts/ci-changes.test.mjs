@@ -53,6 +53,10 @@ test('screen code, themes, the iOS app, the project, the workflows and their act
   }
 });
 
+test('the short links run only the website job', () => {
+  assert.deepEqual(jobsFor(['links/src/index.ts', 'links/README.md']), { app: false, ui: false, site: true });
+});
+
 test('the files the Swift tests read are all kept out of docs-only', () => {
   // Any repository file a test opens by path must not be skippable: list
   // the paths the tests name and check each one runs the app jobs.

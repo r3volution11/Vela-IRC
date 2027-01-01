@@ -126,6 +126,7 @@ export const FEATURES = {
       ui('Sidebar/**'),
       ui('VelaScenes.swift'),
       ui('Chat/ChatPaneView.swift'),
+      ui('Foundation/PopoverBehavior.swift'),
       ui('Components/Reordering.swift'),
       ui('Foundation/{WindowControlsRoom,PaneDefaults,ShownWindowLayout}.swift'),
       ui('Settings/{LayoutPane,LayoutSchematic}.swift'),
@@ -457,7 +458,7 @@ export const FEATURES = {
   'keyboard-shortcuts': {
     label: 'Menus and keyboard shortcuts',
     home: ['reference/keyboard-shortcuts'],
-    code: [ui('Commands/{VelaCommandCatalog,VelaCommands,AlternateShortcuts}.swift'), ui('Foundation/SheetKeys.swift')],
+    code: [ui('Commands/{VelaCommandCatalog,VelaCommands,AlternateShortcuts}.swift'), ui('Foundation/{SheetKeys,KeyHolderView}.swift')],
     settings: [],
     changelog: [/keyboard shortcuts?|\bshortcuts? (for|to)\b/i, /[⌘⌥⌃⇧]/, /\bmenus?\b|menu bar/i, /\bkeyboard\b/i],
   },
@@ -545,6 +546,8 @@ export const IGNORED = [
   '.github/**',
   'scripts/**',
   'benchmarks/**',
+  // velairc.app's short links, a Cloudflare Worker with its own README.
+  'links/**',
   'design/**',
   'schemas/**',
   '**/.gitignore',

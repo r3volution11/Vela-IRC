@@ -133,7 +133,7 @@ for (const file of pages) {
   // Google's tag is loaded by theme/analytics.ts once a visitor may be
   // measured. A tag written into the page itself would load for everyone,
   // EU visitors who haven't answered included.
-  if (/googletagmanager\.com|google-analytics\.com/.test(html)) problem(page, "loads Google's tag directly; analytics.ts must load it after the consent check")
+  if (/googletagmanager\.com|google-analytics\.com|cloudflareinsights\.com/.test(html)) problem(page, "loads analytics directly; analytics.ts must load them after the consent check")
 }
 
 const sitemap = existsSync(join(dist, 'sitemap.xml')) ? readFileSync(join(dist, 'sitemap.xml'), 'utf8') : ''

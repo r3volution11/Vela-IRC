@@ -21,6 +21,7 @@ Each area has more rules of its own, which agents load as they work there: [Pack
 | `Vela-AppStore/` | What the Mac App Store edition has of its own (it has no Sparkle) |
 | `Vela-iOSUITests/`, `Vela-macOSUITests/` | UI tests, the accessibility audits and the website's screenshot and clip flows |
 | `website/` | velairc.app (VitePress): the guide, the settings reference and the changelog |
+| `links/` | go.velairc.app: the short links in Vela's posts, and the private page that makes them (a Cloudflare Worker) |
 | `scripts/` | Run, test, benchmark and release tools (the website's screenshot and clip tools are in `website/scripts/`) |
 | `docs/` | Architecture, releasing, themes and theme credits |
 | `benchmarks/` | The scroll benchmark's baselines |

@@ -287,6 +287,44 @@ struct LoginRefusalTests {
         #expect(server.factory.transports.count == 1)
     }
 
+    /// Where passwords sync, one that arrives while Vela is open and in
+    /// front connects its network by itself (#285).
+    /// Until then, Vela says it's waiting for iCloud.
+    @Test func aPasswordThatArrivesWhileVelaIsOpenConnects() async throws {
+        let server = ScriptedServer(accounts: ["doug": "hunter2"])
+        let app = try await app(server)
+        app.passwordWatchInterval = .milliseconds(20)
+        app.keychain.setSyncsSecrets(true)
+        let config = libera()
+        app.addNetwork(config, secrets: NetworkSecrets())
+        let session = try #require(app.session(for: config.id))
+        #expect(session.stoppedAtLogin == .passwordNotHereYet)
+        #expect(session.lastError == "Waiting for Libera.Chat's password from iCloud")
+
+        // Looked for many times, and said once.
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(server.factory.transports.isEmpty)
+        #expect(console(session).filter { $0.hasPrefix("Vela doesn't have your password") }.count == 1)
+
+        // As iCloud Keychain would bring it: nothing tells Vela.
+        try app.keychain.setSecret("hunter2", account: Keychain.account(networkID: config.id, purpose: .saslPassword))
+        try await waitUntil { session.isConnected && session.buffer(named: "#vela")?.isJoined == true }
+        #expect(session.account == "doug")
+        #expect(session.stoppedAtLogin == nil)
+        session.disconnect()
+        try await waitUntil { session.connectionState == .disconnected }
+
+        // Missing again, then disconnected by you: it stays disconnected.
+        app.keychain.deleteSecret(account: Keychain.account(networkID: config.id, purpose: .saslPassword))
+        session.connect()
+        #expect(session.stoppedAtLogin == .passwordNotHereYet)
+        session.disconnect()
+        try app.keychain.setSecret("hunter2", account: Keychain.account(networkID: config.id, purpose: .saslPassword))
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(session.connectionState == .disconnected)
+        #expect(server.factory.transports.count == 1)
+    }
+
     /// A server password (a bouncer's, say) that isn't here stops it too,
     /// and a bouncer's networks, which log in with it.
     @Test func aMissingServerPasswordStopsABouncerAndItsNetworks() async throws {

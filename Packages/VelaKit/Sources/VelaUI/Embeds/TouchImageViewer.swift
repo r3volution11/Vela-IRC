@@ -552,7 +552,7 @@ private struct ViewerKeyResponder: UIViewRepresentable {
     func updateUIView(_ view: ViewerKeyResponderView, context: Context) {}
 }
 
-final class ViewerKeyResponderView: UIView {
+final class ViewerKeyResponderView: KeyHolderView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
@@ -561,10 +561,6 @@ final class ViewerKeyResponderView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
-
-    override var canBecomeFirstResponder: Bool { true }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? { nil }
 
     /// Tab and ⇧Tab, kept here. UIKit presents the viewer over the window
     /// (`.overFullScreen`), not in place of what's behind it, and on iPad
