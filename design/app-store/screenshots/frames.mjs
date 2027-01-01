@@ -13,7 +13,8 @@
 // diagonal, under a Vela Night band (the hook).
 //
 // screen.args: demo arguments (DemoArguments.swift, SnapshotSupport.swift).
-// Every capture also gets --demo-clock 9:41, the theme, --preset modern
+// Every capture also gets --demo-clock 9:41, --demo-moon-today (#vela's
+// moon GIF on the real Moon's phase that day), the theme, --preset modern
 // and #vela unless the arguments --select another conversation; the Mac's
 // get --edition app-store, as the Mac App Store edition (no Updates).
 // screen.window (Mac): a Settings pane drawn as its own window, at that

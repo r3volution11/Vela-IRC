@@ -869,7 +869,7 @@ design/app-store/screenshots/render.sh --render-only    # captions or band chang
 ```
 
 - **The captions and states** are `design/app-store/screenshots/frames.mjs`, in the order the App Store shows them; the band is `template.html`. Each caption must be true on its platform.
-- **Captures** are demo mode's, at 9:41: the Mac offscreen with `scripts/demo-screenshot.sh`, as the Mac App Store edition, from a copy of the build with a bundle id of its own (so it never shares one with your Vela, or waits while TestFlight updates it); iPhone and iPad on Simulators of the run's own, deleted afterwards, as `website/scripts/screenshots-ios.sh` does.
+- **Captures** are demo mode's, at 9:41, with #vela's moon GIF on the real Moon's phase that day (`--demo-moon-today`), as on velairc.app: the Mac offscreen with `scripts/demo-screenshot.sh`, as the Mac App Store edition, from a copy of the build with a bundle id of its own (so it never shares one with your Vela, or waits while TestFlight updates it); iPhone and iPad on Simulators of the run's own, deleted afterwards, as `website/scripts/screenshots-ios.sh` does.
 - **Each frame is checked** in headless Chrome before it's saved: the caption fits its band (which grows to fit, the screen starting below it), it's all in Inter (`design/fonts/inter`), the title has at least 3:1 contrast with the band and the line 4.5:1, and nothing is scaled. Then each file is checked for its size and for no alpha channel.
 - **The results** are `build/app-store/screenshots/{mac,iphone,ipad}/01.png`…`10.png`, with a contact sheet per device, each band at full size and `report.json` in `build/app-store/screenshots/review` (`--review <dir>` puts them elsewhere). They're uploaded by hand, in App Store Connect, never by the script.
 
