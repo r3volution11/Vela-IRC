@@ -525,9 +525,16 @@ fn=take_${take//-/_}
 [[ -n $out ]] || { echo "usage: mac-takes.zsh <take> <out.mov>" >&2; exit 2 }
 # A step that fails (an element that never appears) ends the take, and
 # the recording with it, rather than leaving a clip of the wrong thing.
-trap '[[ -n $recorder ]] && kill -INT $recorder 2>/dev/null; quit_vela' EXIT
-setopt err_exit
+# err_return, not err_exit, as in mac-flows.zsh: zsh 5.9 skips the EXIT
+# trap when err_exit ends the script from inside a function, which left
+# screencapture recording and Vela open after a failed step, and
+# previews-mac.sh's ssh waiting on them for good. err_return unwinds to
+# here, and the failure ends the script at its top level, where the trap
+# runs. A signal ends it by way of exit too, so the trap runs then as well.
+trap '[[ -n $recorder ]] && { kill -INT $recorder; sleep 1; kill -KILL $recorder } 2>/dev/null; quit_vela' EXIT
+trap 'exit 130' INT TERM HUP
+setopt err_return
 $fn
-setopt no_err_exit
+setopt no_err_return
 quit_vela
 [[ -s $out ]] || { echo "$take: nothing recorded" >&2; exit 1 }
