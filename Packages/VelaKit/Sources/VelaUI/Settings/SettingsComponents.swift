@@ -334,12 +334,34 @@ struct SettingsPageHeader: View {
     }
 
     /// The title and, on its baseline at the far side, the link, both on
-    /// one line each: what `ViewThatFits` measures.
+    /// one line each: what `ViewThatFits` measures, with room for the
+    /// widest pane title (`titleSlot`).
     private func besideTitle(_ label: String, _ action: @escaping () -> Void) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            titleText.fixedSize(horizontal: true, vertical: false)
+            titleSlot.fixedSize(horizontal: true, vertical: false)
             Spacer(minLength: 8)
             linkButton(label, action).fixedSize()
+        }
+    }
+
+    /// The titles of the panes with the link.
+    private static let linkPaneTitles = SettingsPane.allCases
+        .filter { !SettingsCategory.categories(forPane: $0.rawValue).isEmpty }
+        .map(\.title)
+
+    /// The title, as `ViewThatFits` measures it: as wide as the widest
+    /// title of a pane with the link, so every pane shows the same label at
+    /// a given width, and goes under the title at the same width. Hidden
+    /// copies of the titles, in the title's font, under it and no taller.
+    private var titleSlot: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            titleText
+            ForEach(Self.linkPaneTitles, id: \.self) { other in
+                Text(other).font(.ui(size: 22, weight: .bold))
+                    .frame(height: 0)
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
         }
     }
 
