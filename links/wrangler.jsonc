@@ -12,6 +12,8 @@
     { "pattern": "go.velairc.app", "custom_domain": true },
     { "pattern": "links.velairc.app", "custom_domain": true }
   ],
+  // Once a day, look for links whose page is gone.
+  "triggers": { "crons": ["17 9 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",

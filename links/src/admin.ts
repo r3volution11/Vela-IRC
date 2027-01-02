@@ -2,176 +2,245 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// The private page at links.velairc.app: make links, change where they lead,
-// turn them off, and see their clicks. Plain forms, no scripts.
+// The private page at links.velairc.app: make links, find them again, change
+// where they lead, retire them, and see their clicks. pages.ts draws it.
 
-import { NETWORKS, cleanCampaign, cleanDestination, cleanSlug, randomSlug, today } from './rules.ts'
+import { SCRIPT } from './assets.ts'
+import { checkDestinations } from './check.ts'
+import { campaignsPage, linkPage, listPage, newPage } from './pages.ts'
+import type { Filters, Row } from './pages.ts'
+import { MEDIUMS, NETWORKS, cleanCampaign, cleanDestination, cleanSlug, cleanSource, isBroken, randomSlug, since, today } from './rules.ts'
+import { renderSVG } from './vendor/uqr.mjs'
 import type { Context, Env, Link } from './types.ts'
 
-interface Row extends Link {
-  week: number
-  month: number
-  total: number
-  bots: number
-}
-
-const escape = (text: unknown): string =>
-  String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+const text = (form: FormData, name: string, max = 200) => String(form.get(name) ?? '').trim().slice(0, max)
+const go = (to: string) => new Response(null, { status: 303, headers: { Location: to } })
+const missing = () => new Response('Not found', { status: 404 })
+const NOT_VELA = 'That address isn’t one of Vela’s: use velairc.app, Vela’s App Store page, a TestFlight link or its GitHub repository.'
 
 export async function admin(request: Request, env: Env, ctx: Context): Promise<Response> {
   if (!ctx.access) return new Response('Sign in with Cloudflare Access first.', { status: 403 })
   const url = new URL(request.url)
-  if (url.pathname !== '/') return new Response('Not found', { status: 404 })
+  const [, place, rest = '', ...more] = url.pathname.split('/')
+  if (more.length) return missing()
+  const slug = place === 'link' ? cleanSlug(rest) : null
 
-  if (request.method === 'GET') return page(env, { made: url.searchParams.getAll('made') })
-  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, POST' } })
-  // Another site can't submit these forms with the maintainer's sign-in.
-  if (request.headers.get('origin') !== url.origin) return new Response('Wrong origin', { status: 403 })
+  if (request.method === 'POST') {
+    // Another site can't submit these forms with the maintainer's sign-in.
+    if (request.headers.get('origin') !== url.origin) return new Response('Wrong origin', { status: 403 })
+    const form = await request.formData()
+    if (place === 'new' && !rest) return create(env, form)
+    if (slug) return change(env, form, slug)
+    if (place === 'check' && !rest) {
+      await checkDestinations(env)
+      return go('/?told=checked')
+    }
+    if (!place) return bulk(env, form)
+    return missing()
+  }
+  if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, POST' } })
 
-  const form = await request.formData()
-  const result = form.get('action') === 'change' ? await change(env, form) : await create(env, form)
-  if (typeof result === 'string') return page(env, { problem: result, form })
-  const made = new URLSearchParams(result.map((slug) => ['made', slug]))
-  return new Response(null, { status: 303, headers: { Location: result.length ? `/?${made}` : '/' } })
+  if (!place) {
+    const filters = readFilters(url.searchParams)
+    const all = await rows(env, filters.days)
+    return listPage(choose(all, filters), all, filters, url.searchParams)
+  }
+  if (slug) {
+    const filters = readFilters(url.searchParams)
+    const link = (await rows(env, filters.days, slug))[0]
+    return link ? linkPage(link, await days(env, slug, filters.days, link.created), filters.days, { told: url.searchParams.get('told') }) : missing()
+  }
+  if (place === 'qr' && rest.endsWith('.svg')) {
+    const name = cleanSlug(rest.slice(0, -4))
+    return name
+      ? new Response(renderSVG(`https://go.velairc.app/${name}?qr`, { ecc: 'M', border: 4 }), {
+          headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' },
+        })
+      : missing()
+  }
+  if (rest) return missing()
+  if (place === 'new') {
+    const from = cleanSlug(url.searchParams.get('from') ?? '')
+    const like = from ? await env.DB.prepare('SELECT * FROM links WHERE slug = ?').bind(from).first<Link>() : null
+    const form = new FormData()
+    if (like) {
+      for (const key of ['destination', 'title', 'campaign', 'notes', 'medium'] as const) form.set(key, like[key])
+      if (NETWORKS.some((network) => network.source === like.source)) form.set('network', like.source)
+      else form.set('place', like.source)
+    }
+    return newPage(await campaigns(env), like ? form : undefined)
+  }
+  if (place === 'campaigns') {
+    const filters = readFilters(url.searchParams)
+    return campaignsPage(await rows(env, filters.days), filters.days)
+  }
+  if (place === 'links.csv') {
+    const filters = readFilters(url.searchParams)
+    return csv(choose(await rows(env, filters.days), filters), filters.days)
+  }
+  if (place === 'app.js') return new Response(SCRIPT, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-cache' } })
+  return missing()
 }
 
-/** The names of the new links, or what's wrong as a sentence. */
-async function create(env: Env, form: FormData): Promise<string[] | string> {
-  const destination = cleanDestination(String(form.get('destination') ?? ''))
-  if (!destination) return 'That address isn’t one of Vela’s: use velairc.app, Vela’s App Store page, a TestFlight link or its GitHub repository.'
-  const campaign = cleanCampaign(String(form.get('campaign') ?? ''))
+function readFilters(query: URLSearchParams): Filters {
+  const days = Number(query.get('days') ?? 30)
+  const show = query.get('show') ?? ''
+  return {
+    q: (query.get('q') ?? '').trim(),
+    campaign: query.get('campaign') ?? '',
+    place: query.get('place') ?? '',
+    show: ['retired', 'broken', 'all'].includes(show) ? show : '',
+    sort: query.get('sort') === 'clicks' ? 'clicks' : '',
+    days: [7, 30, 90, 0].includes(days) ? days : 30,
+  }
+}
+
+/** Every link with its clicks in the last so many days (0 is all), the same stretch before, and ever. */
+async function rows(env: Env, days: number, slug = ''): Promise<Row[]> {
+  const from = days ? since(days) : ''
+  const before = days ? since(days * 2) : ''
+  const { results } = await env.DB.prepare(
+    `SELECT links.*,
+       COALESCE(SUM(CASE WHEN day >= ? THEN people END), 0) AS period,
+       COALESCE(SUM(CASE WHEN day >= ? AND day < ? THEN people END), 0) AS previous,
+       COALESCE(SUM(CASE WHEN day >= ? THEN scans END), 0) AS scans,
+       COALESCE(SUM(people), 0) AS total,
+       COALESCE(SUM(bots), 0) AS bots
+     FROM links LEFT JOIN clicks USING (slug)
+     WHERE ? = '' OR links.slug = ?
+     GROUP BY links.slug ORDER BY links.rowid DESC`,
+  ).bind(from, before, from, from, slug, slug).all<Row>()
+  return results
+}
+
+function choose(all: Row[], filters: Filters): Row[] {
+  const words = filters.q.toLowerCase().replace('https://', '').replace('go.velairc.app/', '').split(/\s+/).filter(Boolean)
+  const found = all.filter((link) => {
+    if (filters.show === '' && !link.enabled) return false
+    if (filters.show === 'retired' && link.enabled) return false
+    if (filters.show === 'broken' && !(link.enabled && isBroken(link))) return false
+    if (filters.campaign && link.campaign !== filters.campaign) return false
+    if (filters.place && link.source !== filters.place) return false
+    const about = `${link.slug} ${link.title} ${link.notes} ${link.campaign} ${link.source} ${link.destination}`.toLowerCase()
+    return words.every((word) => about.includes(word))
+  })
+  return filters.sort === 'clicks' ? found.sort((a, b) => b.period - a.period) : found
+}
+
+/** Clicks for each day, the days without any included. */
+async function days(env: Env, slug: string, count: number, created: string): Promise<{ day: string; people: number; scans: number }[]> {
+  const span = Math.round((Date.parse(today()) - Date.parse(created)) / 86_400_000) + 1
+  const from = since(count || Math.max(span, 7))
+  const { results } = await env.DB.prepare('SELECT day, people, scans FROM clicks WHERE slug = ? AND day >= ? ORDER BY day')
+    .bind(slug, from)
+    .all<{ day: string; people: number; scans: number }>()
+  const found = new Map(results.map((one) => [one.day, one]))
+  return Array.from({ length: count || Math.max(span, 7) }, (_, i) => {
+    const day = today(new Date(Date.parse(from) + i * 86_400_000))
+    return found.get(day) ?? { day, people: 0, scans: 0 }
+  })
+}
+
+async function campaigns(env: Env): Promise<string[]> {
+  const { results } = await env.DB.prepare("SELECT campaign FROM links WHERE campaign != '' GROUP BY campaign ORDER BY MAX(rowid) DESC").bind().all<{ campaign: string }>()
+  return results.map((one) => one.campaign)
+}
+
+/** The fields a new link and a changed one share, or what's wrong with them. */
+function details(form: FormData) {
+  const destination = cleanDestination(text(form, 'destination', 2000))
+  if (!destination) return NOT_VELA
+  const campaign = cleanCampaign(text(form, 'campaign'))
   if (campaign === null) return 'A campaign can have letters, numbers, dots and dashes.'
-  const typed = form.has('random') ? '' : String(form.get('name') ?? '').trim()
+  const medium = MEDIUMS.find((one) => one.value === form.get('medium'))?.value ?? 'social'
+  return { destination, campaign, medium, title: text(form, 'title', 120), notes: text(form, 'notes', 2000) }
+}
+
+async function create(env: Env, form: FormData): Promise<Response> {
+  const problem = async (what: string) => newPage(await campaigns(env), form, what)
+  const given = details(form)
+  if (typeof given === 'string') return problem(given)
+  const typed = form.has('random') ? '' : text(form, 'name')
   const name = cleanSlug(typed)
-  if (typed && !name) return 'A name can have up to 40 letters, numbers and dashes.'
+  if (typed && !name) return problem('A name can have up to 40 letters, numbers and dashes.')
+  const places: { source: string; ending: string }[] = NETWORKS.filter((network) => form.getAll('network').includes(network.source))
+  const other = text(form, 'place')
+  if (other) {
+    const source = cleanSource(other)
+    if (!source) return problem('The other place can have up to 20 letters, numbers and dashes.')
+    const known = NETWORKS.find((network) => network.source === source)
+    if (!places.some((one) => one.source === source)) places.push(known ?? { source, ending: source })
+  }
+
   const isTaken = async (slug: string) =>
     (await env.DB.prepare('SELECT slug FROM links WHERE slug = ?').bind(slug).first()) !== null
-
-  const chosen = NETWORKS.filter((network) => form.getAll('network').includes(network.source))
   const wanted: { slug: string; source: string }[] = []
-  for (const network of chosen.length ? chosen : [null]) {
+  for (const place of places.length ? places : [null]) {
     let slug: string | null
     if (name) {
-      slug = network ? cleanSlug(`${name}-${network.ending}`) : name
+      slug = place ? cleanSlug(`${name}-${place.ending}`) : name
     } else {
-      // Each network gets letters of its own, so a random link needs no ending.
+      // Each place gets letters of its own, so a random link needs no ending.
       let tries = 0
       do slug = randomSlug()
       while (++tries < 40 && (wanted.some((link) => link.slug === slug) || (await isTaken(slug))))
     }
-    if (!slug) return 'That name is too long.'
-    wanted.push({ slug, source: network?.source ?? '' })
+    if (!slug) return problem('That name is too long.')
+    wanted.push({ slug, source: place?.source ?? '' })
   }
   for (const { slug } of wanted) {
     // A name is never used twice: old posts still have the first one.
-    if (await isTaken(slug)) return `go.velairc.app/${slug} already exists. Pick another name, or change that link below.`
+    if (await isTaken(slug)) return problem(`go.velairc.app/${slug} already exists. Pick another name, or change that link instead.`)
   }
   await env.DB.batch(
     wanted.map(({ slug, source }) =>
-      env.DB.prepare('INSERT INTO links (slug, destination, source, campaign, created) VALUES (?, ?, ?, ?, ?)').bind(
-        slug, destination, source, campaign, today(),
+      env.DB.prepare('INSERT INTO links (slug, destination, source, campaign, created, title, notes, medium) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(
+        slug, given.destination, source, given.campaign, today(), given.title, given.notes, given.medium,
       ),
     ),
   )
-  return wanted.map(({ slug }) => slug)
+  return go(`/?${new URLSearchParams(wanted.map(({ slug }) => ['made', slug]))}`)
 }
 
-async function change(env: Env, form: FormData): Promise<string[] | string> {
-  const destination = cleanDestination(String(form.get('destination') ?? ''))
-  if (!destination) return 'The link wasn’t changed: that address isn’t one of Vela’s.'
-  await env.DB.prepare('UPDATE links SET destination = ?, enabled = ? WHERE slug = ?')
-    .bind(destination, form.get('enabled') ? 1 : 0, String(form.get('slug') ?? ''))
-    .run()
-  return []
+async function change(env: Env, form: FormData, slug: string): Promise<Response> {
+  const link = (await rows(env, 30, slug))[0]
+  if (!link) return missing()
+  const action = form.get('action')
+  if (action === 'retire' || action === 'restore') {
+    await env.DB.prepare('UPDATE links SET enabled = ? WHERE slug = ?').bind(action === 'restore' ? 1 : 0, slug).run()
+    return go(`/link/${slug}?told=${action}d`)
+  }
+  if (action === 'delete') {
+    // Only a link nothing has ever opened can go, in the same statement, so a
+    // click arriving now keeps it.
+    await env.DB.prepare('DELETE FROM links WHERE slug = ? AND slug NOT IN (SELECT slug FROM clicks)').bind(slug).run()
+    const kept = await env.DB.prepare('SELECT slug FROM links WHERE slug = ?').bind(slug).first()
+    return go(kept ? `/link/${slug}?told=used` : '/?told=deleted')
+  }
+  const given = details(form)
+  if (typeof given === 'string') return linkPage(link, await days(env, slug, 30, link.created), 30, { problem: given, form })
+  await env.DB.prepare(
+    `UPDATE links SET destination = ?, campaign = ?, medium = ?, title = ?, notes = ?,
+       status = CASE WHEN destination = ? THEN status ELSE 0 END, checked = CASE WHEN destination = ? THEN checked ELSE '' END
+     WHERE slug = ?`,
+  ).bind(given.destination, given.campaign, given.medium, given.title, given.notes, given.destination, given.destination, slug).run()
+  return go(`/link/${slug}?told=saved`)
 }
 
-async function page(env: Env, { problem = '', form, made = [] }: { problem?: string; form?: FormData; made?: string[] }): Promise<Response> {
-  const since = (days: number) => today(new Date(Date.now() - (days - 1) * 86_400_000))
-  const { results } = await env.DB.prepare(
-    `SELECT links.*,
-       COALESCE(SUM(CASE WHEN day >= ? THEN people END), 0) AS week,
-       COALESCE(SUM(CASE WHEN day >= ? THEN people END), 0) AS month,
-       COALESCE(SUM(people), 0) AS total,
-       COALESCE(SUM(bots), 0) AS bots
-     FROM links LEFT JOIN clicks USING (slug)
-     GROUP BY links.slug ORDER BY links.rowid DESC`,
-  ).bind(since(7), since(30)).all<Row>()
+async function bulk(env: Env, form: FormData): Promise<Response> {
+  const enabled = form.get('action') === 'restore' ? 1 : form.get('action') === 'retire' ? 0 : null
+  const slugs = form.getAll('slug').map((one) => cleanSlug(String(one))).filter((one) => one !== null)
+  if (enabled === null || !slugs.length) return go('/?told=none')
+  await env.DB.batch(slugs.map((slug) => env.DB.prepare('UPDATE links SET enabled = ? WHERE slug = ?').bind(enabled, slug)))
+  return go(`/?told=${enabled ? 'restored' : 'retired'}`)
+}
 
-  // Only links that exist, so an address can't put words on this page.
-  const fresh = results.filter((link) => made.includes(link.slug)).reverse()
-  const creating = form && form.get('action') !== 'change'
-  const kept = (name: string) => escape(creating ? (form.get(name) ?? '') : '')
-  const checked = (source: string) => (!creating || form.getAll('network').includes(source) ? ' checked' : '')
-
-  const html = `<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<title>Vela Links</title>
-<style>
-  :root { color-scheme: dark; }
-  body { margin: 0 auto; max-width: 1080px; padding: 32px 20px; background: #222634; color: #d4deef; font: 16px/1.5 system-ui; }
-  h1, h2 { color: #eeffff; }
-  form.new { display: grid; gap: 16px; max-width: 560px; }
-  label, legend { font-weight: 600; }
-  input[type=text], input[type=url] { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #858fac; border-radius: 8px; background: #222738; color: #d4deef; font: inherit; }
-  fieldset { border: 0; margin: 0; padding: 0; }
-  fieldset label { margin-right: 20px; font-weight: 400; }
-  button { padding: 8px 16px; border: 0; border-radius: 8px; background: #1ac3ff; color: #07151e; font: inherit; font-weight: 600; }
-  :focus-visible { outline: 2px solid #1ac3ff; outline-offset: 2px; }
-  small { display: block; color: #a5afce; font-weight: 400; }
-  .problem, .made { padding: 12px 16px; border: 1px solid #ff5370; border-radius: 8px; }
-  .made { border-color: #1ac3ff; }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 10px 12px 10px 0; border-bottom: 1px solid #353c52; text-align: left; vertical-align: top; }
-  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-  td form { display: flex; gap: 10px; align-items: center; min-width: 420px; }
-  td label { white-space: nowrap; font-weight: 400; }
-  code { user-select: all; }
-</style>
-<h1>Vela Links</h1>
-${problem ? `<p class="problem" role="alert">${escape(problem)}</p>` : ''}
-${fresh.length ? `<div class="made" role="status"><strong>Created</strong>${fresh.map((link) => `<br><code>https://go.velairc.app/${escape(link.slug)}</code>${link.source ? ` for ${escape(networkLabel(link))}` : ''}`).join('')}</div>` : ''}
-<h2>New Link</h2>
-<form class="new" method="post">
-  <input type="hidden" name="action" value="create">
-  <label>Where it goes<input type="url" name="destination" required placeholder="https://velairc.app/" value="${kept('destination')}"></label>
-  <label>Name<small>The part after go.velairc.app/. Only for a link you name yourself.</small><input type="text" name="name" maxlength="38" autocapitalize="none" autocomplete="off" value="${kept('name')}"></label>
-  <fieldset><legend>Posted on</legend>
-    ${NETWORKS.map((n) => `<label><input type="checkbox" name="network" value="${n.source}"${checked(n.source)}> ${n.label}</label>`).join('\n    ')}
-    <small>One link for each, ending in ${NETWORKS.map((n) => `-${n.ending}`).join(' or ')}. Random links get different letters instead. With none checked, one plain link.</small>
-  </fieldset>
-  <label>Campaign<small>For Google Analytics, such as 2.7-release.</small><input type="text" name="campaign" maxlength="60" autocapitalize="none" autocomplete="off" value="${kept('campaign')}"></label>
-  <div><button>Create</button> <button name="random" value="1">Create Random Link</button>
-    <small>A random link is three letters, such as go.velairc.app/kzt.</small></div>
-</form>
-<h2>Links</h2>
-${results.length ? `<div class="scroll" tabindex="0" role="region" aria-label="Links"><table>
-<thead><tr><th>Link<th class="n">7 days<th class="n">30 days<th class="n">All<th class="n">Bots<th>Goes to</tr></thead>
-<tbody>${results.map(row).join('\n')}</tbody></table></div>
-<p><small>Clicks are totals, so one person clicking twice counts twice. Days are in UTC.</small></p>` : '<p>No links yet.</p>'}
-</html>`
-  return new Response(html, {
-    status: problem ? 400 : 200,
-    headers: {
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'same-origin',
-    },
+function csv(links: Row[], days: number): Response {
+  // A quote before =, +, - and @ keeps a spreadsheet from running a cell.
+  const cell = (value: unknown) => `"${String(value).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
+  const head = ['Short link', 'Title', 'Place', 'Kind', 'Campaign', 'Goes to', 'Created', 'In use', days ? `Clicks, last ${days} days` : 'Clicks', 'QR scans in them', 'Clicks ever', 'Bots ever', 'Notes']
+  const lines = links.map((link) => [`https://go.velairc.app/${link.slug}`, link.title, link.source, link.medium, link.campaign, link.destination, link.created, link.enabled ? 'Yes' : 'No', link.period, link.scans, link.total, link.bots, link.notes])
+  return new Response('\uFEFF' + [head, ...lines].map((line) => line.map(cell).join(',')).join('\r\n'), {
+    headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="vela-links-${today()}.csv"`, 'Cache-Control': 'no-store' },
   })
-}
-
-const networkLabel = (link: Link) => NETWORKS.find((network) => network.source === link.source)?.label ?? link.source
-
-function row(link: Row): string {
-  const slug = escape(link.slug)
-  return `<tr><td><code>https://go.velairc.app/${slug}</code><small>${escape([networkLabel(link), link.campaign, link.created].filter(Boolean).join(' · '))}${link.enabled ? '' : ' · Off'}</small></td>
-<td class="n">${link.week}</td><td class="n">${link.month}</td><td class="n">${link.total}</td><td class="n">${link.bots}</td>
-<td><form method="post"><input type="hidden" name="action" value="change"><input type="hidden" name="slug" value="${slug}">
-<input type="url" name="destination" required aria-label="Where ${slug} goes" value="${escape(link.destination)}">
-<label><input type="checkbox" name="enabled" aria-label="${slug} is on"${link.enabled ? ' checked' : ''}> On</label>
-<button aria-label="Save ${slug}">Save</button></form></td></tr>`
 }

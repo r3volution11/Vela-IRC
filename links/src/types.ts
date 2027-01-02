@@ -28,4 +28,9 @@ export interface Link {
   campaign: string
   created: string
   enabled: number
+  title: string
+  notes: string
+  medium: string
+  checked: string
+  status: number
 }

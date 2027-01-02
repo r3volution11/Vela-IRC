@@ -7,6 +7,7 @@
 // Cloudflare Access signs people in, and without it this Worker refuses.
 
 import { admin } from './admin.ts'
+import { checkDestinations } from './check.ts'
 import { HOME, cleanSlug, looksLikeBot, target, today } from './rules.ts'
 import type { Context, Env, Link } from './types.ts'
 
@@ -24,7 +25,8 @@ async function follow(request: Request, env: Env, ctx: Context): Promise<Respons
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } })
   }
-  const slug = cleanSlug(new URL(request.url).pathname)
+  const url = new URL(request.url)
+  const slug = cleanSlug(url.pathname)
   if (!slug) return redirect(HOME)
 
   let link: Link | null = null
@@ -37,10 +39,12 @@ async function follow(request: Request, env: Env, ctx: Context): Promise<Respons
 
   if (request.method === 'GET') {
     const bot = looksLikeBot(request.headers) ? 1 : 0
+    // A link's QR code holds its address with ?qr, so scans can be told apart.
+    const scan = !bot && url.searchParams.has('qr') ? 1 : 0
     const count = env.DB.prepare(
-      `INSERT INTO clicks (slug, day, people, bots) VALUES (?, ?, ?, ?)
-       ON CONFLICT (slug, day) DO UPDATE SET people = people + excluded.people, bots = bots + excluded.bots`,
-    ).bind(slug, today(), 1 - bot, bot)
+      `INSERT INTO clicks (slug, day, people, bots, scans) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (slug, day) DO UPDATE SET people = people + excluded.people, bots = bots + excluded.bots, scans = scans + excluded.scans`,
+    ).bind(slug, today(), 1 - bot, bot, scan)
     // After the answer, so counting never slows a click or breaks one.
     ctx.waitUntil(count.run().catch(() => undefined))
   }
@@ -51,5 +55,9 @@ export default {
   async fetch(request: Request, env: Env, ctx: Context): Promise<Response> {
     if (new URL(request.url).hostname === ADMIN_HOST) return admin(request, env, ctx)
     return follow(request, env, ctx)
+  },
+  /** Once a day: do the links still lead to a page? */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    await checkDestinations(env)
   },
 }

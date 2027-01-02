@@ -13,6 +13,35 @@ export const NETWORKS = [
   { source: 'mastodon', label: 'Mastodon', ending: 'm' },
 ] as const
 
+/** What kind of place it is: the utm_medium Google Analytics sorts visits by. */
+export const MEDIUMS = [
+  { value: 'social', label: 'Social post' },
+  { value: 'email', label: 'Email' },
+  { value: 'referral', label: 'Website, forum or chat' },
+  { value: 'paid', label: 'Ad' },
+  { value: 'print', label: 'Print or a screen' },
+] as const
+
+/** Pages a post usually leads to, offered as you type. */
+export const DESTINATIONS = [
+  ['https://velairc.app/', 'Home page'],
+  ['https://velairc.app/changelog', 'Changelog'],
+  ['https://velairc.app/guide/', 'Guide'],
+  ['https://velairc.app/about', 'About'],
+  ['https://testflight.apple.com/join/kjF8sQKb', 'TestFlight'],
+  ['https://apps.apple.com/app/id6844703471', 'App Store'],
+  ['https://github.com/r3volution11/Vela-IRC', 'GitHub'],
+] as const
+
+export const placeLabel = (source: string): string =>
+  NETWORKS.find((network) => network.source === source)?.label ?? source.charAt(0).toUpperCase() + source.slice(1).replace(/-/g, ' ')
+
+/** A place typed by hand, such as Reddit, as a utm_source: reddit. */
+export function cleanSource(raw: string): string | null {
+  const source = raw.trim().toLowerCase().replace(/\s+/g, '-')
+  return /^[a-z0-9](?:[a-z0-9-]{0,18}[a-z0-9])?$/.test(source) ? source : null
+}
+
 /**
  * A short link's name as typed or clicked, or null if it can't be one.
  * Capitals don't matter, and punctuation a post left on the end is dropped.
@@ -53,12 +82,12 @@ export function cleanDestination(raw: string): string | null {
  * The address a click goes to. Only velairc.app gets the campaign tags,
  * which its Google Analytics reads where the visitor allows it.
  */
-export function target(link: { destination: string; source: string; campaign: string }): string {
+export function target(link: { destination: string; source: string; campaign: string; medium?: string }): string {
   const url = new URL(link.destination)
   if (url.hostname !== 'velairc.app') return url.href
   if (link.source) {
     url.searchParams.set('utm_source', link.source)
-    url.searchParams.set('utm_medium', 'social')
+    url.searchParams.set('utm_medium', link.medium || 'social')
   }
   if (link.campaign) url.searchParams.set('utm_campaign', link.campaign)
   return url.href
@@ -90,6 +119,16 @@ export function randomSlug(): string {
     const slug = bytes.slice(0, 3).map((byte) => letters[byte % letters.length]).join('')
     if (slug.length === 3 && !['fgt', 'kkk', 'kys'].includes(slug)) return slug
   }
+}
+
+/** Whether the last check says people land on an error. Sites that turn programs away (403, 429) don't count. */
+export function isBroken(link: { checked: string; status: number }): boolean {
+  return link.checked !== '' && (link.status === 0 || link.status === 404 || link.status === 410 || link.status >= 500)
+}
+
+/** The first day of the last so many days, today included. */
+export function since(days: number, now = Date.now()): string {
+  return today(new Date(now - (days - 1) * 86_400_000))
 }
 
 export function today(now = new Date()): string {

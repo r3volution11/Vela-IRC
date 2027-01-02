@@ -205,7 +205,7 @@ The site's search runs in your browser; only the words you search for are counte
 
 Links in Vela's posts on social networks start with `https://go.velairc.app/` and send you on to this site, the App Store, TestFlight or GitHub.
 
-- **Each click adds one to a total** for that link and that day. That's all that's kept: not your IP address, your browser, where you are or when you clicked. There are no cookies. Your browser's name is looked at once, to leave out bots, and isn't kept.
+- **Each click adds one to a total** for that link and that day. If you scanned the link's QR code, it adds one to a total of scans too. That's all that's kept: not your IP address, your browser, where you are or when you clicked. There are no cookies. Your browser's name is looked at once, to leave out bots, and isn't kept.
 - **The link says where it was posted.** When it leads to this site, tags such as `utm_source=mastodon` are added to the address, and Google Analytics reads them if it's on for you.
 - **Cloudflare runs these links,** so it handles your request, IP address included, as any web host does. See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
 
