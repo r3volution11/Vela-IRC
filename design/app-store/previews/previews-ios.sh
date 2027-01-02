@@ -129,7 +129,7 @@ if (( compose_only )); then compose; exit; fi
 work="$(mktemp -d -t vela-previews)"
 created=()                   # the Simulators this run made, by UDID
 jobs_started=()
-typeset -A shot_passed shot_freezes   # gate_take's verdicts on a take's shots
+typeset -A shot_passed shot_freezes shot_longest   # gate_take's verdicts on a take's shots
 # ours: the UDIDs of every Simulator this run made, the takes' clones with
 # them (with VELA_PREVIEW_PARALLEL, a device's clones are made in a job of
 # its own, so created doesn't list them): each is named "Vela Previews …
@@ -389,11 +389,11 @@ record() {
 # cadence gate, with held_shots' stills excused. "Late" isn't judged: with
 # #vela's Moon held, a shot that's still but for the typing dots is mostly
 # late by their own rhythm, so hitches and freezes decide. Sets, for each
-# shot, shot_passed (1 or 0) and shot_freezes, and writes the times it froze
-# at to <shot>.freezes.
+# shot, shot_passed (1 or 0), shot_freezes and shot_longest (its longest
+# freeze, in ms), and writes the times it froze at to <shot>.freezes.
 gate_take() {
   local device=$1 dir=$2 f shot report line held=() times=()
-  shot_passed=() shot_freezes=()
+  shot_passed=() shot_freezes=() shot_longest=()
   for f in "$dir"/*.mp4(N); do
     shot=${f:t:r} held=()
     if (( ${held_shots[(Ie)$shot]} )) && [[ -s $dir/$shot.sims ]]; then held=(--held "$dir/$shot.sims"); fi
@@ -405,9 +405,11 @@ gate_take() {
     print -r -- "$device $report"
     shot_freezes[$shot]=0
     [[ ! $report =~ '([0-9]+) freezes' ]] || shot_freezes[$shot]=$match[1]
-    times=()
+    times=() shot_longest[$shot]=0
     for line in ${(f)report}; do
-      [[ ! $line =~ 'froze at ([0-9.]+) s' ]] || times+=($match[1])
+      [[ $line =~ 'froze at ([0-9.]+) s \(([0-9]+) ms\)' ]] || continue
+      times+=($match[1])
+      (( match[2] <= shot_longest[$shot] )) || shot_longest[$shot]=$match[2]
     done
     print -rl -- $times >"$dir/$shot.freezes"
   done
@@ -432,18 +434,19 @@ sys.exit(0 if last and all(len(t) == len(last) and all(abs(a - b) <= 0.2 for a, 
 # recording its shots, and again in a new one, up to VELA_PREVIEW_TAKES
 # takes, while any of its shots hasn't passed in a take yet (the header says
 # why). Each shot is its own recording, so each keeps its own best take:
-# the first that passes, or else the one with the fewest freezes. A shot
+# the first that passes, or else the one with the fewest freezes, and of
+# those the one whose longest freeze is shortest. A shot
 # that freezes at the same moments in three takes in a row isn't played for
 # again: that stall is the flow's own, and is listed at the end.
 run_device() {
   local device=$1 dir="$shots_dir/$1" takes=${VELA_PREVIEW_TAKES:-6} test take takedir markers
   local udid recorder_job tested f shot choppy=() recorded=() stale=() all=() settled=() left=()
-  typeset -A best best_freezes verdict
+  typeset -A best best_freezes best_longest verdict
   mkdir -p "$dir"
   for test in "${tests[@]}"; do
     stale=("$out/takes/$device/$test"-*(N))
     (( ! ${#stale} )) || rm -rf "${stale[@]}"
-    best=() best_freezes=() verdict=()
+    best=() best_freezes=() best_longest=() verdict=()
     for take in {1..$takes}; do
       takedir="$out/takes/$device/$test-$take" markers="$out/takes/$device/$test-$take/markers.txt"
       mkdir -p "$takedir"
@@ -479,8 +482,9 @@ run_device() {
           best[$shot]=$takedir verdict[$shot]=passed
           continue
         fi
-        if [[ -z ${best_freezes[$shot]:-} ]] || (( ${shot_freezes[$shot]} < ${best_freezes[$shot]} )); then
-          best[$shot]=$takedir best_freezes[$shot]=$shot_freezes[$shot]
+        if [[ -z ${best_freezes[$shot]:-} ]] || (( shot_freezes[$shot] < best_freezes[$shot] )) ||
+            (( shot_freezes[$shot] == best_freezes[$shot] && shot_longest[$shot] < best_longest[$shot] )); then
+          best[$shot]=$takedir best_freezes[$shot]=$shot_freezes[$shot] best_longest[$shot]=$shot_longest[$shot]
         fi
         if same_freezes $device $test $shot $take; then verdict[$shot]=same; fi
       done
@@ -495,8 +499,8 @@ run_device() {
       [[ ! -f ${best[$shot]}/$shot.sims ]] || cp "${best[$shot]}/$shot.sims" "$dir/"
       case ${verdict[$shot]:-} in
         passed) ;;
-        same) choppy+=("$shot (froze at the same moments in 3 takes; kept ${best[$shot]:t}, ${best_freezes[$shot]} freezes)") ;;
-        *) choppy+=("$shot (no smooth take in $takes; kept ${best[$shot]:t}, ${best_freezes[$shot]} freezes)") ;;
+        same) choppy+=("$shot (froze at the same moments in 3 takes; kept ${best[$shot]:t}, ${best_freezes[$shot]} freezes, the longest ${best_longest[$shot]} ms)") ;;
+        *) choppy+=("$shot (no smooth take in $takes; kept ${best[$shot]:t}, ${best_freezes[$shot]} freezes, the longest ${best_longest[$shot]} ms)") ;;
       esac
     done
   done
