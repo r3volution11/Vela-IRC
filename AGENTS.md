@@ -111,6 +111,7 @@ A change is done when all of these hold. Say in the commit or pull request what 
 Contributors and agents don't run these unless the maintainer asks: they publish, sign, or act on shared accounts.
 
 - **Releases.** `scripts/release.sh --publish`, `scripts/release-store.sh --upload` and `scripts/testflight.sh`, and anything that changes the update feed, App Store Connect or GitHub releases. A build is uploaded only when the maintainer says so. Each upload gets What to Test notes (written by hand for a build people will try; otherwise drafted from git) and a `testflight/<version>-<build>` tag ([TestFlight](docs/RELEASING.md#testflight)).
+- **Vela's posts** on X and Mastodon. Agents may draft them with `links/tools/posts.mjs`, but only the maintainer approves, schedules or sends one ([Posts](links/README.md#posts)).
 - **Secrets** stay in the maintainer's password manager and in private temporary files: the GIF search (KLIPY) key, the App Store Connect key and the update signing key. Never print, log or commit them, or copy them into a VM. Never turn off commit signing to get past a locked keychain.
 - **Release testing** runs the preflight, and the tests on the oldest supported macOS (26.x) and on 27.0 in VMs ([Before each release](docs/RELEASING.md#before-each-release)).
 

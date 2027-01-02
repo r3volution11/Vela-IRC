@@ -13,6 +13,16 @@ export interface Statement {
 
 export interface Env {
   DB: { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }
+  /** The pictures in posts. */
+  PICTURES: {
+    get(key: string, type: 'arrayBuffer'): Promise<ArrayBuffer | null>
+    put(key: string, value: ArrayBuffer): Promise<void>
+    delete(key: string): Promise<void>
+  }
+  /** Secrets, set with `wrangler secret put`. Posting is off without them. */
+  X_CLIENT_ID?: string
+  X_CLIENT_SECRET?: string
+  MASTODON_TOKEN?: string
 }
 
 export interface Context {

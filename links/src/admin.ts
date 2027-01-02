@@ -6,6 +6,8 @@
 // where they lead, retire them, and see their clicks. pages.ts draws it.
 
 import { SCRIPT } from './assets.ts'
+import { LENGTH_SCRIPT } from './lengths.ts'
+import { needsYou, social } from './social.ts'
 import { checkDestinations } from './check.ts'
 import { campaignsPage, linkPage, listPage, newPage } from './pages.ts'
 import type { Filters, Row } from './pages.ts'
@@ -22,13 +24,15 @@ export async function admin(request: Request, env: Env, ctx: Context): Promise<R
   if (!ctx.access) return new Response('Sign in with Cloudflare Access first.', { status: 403 })
   const url = new URL(request.url)
   const [, place, rest = '', ...more] = url.pathname.split('/')
-  if (more.length) return missing()
+  const isSocial = ['posts', 'post', 'picture', 'accounts'].includes(place)
+  if (more.length && !isSocial) return missing()
   const slug = place === 'link' ? cleanSlug(rest) : null
 
   if (request.method === 'POST') {
     // Another site can't submit these forms with the maintainer's sign-in.
     if (request.headers.get('origin') !== url.origin) return new Response('Wrong origin', { status: 403 })
     const form = await request.formData()
+    if (isSocial) return (await social(request, env, ctx, [place, rest, ...more], form)) ?? missing()
     if (place === 'new' && !rest) return create(env, form)
     if (slug) return change(env, form, slug)
     if (place === 'check' && !rest) {
@@ -40,10 +44,11 @@ export async function admin(request: Request, env: Env, ctx: Context): Promise<R
   }
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, POST' } })
 
+  if (isSocial) return (await social(request, env, ctx, [place, rest, ...more], null)) ?? missing()
   if (!place) {
     const filters = readFilters(url.searchParams)
     const all = await rows(env, filters.days)
-    return listPage(choose(all, filters), all, filters, url.searchParams)
+    return listPage(choose(all, filters), all, filters, url.searchParams, await needsYou(env))
   }
   if (slug) {
     const filters = readFilters(url.searchParams)
@@ -68,7 +73,11 @@ export async function admin(request: Request, env: Env, ctx: Context): Promise<R
       if (NETWORKS.some((network) => network.source === like.source)) form.set('network', like.source)
       else form.set('place', like.source)
     }
-    return newPage(await campaigns(env), like ? form : undefined)
+    // A post's page asks for links in its campaign.
+    const asked = ['campaign', 'title'].filter((key) => !like && url.searchParams.has(key))
+    for (const key of asked) form.set(key, url.searchParams.get(key)!)
+    if (asked.length) for (const network of NETWORKS) form.append('network', network.source)
+    return newPage(await campaigns(env), like || asked.length ? form : undefined)
   }
   if (place === 'campaigns') {
     const filters = readFilters(url.searchParams)
@@ -78,7 +87,7 @@ export async function admin(request: Request, env: Env, ctx: Context): Promise<R
     const filters = readFilters(url.searchParams)
     return csv(choose(await rows(env, filters.days), filters), filters.days)
   }
-  if (place === 'app.js') return new Response(SCRIPT, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-cache' } })
+  if (place === 'app.js') return new Response(`{${LENGTH_SCRIPT}${SCRIPT}}`, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, no-cache' } })
   return missing()
 }
 

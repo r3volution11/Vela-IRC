@@ -25,8 +25,9 @@ button, .button { display: inline-flex; align-items: center; justify-content: ce
 .main { border-color: var(--key); background: var(--key); color: var(--onkey); }
 button.small { min-height: 28px; padding: 0 10px; font-size: 13px; }
 :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
-input[type=text], input[type=url], input[type=search], select, textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: var(--ink); font: 400 16px/1.5 system-ui; }
+input[type=text], input[type=url], input[type=search], input[type=datetime-local], select, textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: var(--ink); font: 400 16px/1.5 system-ui; }
 ::placeholder { color: var(--soft); opacity: 1; }
+input[type=datetime-local] { width: auto; }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--key); }
 label, legend { font-weight: 600; }
 small, .soft { color: var(--soft); font-size: 14px; font-weight: 400; }
@@ -70,7 +71,17 @@ td small { display: block; }
 .qr { display: block; width: 100%; max-width: 240px; border-radius: 8px; }
 details summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 details .stack { margin-top: 12px; }
-@media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } .filters label:first-child { grid-column: 1 / -1; } .two { grid-template-columns: minmax(0, 1fr); } }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.card { padding: 4px 20px 20px; border-radius: 12px; background: var(--card); }
+.card h2 { margin-top: 16px; }
+.said { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 0; }
+.old { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 12px; }
+.over { color: var(--bad); font-weight: 600; }
+textarea { field-sizing: content; }
+textarea[data-network] { min-height: 220px; }
+.picture { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: start; }
+.picture img { width: 100%; border-radius: 8px; }
+@media (max-width: 860px) { .cards { grid-template-columns: minmax(0, 1fr); } .filters { grid-template-columns: 1fr 1fr; } .filters label:first-child { grid-column: 1 / -1; } .two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .chart text { font-size: 20px; } }
 @media (forced-colors: active) { .chart .bar { fill: CanvasText; } .meter i { background: CanvasText; } }
 `
@@ -122,6 +133,53 @@ if (all) {
   all.addEventListener('change', () => { for (const box of boxes) box.checked = all.checked })
   for (const box of boxes) box.addEventListener('change', sync)
 }
+for (const at of document.querySelectorAll('[data-at]')) {
+  at.textContent = new Date(Number(at.dataset.at)).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+for (const zone of document.querySelectorAll('[data-zone]')) {
+  const part = new Intl.DateTimeFormat('en-US', { timeZoneName: 'long' }).formatToParts().find((one) => one.type === 'timeZoneName')
+  zone.textContent = part ? part.value : 'your time zone'
+}
+let unsaved = false
+for (const area of document.querySelectorAll('textarea[data-network]')) {
+  const count = document.querySelector('[data-count="' + area.id + '"]')
+  const show = () => {
+    const length = postLength(area.value, area.dataset.network), over = length - area.dataset.limit
+    count.textContent = length + ' of ' + area.dataset.limit + (over > 0 ? ', ' + over + ' too long' : '')
+    count.classList.toggle('over', over > 0)
+  }
+  area.addEventListener('input', () => { unsaved = true; show() })
+  show()
+}
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-into]')
+  if (!button) return
+  const area = document.getElementById(button.dataset.into)
+  area.focus()
+  // A link goes on a line of its own at the end, once.
+  const link = button.dataset.insert
+  if (link === undefined) area.value = button.dataset.restore
+  else if (!area.value.includes(link)) area.value = (area.value.trimEnd() + '\n\n' + link).trimStart()
+  area.dispatchEvent(new Event('input'))
+})
+document.addEventListener('submit', (event) => {
+  const button = event.submitter
+  const version = event.target.closest('form[data-version]')
+  if (version && button.value === 'schedule') {
+    const when = version.querySelector('[data-when]')
+    const at = when.value ? new Date(when.value).getTime() : NaN
+    when.setCustomValidity(at > Date.now() ? '' : 'Pick a time that’s still to come.')
+    if (!when.reportValidity()) return event.preventDefault()
+    version.elements.at.value = at
+  }
+  // The other network's words are in a form of their own.
+  const others = [...document.querySelectorAll('textarea[data-network]')].filter((area) => !event.target.contains(area) && area.value !== area.defaultValue)
+  if (others.length && !confirm('The other text on this page has changes that aren’t saved. Go on without them?')) return event.preventDefault()
+  if (button?.dataset.sure && !confirm(button.dataset.sure)) return event.preventDefault()
+  unsaved = false
+})
+document.addEventListener('input', (event) => { if (event.target.matches('[data-when]')) event.target.setCustomValidity('') })
+addEventListener('beforeunload', (event) => { if (unsaved) event.preventDefault() })
 const form = document.getElementById('new')
 if (form) {
   const preview = document.getElementById('preview')
