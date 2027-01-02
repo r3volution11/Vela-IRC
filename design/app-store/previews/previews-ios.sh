@@ -44,9 +44,12 @@
 # Apps), shuts it down, and plays each test in a clone of it, booted for
 # that take (and given VELA_PREVIEW_BOOT_SETTLE seconds, 20, to settle) and
 # deleted after. Each shot goes through website/scripts/video-tools/
-# cadence.zsh, the site's gate, and a test whose shots don't all pass plays
-# again in a new clone, up to VELA_PREVIEW_TAKES takes (6). When none
-# passes, the take with the fewest freezes is kept, and the test is listed
+# cadence.zsh, the site's gate, and a test plays again in a new clone, up
+# to VELA_PREVIEW_TAKES takes (6), until each of its shots has passed in
+# one take; each shot keeps its own. A shot that freezes at the same
+# moments in three takes in a row isn't played for again: that stall comes
+# with the flow (Vela applying a theme, say), not the Simulator. A shot
+# with no smooth take keeps the one with the fewest freezes, and is listed
 # at the end. Every take stays in build/app-store/previews/takes/<device>/
 # <test>-<take>/, to compare; the next run of that test clears its own. The
 # iPhone and the iPad record one after the other (VELA_PREVIEW_PARALLEL=1
@@ -72,7 +75,7 @@
 # It's the real Vela's bundle id, in the run's own Simulators; delete
 # that folder afterwards.
 set -euo pipefail
-zmodload zsh/parameter zsh/datetime
+zmodload zsh/parameter zsh/datetime zsh/system
 
 here="${0:A:h}"
 root="${here:h:h:h}"          # repository root
@@ -123,6 +126,7 @@ if (( compose_only )); then compose; exit; fi
 work="$(mktemp -d -t vela-previews)"
 created=()                   # the Simulators this run made, by UDID
 jobs_started=()
+typeset -A shot_passed shot_freezes   # gate_take's verdicts on a take's shots
 # ours: the UDIDs of every Simulator this run made, the takes' clones with
 # them (with VELA_PREVIEW_PARALLEL, a device's clones are made in a job of
 # its own, so created doesn't list them): each is named "Vela Previews …
@@ -137,7 +141,11 @@ for devices in json.load(sys.stdin)["devices"].values():
             print(d["udid"])
 ' "$$"
 }
+main_pid=$sysparams[pid]
 cleanup() {
+  # Only the script itself: a background job or a $(…) shares its traps.
+  (( sysparams[pid] == main_pid )) || return 0
+  trap - EXIT ZERR
   (( ${#jobs_started} )) && kill "${jobs_started[@]}" 2>/dev/null || true
   pkill -INT -f "recordVideo.*$work" 2>/dev/null || true
   for udid in "${created[@]}" ${(f)"$(ours)"}; do
@@ -147,7 +155,13 @@ cleanup() {
   rm -rf "$work"
 }
 trap cleanup EXIT
-trap 'exit 130' INT TERM HUP
+# zsh 5.9 skips the EXIT trap (and zshexit) when err_exit or a signal ends
+# the script from inside a function, as #201 found for the clips: that
+# left a stopped run's Simulators booted. So a failure cleans up as it
+# happens (ZERR, which a guarded command, in an if or before || or &&,
+# doesn't set off), and so does a signal.
+trap cleanup ZERR
+trap 'cleanup; exit 130' INT TERM HUP
 
 # iOS 27.2 when it's installed, else the newest; an iPhone 17 Pro and the
 # newest iPad Pro 13-inch.
@@ -338,39 +352,62 @@ record() {
 # gate_take <device> <folder>: the shots of one take through the site's
 # cadence gate, with held_shots' stills excused. "Late" isn't judged: with
 # #vela's Moon held, a shot that's still but for the typing dots is mostly
-# late by their own rhythm, so hitches and freezes decide. Returns 0 when
-# the take has shots and they all pass, and sets take_freezes to their
-# freezes in all.
+# late by their own rhythm, so hitches and freezes decide. Sets, for each
+# shot, shot_passed (1 or 0) and shot_freezes, and writes the times it froze
+# at to <shot>.freezes.
 gate_take() {
-  local device=$1 dir=$2 f shot report passed=1 held=()
-  local shots=("$dir"/*.mp4(N))
-  take_freezes=0
-  (( ${#shots} )) || return 1
-  for f in "${shots[@]}"; do
+  local device=$1 dir=$2 f shot report line held=() times=()
+  shot_passed=() shot_freezes=()
+  for f in "$dir"/*.mp4(N); do
     shot=${f:t:r} held=()
     if (( ${held_shots[(Ie)$shot]} )) && [[ -s $dir/$shot.sims ]]; then held=(--held "$dir/$shot.sims"); fi
     # --max-late 100: where the only motion is the typing dots, "late"
     # measures their rhythm, not choppiness; hitches and freezes still
     # catch a choppy shot.
-    report=$(zsh "$root/website/scripts/video-tools/cadence.zsh" --max-late 100 "${held[@]}" "$f") || passed=0
+    shot_passed[$shot]=1
+    report=$(zsh "$root/website/scripts/video-tools/cadence.zsh" --max-late 100 "${held[@]}" "$f") || shot_passed[$shot]=0
     print -r -- "$device $report"
-    [[ $report =~ '([0-9]+) freezes' ]] && (( take_freezes += match[1] ))
+    shot_freezes[$shot]=0
+    [[ ! $report =~ '([0-9]+) freezes' ]] || shot_freezes[$shot]=$match[1]
+    times=()
+    for line in ${(f)report}; do
+      [[ ! $line =~ 'froze at ([0-9.]+) s' ]] || times+=($match[1])
+    done
+    print -rl -- $times >"$dir/$shot.freezes"
   done
-  (( passed ))
+}
+
+# same_freezes <device> <test> <shot> <take>: whether the shot froze at the
+# same moments (within 0.2 s) in this take and the two before it: a stall
+# that comes with the flow itself (Vela's own, as a theme is applied or a
+# conversation opens for the first time), which another take won't change.
+same_freezes() {
+  (( $4 >= 3 )) || return 1
+  python3 -I -c '
+import sys
+takes = [[float(x) for x in open(p).read().split()] for p in sys.argv[1:]]
+last = takes[-1]
+sys.exit(0 if last and all(len(t) == len(last) and all(abs(a - b) <= 0.2 for a, b in zip(t, last)) for t in takes) else 1)
+' "$out/takes/$1/$2-$(( $4 - 2 ))/$3.freezes" "$out/takes/$1/$2-$(( $4 - 1 ))/$3.freezes" \
+    "$out/takes/$1/$2-$4/$3.freezes" 2>/dev/null
 }
 
 # run_device <device>: plays each test in a Simulator of its own while
 # recording its shots, and again in a new one, up to VELA_PREVIEW_TAKES
-# takes, while any shot is choppy (the header says why). The take that
-# passes, or else the one with the fewest freezes, goes to the shots.
+# takes, while any of its shots hasn't passed in a take yet (the header says
+# why). Each shot is its own recording, so each keeps its own best take:
+# the first that passes, or else the one with the fewest freezes. A shot
+# that freezes at the same moments in three takes in a row isn't played for
+# again: that stall is the flow's own, and is listed at the end.
 run_device() {
   local device=$1 dir="$shots_dir/$1" takes=${VELA_PREVIEW_TAKES:-6} test take takedir markers
-  local udid recorder_job tested best best_freezes passed f shot choppy=() recorded=() stale=()
+  local udid recorder_job tested f shot choppy=() recorded=() stale=() all=() settled=() left=()
+  typeset -A best best_freezes verdict
   mkdir -p "$dir"
   for test in "${tests[@]}"; do
     stale=("$out/takes/$device/$test"-*(N))
     (( ! ${#stale} )) || rm -rf "${stale[@]}"
-    best="" best_freezes=-1 passed=0
+    best=() best_freezes=() verdict=()
     for take in {1..$takes}; do
       takedir="$out/takes/$device/$test-$take" markers="$out/takes/$device/$test-$take/markers.txt"
       mkdir -p "$takedir"
@@ -389,33 +426,44 @@ run_device() {
       print -r -- "- finished 0" >>"$markers"
       wait $recorder_job 2>/dev/null || true
       drop_simulator $device "$udid"
+      recorded=("$takedir"/*.mp4(N))
       if (( ! tested )); then
+        # A failed take's shots aren't kept: the test went wrong somewhere.
         echo "$device $test, take $take: the test failed (see $takedir/test.log)" >&2
         grep -E "error:|Test Case .* failed" "$takedir/test.log" | head -20 >&2 || true
+        continue
       fi
-      recorded=("$takedir"/*.mp4(N))
       # A test for the other device skips, with no shots.
-      if (( tested && ! ${#recorded} )); then passed=1; break; fi
-      if gate_take $device "$takedir" && (( tested )); then
-        best=$takedir passed=1
-        break
-      fi
-      if (( tested && ${#recorded} )) && (( best_freezes < 0 || take_freezes < best_freezes )); then
-        best=$takedir best_freezes=$take_freezes
-      fi
-      (( take == takes )) || echo "$device $test: take $take is choppy; playing it again in a new Simulator."
-    done
-    if [[ -n $best ]]; then
-      for f in "$best"/*.mp4(N); do
-        shot=${f:t:r}
-        rm -f "$dir/$shot".{mp4,times,sims}
-        cp "$best/$shot".{mp4,times} "$dir/"
-        [[ ! -f $best/$shot.sims ]] || cp "$best/$shot.sims" "$dir/"
+      (( ${#recorded} )) || break
+      gate_take $device "$takedir"
+      for shot in ${(k)shot_passed}; do
+        [[ -z ${verdict[$shot]:-} ]] || continue
+        if (( ${shot_passed[$shot]} )); then
+          best[$shot]=$takedir verdict[$shot]=passed
+          continue
+        fi
+        if [[ -z ${best_freezes[$shot]:-} ]] || (( ${shot_freezes[$shot]} < ${best_freezes[$shot]} )); then
+          best[$shot]=$takedir best_freezes[$shot]=$shot_freezes[$shot]
+        fi
+        if same_freezes $device $test $shot $take; then verdict[$shot]=same; fi
       done
-    fi
-    (( passed )) || choppy+=("$test${best:+ (kept ${best:t}, $best_freezes freezes)}")
+      all=(${(k)shot_passed}) settled=(${(k)verdict})
+      left=(${all:|settled})
+      (( ${#left} )) || break
+      (( take == takes )) || echo "$device $test: ${(j:, :)left} choppy in take $take; playing it again in a new Simulator."
+    done
+    for shot in ${(k)best}; do
+      rm -f "$dir/$shot".{mp4,times,sims}
+      cp "${best[$shot]}/$shot".{mp4,times} "$dir/"
+      [[ ! -f ${best[$shot]}/$shot.sims ]] || cp "${best[$shot]}/$shot.sims" "$dir/"
+      case ${verdict[$shot]:-} in
+        passed) ;;
+        same) choppy+=("$shot (froze at the same moments in 3 takes; kept ${best[$shot]:t}, ${best_freezes[$shot]} freezes)") ;;
+        *) choppy+=("$shot (no smooth take in $takes; kept ${best[$shot]:t}, ${best_freezes[$shot]} freezes)") ;;
+      esac
+    done
   done
-  (( ${#choppy} == 0 )) || echo "$device: no smooth take in $takes: ${(j:, :)choppy}" >&2
+  (( ${#choppy} == 0 )) || print -rl -- "$device, still choppy:" "  "${^choppy} >&2
 }
 
 mkdir -p "$out"
