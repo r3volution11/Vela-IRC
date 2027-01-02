@@ -285,9 +285,9 @@ final class AppPreviewTests: XCTestCase {
     }
 
     /// Down a Settings page and back, unrecorded, so its lower rows have
-    /// been drawn once before the take: on the iPad, the list stops for
-    /// 0.15–0.3 s the first time a group of rows comes into view, in every
-    /// take. It goes with no flick, then back up by as far as `anchor`, a
+    /// been drawn once before the take, for a stall that comes only the
+    /// first time they come into view. It goes with no flick, then back up
+    /// by as far as `anchor`, a
     /// row on screen both at the top and down the page, moved, and a little
     /// more, until `anchor` is where it started: the top of the page, and no
     /// further, so Settings isn't pulled down.
@@ -660,10 +660,10 @@ final class AppPreviewTests: XCTestCase {
         tap(toggle, then: 0)
         finish(hold: 2)
 
-        // The first time Settings That Sync's rows came into view, the list
-        // stopped for 0.15–0.23 s mid-drag in every take. (The iPhone's
-        // shot didn't stall.)
-        if isPad { warmUpScroll(app.switches["Passwords"].firstMatch, from: 0.8, to: 0.25) }
+        // On the iPad, as Settings That Sync's rows come into view, the list
+        // stops for 0.15–0.25 s mid-drag in every take, and again after
+        // warmUpScroll had brought them into view once: it isn't a
+        // first-time cost, so the shot has no warm-up.
         record("3-2-choose", settle: Pace.carryOn)
         // Far enough for both switches to show whole.
         drag(from: (0.5, 0.8), to: (0.5, 0.25), speed: 400, hold: 0.3)
