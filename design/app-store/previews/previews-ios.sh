@@ -393,11 +393,13 @@ run_device() {
         echo "$device $test, take $take: the test failed (see $takedir/test.log)" >&2
         grep -E "error:|Test Case .* failed" "$takedir/test.log" | head -20 >&2 || true
       fi
+      recorded=("$takedir"/*.mp4(N))
+      # A test for the other device skips, with no shots.
+      if (( tested && ! ${#recorded} )); then passed=1; break; fi
       if gate_take $device "$takedir" && (( tested )); then
         best=$takedir passed=1
         break
       fi
-      recorded=("$takedir"/*.mp4(N))
       if (( tested && ${#recorded} )) && (( best_freezes < 0 || take_freezes < best_freezes )); then
         best=$takedir best_freezes=$take_freezes
       fi
