@@ -60,6 +60,9 @@
 # or VMs. So the script waits until the 1-minute load is under the Mac's
 # number of cores (VELA_PREVIEW_QUIET_LOAD), for up to 20 minutes
 # (VELA_PREVIEW_SETTLE_MINUTES, 0 doesn't wait), and then records anyway.
+# To pause a run between takes, for work that needs a quiet Mac, create
+# build/app-store/previews/PAUSE: the next take waits until it's deleted,
+# then for the load again.
 #
 # While working on a shot: VELA_PREVIEW_IPHONE=<udid> or
 # VELA_PREVIEW_IPAD=<udid> plays every take in a booted Simulator of yours
@@ -311,6 +314,16 @@ settle() {
   done
 }
 
+# wait_unpaused: before a take, waits while $out/PAUSE is there, and then
+# for the Mac to settle (the header says why).
+wait_unpaused() {
+  [[ -e $out/PAUSE ]] || return 0
+  echo "Paused before the next take: delete $out/PAUSE to go on."
+  while [[ -e $out/PAUSE ]]; do sleep 5; done
+  echo "Going on."
+  settle
+}
+
 # record <udid> <folder> <markers>: follows the tests' markers, a line
 # "<shot> ready|end <time>" or "<shot> sim <id> <simctl arguments>" each.
 # At "ready" it sets the status bar's time again, starts recording to
@@ -435,6 +448,7 @@ run_device() {
       takedir="$out/takes/$device/$test-$take" markers="$out/takes/$device/$test-$take/markers.txt"
       mkdir -p "$takedir"
       : >"$markers"
+      wait_unpaused
       take_simulator $device
       udid=$take_udid
       record "$udid" "$takedir" "$markers" &
