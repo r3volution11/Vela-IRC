@@ -162,6 +162,17 @@ document.addEventListener('click', (event) => {
   else if (!area.value.includes(link)) area.value = (area.value.trimEnd() + '\n\n' + link).trimStart()
   area.dispatchEvent(new Event('input'))
 })
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-copy-from], [data-compose]')
+  if (!button) return
+  const text = document.getElementById(button.dataset.copyFrom || button.dataset.compose).value.trim()
+  if (button.dataset.compose) return void open('https://x.com/intent/post?text=' + encodeURIComponent(text), '_blank', 'noopener')
+  const was = button.textContent
+  let done = 'Copied'
+  try { await navigator.clipboard.writeText(text) } catch { done = 'Not copied' }
+  button.textContent = say.textContent = done
+  setTimeout(() => { button.textContent = was; say.textContent = '' }, 1500)
+})
 document.addEventListener('submit', (event) => {
   const button = event.submitter
   const version = event.target.closest('form[data-version]')

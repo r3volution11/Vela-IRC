@@ -22,7 +22,7 @@ export function setUp({ signedIn = true } = {}) {
   })
   const files = new Map<string, ArrayBuffer>()
   const env: Env = {
-    X_CLIENT_ID: 'id', X_CLIENT_SECRET: 'secret', MASTODON_TOKEN: 'token',
+    MASTODON_TOKEN: 'token',
     PICTURES: { get: async (key) => files.get(key) ?? null, put: async (key, value) => void files.set(key, value), delete: async (key) => void files.delete(key) },
     DB: { prepare, batch: (all) => Promise.all(all.map((one) => one.run())) },
   }
