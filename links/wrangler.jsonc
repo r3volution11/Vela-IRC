@@ -13,7 +13,7 @@
     { "pattern": "links.velairc.app", "custom_domain": true }
   ],
   // Every minute, send the posts that are due. Once a day, look for links
-  // whose page is gone, and use the X sign-in so it stays alive.
+  // whose page is gone, and check that Mastodon still lets Vela in.
   "triggers": { "crons": ["* * * * *", "17 9 * * *"] },
   "d1_databases": [
     {

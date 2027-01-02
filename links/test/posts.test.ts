@@ -4,8 +4,7 @@
 
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { LENGTH_SCRIPT, hasLink, postLength } from '../src/lengths.ts'
-import { xToken } from '../src/networks.ts'
+import { LENGTH_SCRIPT, postLength } from '../src/lengths.ts'
 import { publishDue } from '../src/publish.ts'
 import { writeSql } from '../tools/posts.mjs'
 import { setUp } from './setup.ts'
@@ -19,11 +18,6 @@ type Answer = Response | Error | (() => Response)
 function networks(answers: Record<string, Answer> = {}) {
   const asked: { to: string; body: any; headers: Headers }[] = []
   const usual: Record<string, () => Response> = {
-    'POST /2/tweets': () => Response.json({ data: { id: '123' } }, { status: 201 }),
-    'POST /2/media/upload': () => Response.json({ data: { id: '77' } }),
-    'POST /2/media/metadata': () => Response.json({ data: {} }),
-    'POST /2/oauth2/token': () => Response.json({ access_token: 'fresh', refresh_token: 'next', expires_in: 7200 }),
-    'GET /2/users/me': () => Response.json({ data: { username: 'VelaIRCApp' } }),
     'GET /api/v1/accounts/verify_credentials': () => Response.json({ username: 'VelaIRC' }),
     'POST /api/v2/media': () => Response.json({ id: '9' }),
     'GET /api/v1/media/9': () => Response.json({ id: '9' }),
@@ -41,15 +35,9 @@ function networks(answers: Record<string, Answer> = {}) {
 }
 
 type Site = ReturnType<typeof setUp>
-async function connect(site: Site) {
-  const start = await site.get(`${LINKS}/accounts/x/connect`, { headers: { 'sec-fetch-site': 'same-origin' } })
-  const state = new URL(start.headers.get('location')!).searchParams.get('state')
-  const end = await site.get(`${LINKS}/accounts/x/callback?code=c&state=${state}`)
-  await site.post([], '/accounts/mastodon/test')
-  return end
-}
-const version = (site: Site, network = 'x'): any => site.sqlite.prepare('SELECT * FROM versions WHERE network = ?').get(network)
-const write = (site: Site, text: string, action = 'save', more: [string, string][] = [], network = 'x') =>
+const connect = (site: Site) => site.post([], '/accounts/mastodon/test')
+const version = (site: Site, network = 'mastodon'): any => site.sqlite.prepare('SELECT * FROM versions WHERE network = ?').get(network)
+const write = (site: Site, text: string, action = 'save', more: [string, string][] = [], network = 'mastodon') =>
   site.post([['text', text], ['rev', String(version(site, network).rev)], ['action', action], ...more], `/post/1/${network}`)
 async function ready() {
   const site = setUp()
@@ -71,10 +59,10 @@ test('an approved post goes out once, when it’s due and not before', async () 
   assert.equal(net.asked.length, 0)
   await Promise.all([publishDue(site.env, later(61_000)), publishDue(site.env, later(61_500)), publishDue(site.env, later(62_000))])
   await publishDue(site.env, later(63_000))
-  assert.equal(net.count('POST /2/tweets'), 1)
-  assert.deepEqual(net.asked.at(-1)!.body, { text: 'Hi from Vela' })
+  assert.equal(net.count('POST /api/v1/statuses'), 1)
+  assert.deepEqual(net.asked.at(-1)!.body, { status: 'Hi from Vela', media_ids: [], visibility: 'public', language: 'en' })
   assert.equal(version(site).state, 'posted')
-  assert.equal(version(site).url, 'https://x.com/VelaIRCApp/status/123')
+  assert.equal(version(site).url, 'https://mastodon.social/@VelaIRC/5')
   assert.equal((await write(site, 'Changed')).status, 400)
   assert.equal(version(site).text, 'Hi from Vela')
 })
@@ -86,11 +74,11 @@ test('a draft is never sent, and any change takes the approval away', async () =
   await publishDue(site.env, later(1000))
   await write(site, 'Two', 'schedule', [['at', String(SOON())]])
   // As a tool working on the database would.
-  site.sqlite.exec("UPDATE versions SET text = 'Three' WHERE network = 'x'")
+  site.sqlite.exec("UPDATE versions SET text = 'Three' WHERE network = 'mastodon'")
   assert.equal(version(site).state, 'draft')
   await write(site, 'Four', 'schedule', [['at', String(SOON())]])
   // Even a change that gets around the page and the database's own rule.
-  site.sqlite.exec("DROP TRIGGER versions_unapprove; UPDATE versions SET text = 'Five' WHERE network = 'x'")
+  site.sqlite.exec("DROP TRIGGER versions_unapprove; UPDATE versions SET text = 'Five' WHERE network = 'mastodon'")
   await publishDue(site.env, later(61_000))
   assert.equal(version(site).state, 'draft')
   assert.equal(net.asked.length, 0)
@@ -99,21 +87,21 @@ test('a draft is never sent, and any change takes the approval away', async () =
 
 test('a refusal is told, and no answer is never tried again', async () => {
   const site = await ready()
-  networks({ 'POST /2/tweets': Response.json({ detail: 'Out of credits' }, { status: 402 }) })
+  networks({ 'POST /api/v1/statuses': Response.json({ detail: 'Out of credits' }, { status: 402 }) })
   await write(site, 'Hi', 'now')
   assert.equal(version(site).state, 'failed')
   assert.match(version(site).problem, /Out of credits/)
   for (const answer of [new Error('timeout'), new Response('', { status: 503 })]) {
-    const net = networks({ 'POST /2/tweets': answer })
+    const net = networks({ 'POST /api/v1/statuses': answer })
     await write(site, 'Hi again', 'now')
     assert.equal(version(site).state, 'unsure')
     await publishDue(site.env, later(5000))
-    assert.equal(net.count('POST /2/tweets'), 1)
+    assert.equal(net.count('POST /api/v1/statuses'), 1)
     assert.match(await (await site.get(`${LINKS}/`)).text(), /A post needs you/)
-    await site.post([['action', 'not-posted']], '/post/1/x')
+    await site.post([['action', 'not-posted']], '/post/1/mastodon')
     assert.equal(version(site).state, 'draft')
   }
-  site.sqlite.exec("UPDATE versions SET state = 'sending', claimed = 1 WHERE network = 'x'")
+  site.sqlite.exec("UPDATE versions SET state = 'sending', claimed = 1 WHERE network = 'mastodon'")
   const net = networks()
   await publishDue(site.env)
   assert.equal(version(site).state, 'unsure')
@@ -138,7 +126,7 @@ test('approving needs words that fit, a time to come, and an account', async () 
     assert.equal(version(site).state, 'draft')
   }
   await no('', SOON(), /nothing to post/)
-  await no('a'.repeat(283), SOON(), /3 over the limit/)
+  await no('a'.repeat(503), SOON(), /3 over the limit/)
   await no('Hi', Date.now() - 1000, /still to come/)
   await no('Hi', NaN, /still to come/)
   site.sqlite.exec("UPDATE accounts SET handle = ''")
@@ -149,7 +137,7 @@ test('saving over somebody else’s change is refused, and the words are kept', 
   const site = await ready()
   const old = String(version(site).rev)
   await write(site, 'Theirs')
-  const answer = await site.post([['text', 'Mine <b>'], ['rev', old], ['action', 'now']], '/post/1/x')
+  const answer = await site.post([['text', 'Mine <b>'], ['rev', old], ['action', 'now']], '/post/1/mastodon')
   assert.equal(answer.status, 400)
   assert.match(await answer.text(), /Mine &#60;b&#62;/)
   assert.equal(version(site).text, 'Theirs')
@@ -173,56 +161,24 @@ test('pictures go along with their descriptions, and are fixed once approved', a
   await write(site, 'Look', 'schedule', [['at', String(SOON())]])
   assert.equal((await send({ remove: id })).status, 400)
   await publishDue(site.env, later(61_000))
-  assert.deepEqual(net.asked.map((one) => one.to), ['POST /2/media/upload', 'POST /2/media/metadata', 'POST /2/tweets'])
-  assert.deepEqual(net.asked[1].body, { id: '77', metadata: { alt_text: { text: 'Vela on a Mac' } } })
-  assert.deepEqual(net.asked[2].body, { text: 'Look', media: { media_ids: ['77'] } })
-  net.asked.length = 0
-  await write(site, 'Look, Mastodon', 'now', [], 'mastodon')
+  assert.deepEqual(net.asked.map((one) => one.to), ['POST /api/v2/media', 'GET /api/v1/media/9', 'POST /api/v1/statuses'])
   assert.equal((net.asked[0].body as FormData).get('description'), 'Vela on a Mac')
-  assert.deepEqual(net.asked.at(-1)!.body, { status: 'Look, Mastodon', media_ids: ['9'], visibility: 'public', language: 'en' })
-  assert.equal(version(site, 'mastodon').url, 'https://mastodon.social/@VelaIRC/5')
+  assert.deepEqual(net.asked[2].body, { status: 'Look', media_ids: ['9'], visibility: 'public', language: 'en' })
 })
 
 test('a picture a network turns down means nothing is posted', async () => {
   const site = await ready()
   site.sqlite.exec("INSERT INTO pictures VALUES ('p', 1, 'image/png', 'Alt', 1)")
   site.files.set('p', new ArrayBuffer(4))
-  const net = networks({ 'POST /2/media/upload': new Response('', { status: 500 }) })
+  const net = networks({ 'POST /api/v2/media': new Response('', { status: 500 }) })
   await write(site, 'Look', 'now')
   assert.equal(version(site).state, 'failed')
-  assert.equal(net.count('POST /2/tweets'), 0)
-})
-
-test('only Vela’s own accounts can be connected, and the sign-in is stored encrypted', async () => {
-  const site = setUp()
-  networks({ 'GET /2/users/me': () => Response.json({ data: { username: 'somebody' } }), 'GET /api/v1/accounts/verify_credentials': () => Response.json({ username: 'somebody' }) })
-  assert.match(await (await connect(site)).text(), /That was @somebody/)
-  assert.deepEqual(site.sqlite.prepare('SELECT handle, tokens FROM accounts').all().map((one) => one.handle! + String(one.tokens)), ['', ''])
-  networks()
-  assert.equal((await connect(site)).headers.get('location'), '/accounts?told=connected')
-  const kept = String(site.sqlite.prepare("SELECT tokens FROM accounts WHERE network = 'x'").get()!.tokens)
-  assert.ok(kept.length > 40 && !kept.includes('fresh') && !atob(kept.split('.')[1]).includes('fresh'))
-  // A made-up or used state is refused, and another site can't start a sign-in.
-  assert.equal((await site.get(`${LINKS}/accounts/x/callback?code=c&state=`)).status, 400)
-  assert.equal((await site.get(`${LINKS}/accounts/x/connect`)).headers.get('location'), '/accounts')
-})
-
-test('the X sign-in is renewed by one request at a time', async () => {
-  const site = await ready()
-  const net = networks()
-  site.sqlite.exec("UPDATE accounts SET expires = 1 WHERE network = 'x'")
-  const got = await Promise.all([xToken(site.env), xToken(site.env), xToken(site.env)])
-  assert.deepEqual(got, ['fresh', 'fresh', 'fresh'])
-  assert.equal(net.count('POST /2/oauth2/token'), 1)
-  site.sqlite.exec("UPDATE accounts SET expires = 1 WHERE network = 'x'")
-  networks({ 'POST /2/oauth2/token': Response.json({ error_description: 'revoked' }, { status: 400 }) })
-  await assert.rejects(xToken(site.env), /revoked/)
-  assert.match(await (await site.get(`${LINKS}/`)).text(), /isn’t connected any more/)
+  assert.equal(net.count('POST /api/v1/statuses'), 0)
 })
 
 test('posts need the sign-in and their own origin, like the rest', async () => {
   const out = setUp({ signedIn: false })
-  for (const path of ['/posts', '/post/1', '/post/1/x', '/accounts', '/accounts/x/callback', '/picture/x']) {
+  for (const path of ['/posts', '/post/1', '/post/1/x', '/accounts', '/picture/x']) {
     assert.equal((await out.get(LINKS + path)).status, 403, path)
     assert.equal((await out.post([], path)).status, 403, path)
   }
@@ -235,7 +191,7 @@ test('a scheduled or posted post keeps its record, and a draft can be deleted', 
   const site = await ready()
   await write(site, 'Hi', 'schedule', [['at', String(SOON())]])
   assert.equal((await site.post([['action', 'delete']], '/post/1')).status, 400)
-  await site.post([['action', 'unschedule']], '/post/1/x')
+  await site.post([['action', 'unschedule']], '/post/1/mastodon')
   assert.equal((await site.post([['action', 'delete']], '/post/1')).status, 303)
   for (const table of ['posts', 'versions', 'history']) assert.equal(site.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get()!.n, 0)
 })
@@ -251,7 +207,6 @@ test('lengths are counted as the networks do, and the same on the page', () => {
     if (!text.startsWith('@')) assert.equal(postLength(text, 'x'), x, `${text} on X`)
     for (const network of ['x', 'mastodon']) assert.equal(onPage(text, network), postLength(text, network), text)
   }
-  assert.ok(hasLink('on velairc.app', 'x') && !hasLink('on velairc.app', 'mastodon') && !hasLink('e.g. this', 'x'))
 })
 
 test('the terminal tool drafts, and can’t touch what is approved', async () => {
@@ -260,8 +215,47 @@ test('the terminal tool drafts, and can’t touch what is approved', async () =>
   const made = site.sqlite.prepare("SELECT post, text, editor, state FROM versions WHERE network = 'x' ORDER BY post DESC").get()!
   assert.deepEqual({ ...made }, { post: 2, text: "Don't; DROP TABLE posts\n\nHi", editor: 'assistant', state: 'draft' })
   await write(site, 'Approved', 'schedule', [['at', String(SOON())]])
-  site.sqlite.exec(writeSql({ id: 1, x: 'Sneaky', mastodon: 'Draft' }))
+  site.sqlite.exec(writeSql({ id: 1, x: 'Draft', mastodon: 'Sneaky' }))
   assert.equal(version(site).text, 'Approved')
   assert.equal(version(site).state, 'approved')
-  assert.equal(version(site, 'mastodon').text, 'Draft')
+  assert.equal(version(site, 'x').text, 'Draft')
+})
+
+test('only Vela’s own account can be connected, and a hiccup doesn’t disconnect it', async () => {
+  const site = setUp()
+  const known = () => site.sqlite.prepare('SELECT handle, problem FROM accounts').get() as { handle: string; problem: string }
+  const who = 'GET /api/v1/accounts/verify_credentials'
+  networks({ [who]: Response.json({ username: 'somebody' }) })
+  await connect(site)
+  assert.equal(known().handle, '')
+  assert.match(known().problem, /This is @somebody/)
+  networks()
+  await connect(site)
+  assert.deepEqual({ ...known() }, { handle: 'VelaIRC', problem: '' })
+  for (const hiccup of [new Error('timeout'), new Response('', { status: 502 })]) {
+    networks({ [who]: hiccup })
+    await connect(site)
+    assert.equal(known().handle, 'VelaIRC')
+  }
+  networks({ [who]: Response.json({ error: 'revoked' }, { status: 401 }) })
+  await connect(site)
+  assert.equal(known().handle, '')
+  assert.match(await (await site.get(`${LINKS}/`)).text(), /isn’t connected any more/)
+})
+
+test('X is posted by hand, and never from here', async () => {
+  const site = await ready()
+  const net = networks()
+  const x = (text: string, action: string, more: [string, string][] = []) => write(site, text, action, more, 'x')
+  for (const action of ['now', 'schedule']) assert.equal((await x('Hi', action, [['at', String(SOON())]])).status, 404)
+  site.sqlite.exec("UPDATE versions SET text = 'Hi' WHERE network = 'x'; UPDATE versions SET state = 'approved', approved = '[\"Hi\",[]]', due = 1 + " + Date.now() + " WHERE network = 'x'")
+  await publishDue(site.env, later(1000))
+  assert.equal(version(site, 'x').state, 'failed')
+  assert.equal((await x('Hi', 'by-hand', [['url', 'https://x.com/somebody/status/1']])).status, 400)
+  await x('Hi', 'by-hand', [['url', 'https://x.com/VelaIRCApp/status/12?s=20']])
+  assert.equal(version(site, 'x').state, 'posted')
+  assert.equal(version(site, 'x').url, 'https://x.com/VelaIRCApp/status/12')
+  await site.post([['action', 'undo']], '/post/1/x')
+  assert.equal(version(site, 'x').state, 'draft')
+  assert.equal(net.asked.length, 0)
 })

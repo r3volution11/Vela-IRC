@@ -6,7 +6,7 @@
 // admin.ts has already checked the sign-in, and where a form came from.
 
 import { LIMITS, postLength } from './lengths.ts'
-import { ACCOUNTS, account, finishX, isSetUp, startX, testAccount } from './networks.ts'
+import { ACCOUNTS, account, isSetUp, testAccount } from './networks.ts'
 import { fingerprint, picturesOf, publish } from './publish.ts'
 import type { Version } from './publish.ts'
 import { cleanCampaign, cleanSlug } from './rules.ts'
@@ -37,7 +37,7 @@ export async function social(request: Request, env: Env, ctx: Context, parts: st
     if (!data) return missing()
     return new Response(data, { headers: { 'Content-Type': picture!.type, 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } })
   }
-  if (place === 'accounts') return accounts(request, env, url, rest, more, form)
+  if (place === 'accounts') return accounts(env, url, rest, more, form)
   if (place !== 'post' || !/^\d{1,9}$/.test(rest)) return null
 
   const id = Number(rest)
@@ -167,7 +167,12 @@ async function changeVersion(env: Env, ctx: Context, post: Post, network: string
     await only("state = 'draft', problem = '', due = 0 WHERE post = ? AND network = ? AND state = 'unsure'")
     return back('saved')
   }
-  if (action !== 'save' && action !== 'schedule' && action !== 'now') return missing()
+  const { auto, page } = ACCOUNTS[network]
+  if (action === 'undo' && !auto) {
+    await only("state = 'draft', posted = 0, url = '' WHERE post = ? AND network = ? AND state = 'posted'")
+    return back('saved')
+  }
+  if (action !== 'save' && !(auto ? ['schedule', 'now'] : ['by-hand']).includes(String(action))) return missing()
 
   // Approving covers what was on the screen, so what was typed is saved first,
   // and only over the version it was typed from.
@@ -180,6 +185,13 @@ async function changeVersion(env: Env, ctx: Context, post: Post, network: string
   ).bind(typed, typed, typed, now, post.id, network, Number(form.get('rev'))).first<{ rev: number }>()
   if (!saved) return no('this changed somewhere else since you opened it, so nothing was saved. What you typed is still here; compare it with Earlier Versions, then save again.')
   if (action === 'save') return back('saved')
+  if (action === 'by-hand') {
+    if (!typed) return no('there’s nothing here to have posted.')
+    const where = text(form, 'url', 300).replace(/[?#].*$/, '')
+    if (where && !new RegExp(`^https://(?:www\\.)?(?:x|twitter)\\.com/${ACCOUNTS[network].handle}/status/\\d+/?$`, 'i').test(where)) return no(`that isn’t the address of a post by @${ACCOUNTS[network].handle}. The text is saved.`)
+    await only("state = 'posted', posted = ?, url = ? WHERE post = ? AND network = ? AND state = 'draft'", now, where || page)
+    return back('saved')
+  }
 
   const length = postLength(typed, network)
   const pictures = await picturesOf(env, post.id)
@@ -205,28 +217,16 @@ async function changeVersion(env: Env, ctx: Context, post: Post, network: string
 
 async function accountStates(env: Env): Promise<AccountState[]> {
   return Promise.all(
-    NETWORK_IDS.map(async (network) => {
+    NETWORK_IDS.filter((network) => ACCOUNTS[network].auto).map(async (network) => {
       const known = await account(env, network)
       return { network, setUp: isSetUp(env, network), handle: known?.handle ?? '', problem: known?.problem ?? '' }
     }),
   )
 }
 
-async function accounts(request: Request, env: Env, url: URL, rest: string, more: string, form: FormData | null): Promise<Response | null> {
+async function accounts(env: Env, url: URL, rest: string, more: string, form: FormData | null): Promise<Response> {
   if (!rest && !form) return accountsPage(await accountStates(env), url.searchParams.get('told'))
-  if (rest === 'x' && more === 'connect' && !form) {
-    // A link, because a form here may not lead to another site. It only works from this page.
-    if (request.headers.get('sec-fetch-site') !== 'same-origin' || !isSetUp(env, 'x')) return go('/accounts')
-    return go(await startX(env))
-  }
-  if (rest === 'x' && more === 'callback' && !form) {
-    const problem = await finishX(env, url.searchParams)
-    return problem ? accountsPage(await accountStates(env), null, problem) : go('/accounts?told=connected')
-  }
-  if (NETWORK_IDS.includes(rest) && more === 'test' && form) {
-    if (!isSetUp(env, rest)) return go('/accounts')
-    await testAccount(env, rest)
-    return go('/accounts?told=tested')
-  }
-  return missing()
+  if (rest !== 'mastodon' || more !== 'test' || !form) return missing()
+  if (isSetUp(env, rest)) await testAccount(env)
+  return go('/accounts?told=tested')
 }

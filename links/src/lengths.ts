@@ -11,10 +11,6 @@ const LINK = /https?:\/\/[^\s]*[^\s.,;:!?)\]]/gi
 /** X also makes a link of a bare address, such as velairc.app. */
 const BARE = /(?<![\w@./-])(?:[a-z0-9-]+\.)+(?:app|com|net|org|io|dev|chat|me|social|tv|co)(?![\w-])(?:\/[^\s]*[^\s.,;:!?)\]])?/gi
 
-export function hasLink(text: string, network: string): boolean {
-  return text.search(LINK) >= 0 || (network === 'x' && text.search(BARE) >= 0)
-}
-
 export function postLength(text: string, network: string): number {
   const link = 'x'.repeat(23)
   let plain = text.trim().replace(LINK, link)

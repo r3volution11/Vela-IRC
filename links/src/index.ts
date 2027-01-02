@@ -9,7 +9,7 @@
 import { admin } from './admin.ts'
 import { checkDestinations } from './check.ts'
 import { HOME, cleanSlug, looksLikeBot, target, today } from './rules.ts'
-import { xToken } from './networks.ts'
+import { isSetUp, testAccount } from './networks.ts'
 import { publishDue } from './publish.ts'
 import type { Context, Env, Link } from './types.ts'
 
@@ -60,12 +60,11 @@ export default {
     if (new URL(request.url).hostname === ADMIN_HOST) return admin(request, env, ctx)
     return follow(request, env, ctx)
   },
-  /** Every minute: send the posts that are due. Once a day: see that the links and X still work. */
+  /** Every minute: send the posts that are due. Once a day: see that the links and Mastodon still work. */
   async scheduled(event: { cron: string }, env: Env): Promise<void> {
     if (event.cron === EVERY_MINUTE) return publishDue(env)
     await checkDestinations(env)
-    // Using the X sign-in every day keeps it alive, and shows a broken one
-    // on the Accounts page before a post needs it.
-    await xToken(env, 86_400_000).catch(() => undefined)
+    // A key that stopped working shows on the front page before a post needs it.
+    if (isSetUp(env, 'mastodon')) await testAccount(env)
   },
 }

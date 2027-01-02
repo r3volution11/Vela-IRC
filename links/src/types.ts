@@ -19,9 +19,7 @@ export interface Env {
     put(key: string, value: ArrayBuffer): Promise<void>
     delete(key: string): Promise<void>
   }
-  /** Secrets, set with `wrangler secret put`. Posting is off without them. */
-  X_CLIENT_ID?: string
-  X_CLIENT_SECRET?: string
+  /** A secret, set with `wrangler secret put`. Posting is off without it. */
   MASTODON_TOKEN?: string
 }
 
