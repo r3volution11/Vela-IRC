@@ -42,8 +42,8 @@
 # in a Simulator that has already played a take. So the script sets up one
 # Simulator for each device (Dark, standard text, the iPad's Full Screen
 # Apps), shuts it down, and plays each test in a clone of it, booted for
-# that take (and given VELA_PREVIEW_BOOT_SETTLE seconds, 20, to settle) and
-# deleted after. Each shot goes through website/scripts/video-tools/
+# that take (and left to go quiet, as quiet_simulator says) and deleted
+# after. Each shot goes through website/scripts/video-tools/
 # cadence.zsh, the site's gate, and a test plays again in a new clone, up
 # to VELA_PREVIEW_TAKES takes (6), until each of its shots has passed in
 # one take; each shot keeps its own. A shot that freezes at the same
@@ -260,7 +260,30 @@ take_simulator() {
   xcrun simctl bootstatus "$take_udid" -b >/dev/null
   system_defaults "$take_udid"
   status_bar "$take_udid"
-  sleep ${VELA_PREVIEW_BOOT_SETTLE:-20}
+  quiet_simulator "$take_udid"
+}
+# quiet_simulator <udid>: waits until the Simulator's own processes (the
+# children of its launchd_sim) together use under VELA_PREVIEW_SIM_QUIET
+# percent of a core (40) for three checks in a row, 2 s apart, for up to
+# VELA_PREVIEW_BOOT_SETTLE seconds (120). Every boot, a clone's too, runs
+# 30 to 40 seconds of work at 10 to 15 cores after bootstatus says it's
+# ready (Shortcuts, wallpaper posters, Spotlight), and a take recorded
+# through it drops more frames.
+quiet_simulator() {
+  local udid=$1 limit=${VELA_PREVIEW_BOOT_SETTLE:-120} most=${VELA_PREVIEW_SIM_QUIET:-40}
+  local start=$EPOCHSECONDS quiet=0 sim cpu
+  sim=$(ps -Ao pid=,command= | awk -v u="$udid" '$2 ~ /launchd_sim$/ && index($0, u) { print $1; exit }')
+  [[ -n $sim ]] || { sleep 20; return 0 }
+  while (( EPOCHSECONDS - start < limit )); do
+    cpu=$(ps -Ao ppid=,%cpu= | awk -v p="$sim" '$1 == p { s += $2 } END { printf "%.0f", s }')
+    if (( cpu < most )); then
+      (( ++quiet < 3 )) || { echo "  Simulator quiet after $(( EPOCHSECONDS - start )) s."; return 0 }
+    else
+      quiet=0
+    fi
+    sleep 2
+  done
+  echo "  Simulator still at ${cpu}% after $limit s; recording anyway." >&2
 }
 # drop_simulator <device> <udid>: after a take, deletes its clone, or puts a
 # Simulator of yours back to how the takes start.
