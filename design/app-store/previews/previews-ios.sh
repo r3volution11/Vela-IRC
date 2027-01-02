@@ -272,7 +272,7 @@ take_simulator() {
 quiet_simulator() {
   local udid=$1 limit=${VELA_PREVIEW_BOOT_SETTLE:-120} most=${VELA_PREVIEW_SIM_QUIET:-40}
   local start=$EPOCHSECONDS quiet=0 sim cpu
-  sim=$(ps -Ao pid=,command= | awk -v u="$udid" '$2 ~ /launchd_sim$/ && index($0, u) { print $1; exit }')
+  sim=$(ps -Ao pid=,command= | awk -v u="$udid" '!found && $2 ~ /launchd_sim$/ && index($0, u) { print $1; found = 1 }')
   [[ -n $sim ]] || { sleep 20; return 0 }
   while (( EPOCHSECONDS - start < limit )); do
     cpu=$(ps -Ao ppid=,%cpu= | awk -v p="$sim" '$1 == p { s += $2 } END { printf "%.0f", s }')
