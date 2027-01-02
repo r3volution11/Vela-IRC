@@ -344,7 +344,7 @@ velairc.app uses Google Analytics, and Cloudflare Web Analytics beside it for pa
 
 ### Short Links
 
-The links in Vela's posts, such as `https://go.velairc.app/hi-x`, are a small Cloudflare Worker in [`links/`](links/README.md). It keeps **one total per link per day**, how many of those scanned its QR code, and a second total for bots, and nothing about who clicked: no address, browser, country, time or cookie. Keep it that way. They're for posts only: the app and the site's own pages link straight to where they're going.
+The links in Vela's posts, such as `https://go.velairc.app/hi-x`, are a small Cloudflare Worker in [`links/`](links/README.md). It keeps **one total per link per day**, how many of those scanned its QR code, and a second total for bots, and nothing about who clicked: no address, browser, country, time or cookie. Keep it that way. The same private page writes and schedules Vela's own posts, and only the maintainer approves one. The links are for posts only: the app and the site's own pages link straight to where they're going.
 
 ## Writing for Mac, iPhone and iPad
 

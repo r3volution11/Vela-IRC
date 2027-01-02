@@ -46,12 +46,12 @@ const trouble = (link: Link) =>
 const option = (value: string | number, label: string, chosen: string | number) =>
   html`<option value="${value}"${value === chosen ? html` selected` : ''}>${label}</option>`
 
-function page(title: string, here: string, body: Safe, status = 200): Response {
+export function page(title: string, here: string, body: Safe, status = 200): Response {
   const item = (to: string, label: string) => html`<a href="${to}"${to === here ? html` aria-current="page"` : ''}>${label}</a>`
   const out = html`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${title} · Vela Links</title><style>${new Safe(STYLES)}</style><script src="/app.js" defer></script></head>
-<body><header><strong>Vela Links</strong><nav aria-label="Main">${item('/', 'Links')}${item('/campaigns', 'Campaigns')}<a class="button main" href="/new"${here === '/new' ? html` aria-current="page"` : ''}>New Link</a></nav></header>
+<body><header><strong>Vela Links</strong><nav aria-label="Main">${item('/', 'Links')}${item('/campaigns', 'Campaigns')}${item('/posts', 'Posts')}${item('/accounts', 'Accounts')}<a class="button main" href="/new"${here === '/new' ? html` aria-current="page"` : ''}>New Link</a></nav></header>
 <main>${body}</main><div id="say" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden"></div></body></html>`
   return new Response(out.text, {
     status,
@@ -79,7 +79,7 @@ function tiles(links: Row[], days: number): Safe {
 <div><dt>Bots ever</dt><dd>${number(sum('bots'))}</dd><dd class="soft">Previews and programs, not in the clicks</dd></div></dl>`
 }
 
-export function listPage(shown: Row[], all: Row[], filters: Filters, query: URLSearchParams): Response {
+export function listPage(shown: Row[], all: Row[], filters: Filters, query: URLSearchParams, needs = { posts: 0, accounts: 0 }): Response {
   // Only links that exist, so an address can't put words on this page.
   const made = all.filter((link) => query.getAll('made').includes(link.slug)).reverse()
   const broken = all.filter((link) => link.enabled && isBroken(link)).length
@@ -91,6 +91,7 @@ export function listPage(shown: Row[], all: Row[], filters: Filters, query: URLS
 ${told(query.get('told'))}
 ${made.length ? html`<div class="note" role="status"><p><strong>Created</strong></p>${made.map((link) => html`<p><a class="short" href="/link/${link.slug}">go.velairc.app/${link.slug}</a> ${copy(link)} ${link.source ? `for ${placeLabel(link.source)}` : ''}</p>`)}<p><a href="/new?from=${made[0].slug}">Make Another Like This</a></p></div>` : ''}
 ${broken && filters.show !== 'broken' ? html`<p class="note bad">${broken === 1 ? 'One link leads' : `${broken} links lead`} to a page that isn’t working. <a href="/?show=broken">Show ${broken === 1 ? 'It' : 'Them'}</a></p>` : ''}
+${needs.posts ? html`<p class="note bad">${needs.posts === 1 ? 'A post needs' : `${needs.posts} posts need`} you. <a href="/posts">See Posts</a></p>` : ''}${needs.accounts ? html`<p class="note bad">An account isn’t connected any more, so nothing can post there. <a href="/accounts">See Accounts</a></p>` : ''}
 ${tiles(shown, filters.days)}
 <form class="filters" method="get" role="search">
 <label>Search<input type="search" name="q" value="${filters.q}" autocapitalize="none"></label>

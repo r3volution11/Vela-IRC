@@ -12,8 +12,9 @@
     { "pattern": "go.velairc.app", "custom_domain": true },
     { "pattern": "links.velairc.app", "custom_domain": true }
   ],
-  // Once a day, look for links whose page is gone.
-  "triggers": { "crons": ["17 9 * * *"] },
+  // Every minute, send the posts that are due. Once a day, look for links
+  // whose page is gone, and use the X sign-in so it stays alive.
+  "triggers": { "crons": ["* * * * *", "17 9 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -22,6 +23,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // The pictures in posts.
+  "kv_namespaces": [{ "binding": "PICTURES", "id": "aeea6000c3bf44c98701a26c11ca6521" }],
   // Only for `npm run dev`: who Cloudflare Access would say is signed in.
   "access": { "dev": { "aud": "local", "identity": { "email": "dev@example.com" } } }
 }

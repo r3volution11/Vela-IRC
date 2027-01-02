@@ -9,8 +9,12 @@
 import { admin } from './admin.ts'
 import { checkDestinations } from './check.ts'
 import { HOME, cleanSlug, looksLikeBot, target, today } from './rules.ts'
+import { xToken } from './networks.ts'
+import { publishDue } from './publish.ts'
 import type { Context, Env, Link } from './types.ts'
 
+/** As in wrangler.jsonc. */
+const EVERY_MINUTE = '* * * * *'
 const ADMIN_HOST = 'links.velairc.app'
 
 /** Never cached, so every click is counted and an edited link works at once. */
@@ -56,8 +60,12 @@ export default {
     if (new URL(request.url).hostname === ADMIN_HOST) return admin(request, env, ctx)
     return follow(request, env, ctx)
   },
-  /** Once a day: do the links still lead to a page? */
-  async scheduled(_event: unknown, env: Env): Promise<void> {
+  /** Every minute: send the posts that are due. Once a day: see that the links and X still work. */
+  async scheduled(event: { cron: string }, env: Env): Promise<void> {
+    if (event.cron === EVERY_MINUTE) return publishDue(env)
     await checkDestinations(env)
+    // Using the X sign-in every day keeps it alive, and shows a broken one
+    // on the Accounts page before a post needs it.
+    await xToken(env, 86_400_000).catch(() => undefined)
   },
 }
