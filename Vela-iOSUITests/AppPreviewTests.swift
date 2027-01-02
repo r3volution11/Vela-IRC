@@ -310,15 +310,6 @@ final class AppPreviewTests: XCTestCase {
 
     private var composer: XCUIElement { app.textViews["composer"] }
 
-    /// On iPhone, Commands… from #vela's name, touched and held: the
-    /// title is one button with the member count ("#vela, 10 members").
-    private func openCommandsFromName() {
-        let title = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '#vela' AND label CONTAINS 'members'")).firstMatch
-        wait(for: title)
-        title.press(forDuration: 1.2)
-        tap(menuItem("Commands…"), then: 1.0)
-    }
-
     /// On iPhone, the sidebar's panel, by its button.
     private func showSidebar(then seconds: TimeInterval = 0.9) {
         guard !isPad else { return }
@@ -521,25 +512,8 @@ final class AppPreviewTests: XCTestCase {
             return
         }
         launch(["--palette", "commands"])
-        let field = app.textFields["Search or Commands"].firstMatch
-        wait(for: field, 40)
-        pause(2)
-        // Tabs on Top and back to Sidebar, unrecorded, then Commands… again
-        // from the conversation's name: the first switch to Tabs on Top
-        // takes longest (78 ms on an iPhone 15 Pro, about 51 ms after; in
-        // the Simulator, about 0.2 s, much of it Swift's conformance
-        // lookups, which a device has precomputed), and every take showed
-        // the old layout that long after the card closed.
-        typeInPalette("Search or Commands", "tabs on")
-        pause(0.6)
-        tap(topmost(startingWith: "Layout: Tabs on Top"), then: 1.5)
-        openCommandsFromName()
-        typeInPalette("Search or Commands", "sidebar")
-        pause(0.6)
-        tap(topmost(startingWith: "Layout: Sidebar"), then: 3)
-        openCommandsFromName()
-        wait(for: field)
-        pause(2)
+        wait(for: app.textFields["Search or Commands"].firstMatch, 40)
+        pause(3)
         record("2-2-commands")
         typeInPalette("Search or Commands", "tabs on")
         pause(1.2)
