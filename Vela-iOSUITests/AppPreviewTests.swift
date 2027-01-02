@@ -662,6 +662,17 @@ final class AppPreviewTests: XCTestCase {
         tap(toggle, then: 0)
         finish(hold: 2)
 
+        if isPad {
+            // Down the page and back, unrecorded, at the shot's own pace
+            // and with no flick, so it comes back to the top and no
+            // further: the first time Settings That Sync's rows came into
+            // view, the list stopped for 0.15–0.23 s mid-drag in every
+            // take. (The iPhone's shot didn't stall.)
+            drag(from: (0.5, 0.8), to: (0.5, 0.25), speed: 400, hold: 0.3)
+            pause(0.8)
+            drag(from: (0.5, 0.25), to: (0.5, 0.8), speed: 400, hold: 0.3)
+            pause(1.5)
+        }
         record("3-2-choose", settle: Pace.carryOn)
         // Far enough for both switches to show whole.
         drag(from: (0.5, 0.8), to: (0.5, 0.25), speed: 400, hold: 0.3)
