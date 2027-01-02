@@ -294,7 +294,8 @@ struct ChannelTab: View {
             // Over the name when the glyph gave way: the × hides the
             // letters under it. Only an unselected tab is ever trimmed.
             backing: context.isSelected ? nil : palette.liftBacking + [palette.hoverFill],
-            help: closeTitle
+            help: closeTitle,
+            select: onSelect
         ) {
             // A tap where the glyph was, with no pointer to show the ×
             // first, is on the name: it selects.
@@ -544,10 +545,15 @@ struct TabCloseSlot: View {
     var backing: [String]?
     /// The ×'s tooltip: what it does.
     var help = "Close Tab"
+    /// A tap with no pointer on the slot, so no × to see: a finger on the
+    /// tab's # or avatar selects the tab, like one anywhere else on it
+    /// (#308). It asked to leave the channel, and closed a private
+    /// conversation outright.
+    let select: () -> Void
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(action: press) {
             ZStack {
                 if isHovering {
                     closeMark
@@ -562,6 +568,13 @@ struct TabCloseSlot: View {
         .onHover { isHovering = $0 }
         .animation(.easeOut(duration: 0.1), value: isHovering)
         .help(help)
+    }
+
+    private func press() {
+        #if os(iOS)
+        if !isHovering { return select() }
+        #endif
+        action()
     }
 
     private var closeMark: some View {

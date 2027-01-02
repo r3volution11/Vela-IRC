@@ -179,6 +179,7 @@ private struct EmptyTileTab: View {
                         isHovering: $isSlotHovered,
                         foreground: isSelected ? palette.selectedText : palette.unreadText,
                         help: "Close Tile",
+                        select: onSelect,
                         action: onClose
                     )
                 }
