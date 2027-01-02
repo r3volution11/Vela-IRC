@@ -31,25 +31,37 @@
 # however it ends; it never opens Simulator.app or touches another
 # Simulator, and never takes the focus. The status bar reads 9:41 with a
 # full battery and full bars, and the demo's clock starts at 9:41 too. The
-# iPad is in landscape, set to Full Screen Apps. The iPhone and the iPad
-# record side by side. Needs ffmpeg (`brew install ffmpeg`) and Xcode with
-# an iOS Simulator runtime; the demo's media is bundled with the app, so
-# no network.
+# iPad is in landscape, set to Full Screen Apps. Needs ffmpeg (`brew
+# install ffmpeg`) and Xcode with an iOS Simulator runtime; the demo's
+# media is bundled with the app, so no network.
+#
+# Each take plays in a Simulator of its own. Now and then the Simulator
+# drops frames from its recording for a tenth of a second or more: as a
+# menu opens, a palette comes in or a drag ends, while Vela and the
+# Simulator's renderer go on drawing (#307). It drops them far more often
+# in a Simulator that has already played a take. So the script sets up one
+# Simulator for each device (Dark, standard text, the iPad's Full Screen
+# Apps), shuts it down, and plays each test in a clone of it, booted for
+# that take (and given VELA_PREVIEW_BOOT_SETTLE seconds, 20, to settle) and
+# deleted after. Each shot goes through website/scripts/video-tools/
+# cadence.zsh, the site's gate, and a test whose shots don't all pass plays
+# again in a new clone, up to VELA_PREVIEW_TAKES takes (6). When none
+# passes, the take with the fewest freezes is kept, and the test is listed
+# at the end. Every take stays in build/app-store/previews/takes/<device>/
+# <test>-<take>/, to compare; the next run of that test clears its own. The
+# iPhone and the iPad record one after the other (VELA_PREVIEW_PARALLEL=1
+# records them side by side: quicker, and choppier).
 #
 # Before the first take, the Mac settles: a Simulator is busy for its
 # first minutes after it boots, and so is a Mac running other Simulators
-# or VMs, and takes recorded then come out choppy. So the script waits
-# until the 1-minute load is under the Mac's number of cores
-# (VELA_PREVIEW_QUIET_LOAD), for up to 20 minutes
+# or VMs. So the script waits until the 1-minute load is under the Mac's
+# number of cores (VELA_PREVIEW_QUIET_LOAD), for up to 20 minutes
 # (VELA_PREVIEW_SETTLE_MINUTES, 0 doesn't wait), and then records anyway.
-# Each shot it records goes through website/scripts/video-tools/cadence.zsh,
-# the site's gate, and the choppy ones are listed at the end to record
-# again (they're kept, to compare takes).
 #
 # While working on a shot: VELA_PREVIEW_IPHONE=<udid> or
-# VELA_PREVIEW_IPAD=<udid> reuses a booted Simulator of yours (its
-# settings are changed as above, and put back to Dark, standard text and
-# Increase Contrast off), VELA_PREVIEW_NO_BUILD=1 skips the build, and
+# VELA_PREVIEW_IPAD=<udid> plays every take in a booted Simulator of yours
+# (its settings are changed as above, and put back to Dark, standard text
+# and Increase Contrast off after each take), VELA_PREVIEW_NO_BUILD=1 skips the build, and
 # VELA_PREVIEW_PEEK=<folder> has the tests save screenshots and
 # accessibility trees there, and VELA_PREVIEW_NO_COMPOSE=1 records
 # without making the previews. VELA_PREVIEW_SHEETS=<folder> saves a contact
@@ -111,10 +123,24 @@ if (( compose_only )); then compose; exit; fi
 work="$(mktemp -d -t vela-previews)"
 created=()                   # the Simulators this run made, by UDID
 jobs_started=()
+# ours: the UDIDs of every Simulator this run made, the takes' clones with
+# them (with VELA_PREVIEW_PARALLEL, a device's clones are made in a job of
+# its own, so created doesn't list them): each is named "Vela Previews …
+# (<this run's pid>)".
+ours() {
+  xcrun simctl list devices -j 2>/dev/null | python3 -I -c '
+import json, sys
+suffix = " (" + sys.argv[1] + ")"
+for devices in json.load(sys.stdin)["devices"].values():
+    for d in devices:
+        if d["name"].startswith("Vela Previews ") and d["name"].endswith(suffix):
+            print(d["udid"])
+' "$$"
+}
 cleanup() {
   (( ${#jobs_started} )) && kill "${jobs_started[@]}" 2>/dev/null || true
   pkill -INT -f "recordVideo.*$work" 2>/dev/null || true
-  for udid in "${created[@]}"; do
+  for udid in "${created[@]}" ${(f)"$(ours)"}; do
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl delete "$udid" >/dev/null 2>&1 || true
   done
@@ -203,7 +229,35 @@ for device in "${devices[@]}"; do
   fi
   system_defaults "$udid"
   status_bar "$udid"
+  # A Simulator this run made is the one each take's clone is made from,
+  # and a Simulator is cloned shut down.
+  (( ! ${created[(Ie)$udid]} )) || xcrun simctl shutdown "$udid"
 done
+
+# take_simulator <device>: sets take_udid to the Simulator for one take: a
+# clone of the device's Simulator, booted, with the status bar and settings
+# set again, or the Simulator of yours VELA_PREVIEW_IPHONE/IPAD gives.
+take_simulator() {
+  local device=$1 template=${udids[$1]}
+  take_udid=$template
+  (( ${created[(Ie)$template]} )) || return 0
+  take_udid=$(xcrun simctl clone "$template" "Vela Previews $device take ($$)")
+  xcrun simctl boot "$take_udid"
+  xcrun simctl bootstatus "$take_udid" -b >/dev/null
+  system_defaults "$take_udid"
+  status_bar "$take_udid"
+  sleep ${VELA_PREVIEW_BOOT_SETTLE:-20}
+}
+# drop_simulator <device> <udid>: after a take, deletes its clone, or puts a
+# Simulator of yours back to how the takes start.
+drop_simulator() {
+  if [[ $2 == ${udids[$1]} ]]; then
+    system_defaults "$2"
+  else
+    xcrun simctl shutdown "$2" >/dev/null 2>&1 || true
+    xcrun simctl delete "$2" >/dev/null 2>&1 || true
+  fi
+}
 
 # settle: waits for the Mac to quiet down (the header says why).
 settle() {
@@ -281,52 +335,96 @@ record() {
   done
 }
 
-# run_device <device>: runs the tests while recording their shots.
-run_device() {
-  local device=$1 udid=${udids[$1]} dir="$shots_dir/$1" markers="$work/$1-markers.txt" only=() test
-  mkdir -p "$dir"
-  : >"$markers"
-  for test in "${tests[@]}"; do only+=("-only-testing:Vela-iOSUITests/AppPreviewTests/$test"); done
-  record "$udid" "$dir" "$markers" &
-  local recorder_job=$!
-  if ! TEST_RUNNER_VELA_APP_PREVIEWS=1 TEST_RUNNER_VELA_VIDEO_MARKERS="$markers" \
-      TEST_RUNNER_VELA_PREVIEW_PEEK="${VELA_PREVIEW_PEEK:-}" TEST_RUNNER_VELA_MOON_DATE="${VELA_MOON_DATE:-}" xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
-      -configuration "$configuration" -destination "id=$udid" -derivedDataPath "$derived" \
-      -resultBundlePath "$work/$device.xcresult" "${only[@]}" test-without-building >"$out/tests-$device.log" 2>&1; then
-    echo "$device: a test failed (see $out/tests-$device.log)" >&2
-    grep -E "error:|Test Case .* failed" "$out/tests-$device.log" | head -20 >&2 || true
-  fi
-  print -r -- "- finished 0" >>"$markers"
-  wait $recorder_job 2>/dev/null || true
-  system_defaults "$udid"
-  check_shots "$device" "$dir"
-}
-
-# check_shots <device> <folder>: each shot this run recorded, through the
-# site's cadence gate, with held_shots' stills excused. "Late" isn't
-# judged: with #vela's Moon held, a shot that's still but for the typing
-# dots is mostly late by their own rhythm, so hitches and freezes decide.
-check_shots() {
-  local device=$1 dir=$2 f shot choppy=() held=()
-  for f in "$dir"/*.mp4(N); do
-    [[ $f -nt $work/started ]] || continue
+# gate_take <device> <folder>: the shots of one take through the site's
+# cadence gate, with held_shots' stills excused. "Late" isn't judged: with
+# #vela's Moon held, a shot that's still but for the typing dots is mostly
+# late by their own rhythm, so hitches and freezes decide. Returns 0 when
+# the take has shots and they all pass, and sets take_freezes to their
+# freezes in all.
+gate_take() {
+  local device=$1 dir=$2 f shot report passed=1 held=()
+  local shots=("$dir"/*.mp4(N))
+  take_freezes=0
+  (( ${#shots} )) || return 1
+  for f in "${shots[@]}"; do
     shot=${f:t:r} held=()
     if (( ${held_shots[(Ie)$shot]} )) && [[ -s $dir/$shot.sims ]]; then held=(--held "$dir/$shot.sims"); fi
-    print -rn -- "$device "
     # --max-late 100: where the only motion is the typing dots, "late"
     # measures their rhythm, not choppiness; hitches and freezes still
     # catch a choppy shot.
-    zsh "$root/website/scripts/video-tools/cadence.zsh" --max-late 100 "${held[@]}" "$f" || choppy+=($shot)
+    report=$(zsh "$root/website/scripts/video-tools/cadence.zsh" --max-late 100 "${held[@]}" "$f") || passed=0
+    print -r -- "$device $report"
+    [[ $report =~ '([0-9]+) freezes' ]] && (( take_freezes += match[1] ))
   done
-  (( ${#choppy} == 0 )) || echo "$device: too choppy, record again when the Mac is quieter: ${choppy[*]}" >&2
+  (( passed ))
+}
+
+# run_device <device>: plays each test in a Simulator of its own while
+# recording its shots, and again in a new one, up to VELA_PREVIEW_TAKES
+# takes, while any shot is choppy (the header says why). The take that
+# passes, or else the one with the fewest freezes, goes to the shots.
+run_device() {
+  local device=$1 dir="$shots_dir/$1" takes=${VELA_PREVIEW_TAKES:-6} test take takedir markers
+  local udid recorder_job tested best best_freezes passed f shot choppy=() recorded=() stale=()
+  mkdir -p "$dir"
+  for test in "${tests[@]}"; do
+    stale=("$out/takes/$device/$test"-*(N))
+    (( ! ${#stale} )) || rm -rf "${stale[@]}"
+    best="" best_freezes=-1 passed=0
+    for take in {1..$takes}; do
+      takedir="$out/takes/$device/$test-$take" markers="$out/takes/$device/$test-$take/markers.txt"
+      mkdir -p "$takedir"
+      : >"$markers"
+      take_simulator $device
+      udid=$take_udid
+      record "$udid" "$takedir" "$markers" &
+      recorder_job=$!
+      tested=1
+      TEST_RUNNER_VELA_APP_PREVIEWS=1 TEST_RUNNER_VELA_VIDEO_MARKERS="$markers" \
+        TEST_RUNNER_VELA_PREVIEW_PEEK="${VELA_PREVIEW_PEEK:-}" TEST_RUNNER_VELA_MOON_DATE="${VELA_MOON_DATE:-}" \
+        xcodebuild -project "$root/Vela.xcodeproj" -scheme Vela-iOS \
+        -configuration "$configuration" -destination "id=$udid" -derivedDataPath "$derived" \
+        -resultBundlePath "$takedir/result.xcresult" "-only-testing:Vela-iOSUITests/AppPreviewTests/$test" \
+        test-without-building >"$takedir/test.log" 2>&1 || tested=0
+      print -r -- "- finished 0" >>"$markers"
+      wait $recorder_job 2>/dev/null || true
+      drop_simulator $device "$udid"
+      if (( ! tested )); then
+        echo "$device $test, take $take: the test failed (see $takedir/test.log)" >&2
+        grep -E "error:|Test Case .* failed" "$takedir/test.log" | head -20 >&2 || true
+      fi
+      if gate_take $device "$takedir" && (( tested )); then
+        best=$takedir passed=1
+        break
+      fi
+      recorded=("$takedir"/*.mp4(N))
+      if (( tested && ${#recorded} )) && (( best_freezes < 0 || take_freezes < best_freezes )); then
+        best=$takedir best_freezes=$take_freezes
+      fi
+      (( take == takes )) || echo "$device $test: take $take is choppy; playing it again in a new Simulator."
+    done
+    if [[ -n $best ]]; then
+      for f in "$best"/*.mp4(N); do
+        shot=${f:t:r}
+        rm -f "$dir/$shot".{mp4,times,sims}
+        cp "$best/$shot".{mp4,times} "$dir/"
+        [[ ! -f $best/$shot.sims ]] || cp "$best/$shot.sims" "$dir/"
+      done
+    fi
+    (( passed )) || choppy+=("$test${best:+ (kept ${best:t}, $best_freezes freezes)}")
+  done
+  (( ${#choppy} == 0 )) || echo "$device: no smooth take in $takes: ${(j:, :)choppy}" >&2
 }
 
 mkdir -p "$out"
 settle
-: >"$work/started"
 for device in "${devices[@]}"; do
-  run_device $device &
-  jobs_started+=($!)
+  if [[ -n ${VELA_PREVIEW_PARALLEL:-} ]]; then
+    run_device $device &
+    jobs_started+=($!)
+  else
+    run_device $device
+  fi
 done
 wait
 jobs_started=()
