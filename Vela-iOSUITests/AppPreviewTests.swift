@@ -507,15 +507,11 @@ final class AppPreviewTests: XCTestCase {
             "#vela's name in the title bar"
         )
         let field = app.textFields["Search or Commands"]
-        // Once before recording, the menu and Commands… opened and put away,
-        // so their first time, the Simulator's slowest, isn't in the shot
-        // (#307). The tap, beside the card on the member list's empty end,
-        // only puts Commands away.
         name.press(forDuration: 0.8)
         pause(0.9)
-        tap(menuItem("Commands…"), then: 0.8)
-        wait(for: field)
-        pause(0.6)
+        wait(for: menuItem("Commands…"))
+        // Beside the menu, on the member list's empty end: the tap only
+        // puts the menu away.
         point(0.95, 0.85).tap()
         pause(1.5)
         record("2-2-commands")
