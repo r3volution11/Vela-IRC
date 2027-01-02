@@ -175,9 +175,14 @@ enum ChannelActions {
     }
 }
 
-/// The "Leave #vela?" / "Remove #vela?" sheet on the main window, with
-/// "Don't ask again". Return confirms; Escape cancels. On a view of its own,
-/// so its suppression checkbox stays out of the window's other dialogs.
+/// "Leave #vela?" / "Remove #vela?". On the Mac, a sheet on the main window
+/// with "Don't ask again": Return confirms, Escape cancels. On a view of its
+/// own, so its suppression checkbox stays out of the window's other dialogs.
+///
+/// On iPhone and iPad, an alert. A confirmation dialog there is a popover
+/// with an arrow, which pointed at the middle of the conversation, and has
+/// no Cancel (#308). No default action either: iOS fills that button with
+/// the app's accent color, under a title in the theme's.
 struct ChannelConfirmationDialog: View {
     @Environment(AppModel.self) private var app
     @Environment(UIState.self) private var uiState
@@ -188,12 +193,26 @@ struct ChannelConfirmationDialog: View {
         Color.clear
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
+            #if os(iOS)
+            .alert(
+                request.map { ChannelActions.question(for: $0, app: app) } ?? "",
+                isPresented: isAsking,
+                presenting: request
+            ) { request in
+                Button("Cancel", role: .cancel) {
+                    uiState.channelConfirmation = nil
+                }
+                Button(ChannelActions.confirmTitle(request.action), role: request.action == .remove ? .destructive : nil) {
+                    ChannelActions.confirm(request, dontAskAgain: false, app: app)
+                    uiState.channelConfirmation = nil
+                }
+            } message: { request in
+                Text(ChannelActions.explanation(for: request, app: app))
+            }
+            #else
             .confirmationDialog(
                 request.map { ChannelActions.question(for: $0, app: app) } ?? "",
-                isPresented: Binding(
-                    get: { uiState.channelConfirmation != nil },
-                    set: { if !$0 { uiState.channelConfirmation = nil } }
-                ),
+                isPresented: isAsking,
                 titleVisibility: .visible,
                 presenting: request
             ) { request in
@@ -210,5 +229,13 @@ struct ChannelConfirmationDialog: View {
             }
             .dialogSuppressionToggle("Don't ask again", isSuppressed: $dontAskAgain)
             .onChange(of: request?.id) { dontAskAgain = false }
+            #endif
+    }
+
+    private var isAsking: Binding<Bool> {
+        Binding(
+            get: { uiState.channelConfirmation != nil },
+            set: { if !$0 { uiState.channelConfirmation = nil } }
+        )
     }
 }
