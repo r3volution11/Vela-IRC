@@ -284,30 +284,6 @@ final class AppPreviewTests: XCTestCase {
         )
     }
 
-    /// Down a Settings page and back, unrecorded, so its lower rows have
-    /// been drawn once before the take, for a stall that comes only the
-    /// first time they come into view. It goes with no flick, then back up
-    /// by as far as `anchor`, a
-    /// row on screen both at the top and down the page, moved, and a little
-    /// more, until `anchor` is where it started: the top of the page, and no
-    /// further, so Settings isn't pulled down.
-    private func warmUpScroll(_ anchor: XCUIElement, from start: CGFloat, to end: CGFloat) {
-        wait(for: anchor)
-        let top = anchor.frame.minY
-        let height = app.windows.firstMatch.frame.height
-        drag(from: (0.5, start), to: (0.5, end), speed: 400, hold: 0.3)
-        pause(0.8)
-        for _ in 0..<3 {
-            let left = top - anchor.frame.minY
-            if left < 1 { break }
-            drag(from: (0.5, end), to: (0.5, min(0.95, end + (left + 12) / height)), speed: 400, hold: 0.3)
-            pause(0.8)
-        }
-        XCTAssertEqual(anchor.frame.minY, top, accuracy: 1, "\(shot): the page is back at the top")
-        // Long enough for the scroll bar to fade.
-        pause(1.5)
-    }
-
     private var composer: XCUIElement { app.textViews["composer"] }
 
     /// On iPhone, the sidebar's panel, by its button.
@@ -661,9 +637,9 @@ final class AppPreviewTests: XCTestCase {
         finish(hold: 2)
 
         // On the iPad, as Settings That Sync's rows come into view, the list
-        // stops for 0.15–0.25 s mid-drag in every take, and again after
-        // warmUpScroll had brought them into view once: it isn't a
-        // first-time cost, so the shot has no warm-up.
+        // stops for 0.15–0.25 s mid-drag in every take, and again after a
+        // scroll down the page and back had brought them into view once:
+        // it isn't a first-time cost, so the shot has no warm-up.
         record("3-2-choose", settle: Pace.carryOn)
         // Far enough for both switches to show whole.
         drag(from: (0.5, 0.8), to: (0.5, 0.25), speed: 400, hold: 0.3)
@@ -719,12 +695,11 @@ final class AppPreviewTests: XCTestCase {
     /// "What's sent where, in plain words.": Settings → AI Privacy.
     func test3_6Privacy() {
         launch(["--settings-pane", "aiPrivacy"])
-        let heading = app.staticTexts["What a Provider Gets"].firstMatch
-        wait(for: heading, 40)
+        wait(for: app.staticTexts["What a Provider Gets"].firstMatch, 40)
         pause(3)
-        // As Your Providers came into view, the list stopped twice, for
-        // 0.17–0.32 s, in every take. (The iPhone's shot didn't stall.)
-        if isPad { warmUpScroll(heading, from: 0.78, to: 0.48) }
+        // On the iPad, as Your Providers comes into view, the list stops
+        // twice, for 0.1–0.32 s, in every take, with a scroll down the page
+        // and back first or without: no warm-up. (The iPhone's doesn't.)
         record("3-6-privacy", settle: Pace.lead + 0.4)
         drag(from: (0.5, 0.78), to: (0.5, 0.48), speed: 220, hold: 0.4)
         finish(hold: Pace.tail + 0.6)
