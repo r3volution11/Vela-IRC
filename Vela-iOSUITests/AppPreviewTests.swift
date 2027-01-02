@@ -378,7 +378,12 @@ final class AppPreviewTests: XCTestCase {
         launch(["--settings-pane", "appearance", "--settings-section", "vela-dawn"])
         let day = button(startingWith: "Vela Day, ")
         wait(for: day, 40)
-        pause(3)
+        pause(2)
+        // Vela Day and back, unrecorded: after a tap, Vela keeps the old
+        // colors about 0.22 s the first time a theme is applied, and
+        // about 0.15 s after that, then changes them all at once.
+        tap(day, then: 1.5)
+        tap(button(startingWith: "Vela Night, "), then: 2)
         record("1-3-themes")
         tap(day, then: 0)
         finish()
@@ -390,6 +395,14 @@ final class AppPreviewTests: XCTestCase {
     func test1_4Sidebar() throws {
         try skipUnless(pad: false)
         launchConversation()
+        // The sidebar once first, unrecorded, and put away by a tap on the
+        // conversation beside it: the first time, it came in about 0.13 s
+        // late, so the swipe's first frames were missing in every take.
+        // After this, it slides in from the first frame.
+        drag(from: (0.03, 0.5), to: (0.8, 0.5))
+        pause(1.2)
+        point(0.92, 0.5).tap()
+        pause(1.5)
         record("1-4a-swipe")
         drag(from: (0.03, 0.5), to: (0.8, 0.5))
         pause(1.4)
@@ -623,6 +636,10 @@ final class AppPreviewTests: XCTestCase {
         tap(toggle, then: 0)
         finish(hold: 2)
 
+        // On the iPad, as Settings That Sync's rows come into view, the list
+        // stops for 0.15–0.25 s mid-drag in every take, and again after a
+        // scroll down the page and back had brought them into view once:
+        // it isn't a first-time cost, so the shot has no warm-up.
         record("3-2-choose", settle: Pace.carryOn)
         // Far enough for both switches to show whole.
         drag(from: (0.5, 0.8), to: (0.5, 0.25), speed: 400, hold: 0.3)
@@ -680,6 +697,9 @@ final class AppPreviewTests: XCTestCase {
         launch(["--settings-pane", "aiPrivacy"])
         wait(for: app.staticTexts["What a Provider Gets"].firstMatch, 40)
         pause(3)
+        // On the iPad, as Your Providers comes into view, the list stops
+        // twice, for 0.1–0.32 s, in every take, with a scroll down the page
+        // and back first or without: no warm-up. (The iPhone's doesn't.)
         record("3-6-privacy", settle: Pace.lead + 0.4)
         drag(from: (0.5, 0.78), to: (0.5, 0.48), speed: 220, hold: 0.4)
         finish(hold: Pace.tail + 0.6)
