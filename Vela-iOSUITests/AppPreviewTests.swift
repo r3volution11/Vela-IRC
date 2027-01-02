@@ -378,7 +378,12 @@ final class AppPreviewTests: XCTestCase {
         launch(["--settings-pane", "appearance", "--settings-section", "vela-dawn"])
         let day = button(startingWith: "Vela Day, ")
         wait(for: day, 40)
-        pause(3)
+        pause(2)
+        // Vela Day and back, unrecorded: applied the first time, a theme
+        // held the old colors about 0.22 s after the tap, then changed
+        // all at once, in every take.
+        tap(day, then: 1.5)
+        tap(button(startingWith: "Vela Night, "), then: 2)
         record("1-3-themes")
         tap(day, then: 0)
         finish()
@@ -390,6 +395,13 @@ final class AppPreviewTests: XCTestCase {
     func test1_4Sidebar() throws {
         try skipUnless(pad: false)
         launchConversation()
+        // The sidebar once first, unrecorded, and put away by a tap on the
+        // conversation beside it: its first build comes in about 0.13 s
+        // late, so the swipe's first frames were missing in every take.
+        drag(from: (0.03, 0.5), to: (0.8, 0.5))
+        pause(1.2)
+        point(0.92, 0.5).tap()
+        pause(1.5)
         record("1-4a-swipe")
         drag(from: (0.03, 0.5), to: (0.8, 0.5))
         pause(1.4)
